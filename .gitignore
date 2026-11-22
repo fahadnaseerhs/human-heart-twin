@@ -1,0 +1,27 @@
+# Data and outputs (licence and size: never commit)
+data/
+outputs/
+mlruns/
+weights/
+*.nii
+*.nii.gz
+*.pt
+*.pth
+*.model
+.env
+.ipynb_checkpoints/
+viewer/node_modules/
+viewer/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/

@@ -1,5 +1,5 @@
 # Data and outputs (licence and size: never commit)
-data/
+data/*
 outputs/
 mlruns/
 weights/
@@ -25,3 +25,5 @@ dist/
 .ruff_cache/
 .coverage
 htmlcov/
+!data/MANIFEST.sha256
+viewer/data/

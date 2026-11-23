@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M0-T5 viewer smoke test</title>
+  <style>
+    :root { --bg: #f4f4f2; --fg: #1d1d1b; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161616; --fg: #ececea; } }
+    :root[data-theme="dark"] { --bg: #161616; --fg: #ececea; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; }
+    #info { position: absolute; top: 12px; left: 16px; font-size: 14px; }
+  </style>
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body>
+  <div id="info">Loading frames…</div>
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const FRAMES = 10, FPS = 25;
+    const info = document.getElementById("info");
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 1, 2000);
+    camera.position.set(0, 0, 260);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
+    const key = new THREE.DirectionalLight(0xffffff, 1.5);
+    key.position.set(1, 2, 3);
+    scene.add(key);
+
+    const loader = new GLTFLoader();
+    const groups = [];
+    const loads = [...Array(FRAMES).keys()].map((i) =>
+      loader.loadAsync(`frames/frame_${String(i).padStart(2, "0")}.glb`).then((gltf) => {
+        const g = gltf.scene;
+        g.visible = false;
+        scene.add(g);
+        groups[i] = g;
+      })
+    );
+
+    Promise.all(loads).then(() => {
+      info.textContent = `${FRAMES} frames loaded, playing at ${FPS} fps`;
+      const start = performance.now();
+      const frameNow = () => Math.floor(((performance.now() - start) / 1000) * FPS) % FRAMES;
+      let shown = -1;
+      renderer.setAnimationLoop(() => {
+        const f = frameNow();
+        if (f !== shown) {
+          if (groups[shown]) groups[shown].visible = false;
+          groups[f].visible = true;
+          shown = f;
+          info.dataset.frame = String(f);
+        }
+        controls.update();
+        renderer.render(scene, camera);
+      });
+    }).catch((e) => { info.textContent = "load failed: " + e; });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

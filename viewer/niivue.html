@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>M0-T5 NiiVue check</title>
+  <style>
+    :root { --bg: #f4f4f2; --fg: #1d1d1b; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161616; --fg: #ececea; } }
+    :root[data-theme="dark"] { --bg: #161616; --fg: #ececea; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; }
+    #info { padding: 8px 16px; font-size: 14px; }
+    canvas { display: block; width: 100vw; height: calc(100vh - 40px); }
+  </style>
+</head>
+<body>
+  <div id="info">Loading NiiVue…</div>
+  <canvas id="gl"></canvas>
+  <script type="module">
+    import { Niivue } from "https://cdn.jsdelivr.net/npm/@niivue/niivue@0.68.2/dist/index.js";
+
+    const info = document.getElementById("info");
+    const nv = new Niivue({ isResizeCanvas: true, backColor: [0.1, 0.1, 0.1, 1] });
+    await nv.attachToCanvas(document.getElementById("gl"));
+    await nv.loadVolumes([
+      { url: "data/patient001_ed.nii.gz" },
+      { url: "data/patient001_ed_gt.nii.gz", colormap: "warm", opacity: 0.45, cal_min: 0, cal_max: 3 },
+    ]);
+    nv.setSliceType(nv.sliceTypeMultiplanar);
+    info.textContent = "patient001 ED image with expert mask (labels 1 RV, 2 MYO, 3 LV)";
+    window.nv = nv;
+  </script>
+</body>
+</html>

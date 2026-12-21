@@ -1,14 +1,27 @@
-// Static server for the smoke test: `npm run dev` then open http://localhost:5173
+// Static server for Heart Digital Twin MVP v1 Clinical UI:
+//   node viewer/serve.mjs   ->  http://localhost:5173
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
-const types = { ".html": "text/html", ".js": "text/javascript", ".glb": "model/gltf-binary", ".css": "text/css" };
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".glb": "model/gltf-binary",
+  ".gz": "application/gzip",
+  ".nii": "application/octet-stream",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+};
+
+const PORT = Number(process.env.PORT || 5173);
 
 createServer(async (req, res) => {
-  // Dev-only: POST /__save/<name>.png writes the body into reports/figures/.
   if (req.method === "POST" && req.url.startsWith("/__save/")) {
     const name = decodeURIComponent(req.url.slice("/__save/".length));
     if (!/^[\w.-]+\.png$/.test(name)) { res.writeHead(400).end("bad name"); return; }
@@ -19,13 +32,20 @@ createServer(async (req, res) => {
     res.writeHead(200).end("saved");
     return;
   }
-  const path = normalize(join(root, decodeURIComponent(new URL(req.url, "http://x").pathname)));
-  const file = path.endsWith("/") ? join(path, "index.html") : path;
-  if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
+
+  const pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+  const resolved = normalize(join(root, pathname));
+  const file = resolved.endsWith("\\") || resolved.endsWith("/") ? join(resolved, "index.html") : resolved;
+  if (!file.startsWith(root)) { res.writeHead(403).end("forbidden"); return; }
+
   try {
     const body = await readFile(file);
-    res.writeHead(200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" }).end(body);
+    const ext = file.endsWith(".nii.gz") ? ".gz" : extname(file).toLowerCase();
+    res.writeHead(200, {
+      "Content-Type": types[ext] ?? "application/octet-stream",
+      "Cache-Control": "no-cache",
+    }).end(body);
   } catch {
-    res.writeHead(404).end("not found");
+    res.writeHead(404, { "Content-Type": "text/plain" }).end("not found: " + pathname);
   }
-}).listen(5173, () => console.log("viewer on http://localhost:5173"));
+}).listen(PORT, () => console.log(`Heart Digital Twin viewer running at http://localhost:${PORT}`));

@@ -1,0 +1,7587 @@
+{
+  "best_model_name": "logreg",
+  "classes": [
+    "NOR",
+    "DCM",
+    "HCM",
+    "MINF",
+    "ARV"
+  ],
+  "feature_columns": [
+    "lv_edvi",
+    "lv_esvi",
+    "lv_ef_pct",
+    "rv_edvi",
+    "rv_esvi",
+    "rv_ef_pct",
+    "lvmi",
+    "rv_lv_edv_ratio",
+    "myo_lv_edv_ratio",
+    "wt_ed_max",
+    "wt_ed_mean",
+    "wt_ed_std",
+    "thickening_mean",
+    "thickening_min",
+    "thickening_std",
+    "height_cm",
+    "weight_kg",
+    "bsa_m2"
+  ],
+  "rules_baseline": {
+    "accuracy": 0.81,
+    "correct": 81,
+    "n_patients": 100,
+    "macro_f1": 0.8087
+  },
+  "models": {
+    "logreg": {
+      "log_loss": 0.2888,
+      "accuracy": 0.89,
+      "correct": 89,
+      "n_patients": 100,
+      "macro_f1": 0.8911,
+      "confusion_matrix": [
+        [
+          17,
+          0,
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          19,
+          0,
+          1,
+          0
+        ],
+        [
+          3,
+          0,
+          17,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          18,
+          0
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          18
+        ]
+      ],
+      "best_params_per_fold": [
+        {
+          "clf__C": 10.0
+        },
+        {
+          "clf__C": 3.0
+        },
+        {
+          "clf__C": 3.0
+        },
+        {
+          "clf__C": 3.0
+        },
+        {
+          "clf__C": 3.0
+        }
+      ]
+    },
+    "rf": {
+      "log_loss": 0.377,
+      "accuracy": 0.91,
+      "correct": 91,
+      "n_patients": 100,
+      "macro_f1": 0.9099,
+      "confusion_matrix": [
+        [
+          18,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          17,
+          0,
+          3,
+          0
+        ],
+        [
+          2,
+          0,
+          18,
+          0,
+          0
+        ],
+        [
+          0,
+          2,
+          0,
+          18,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          20
+        ]
+      ],
+      "best_params_per_fold": [
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        }
+      ]
+    },
+    "extratrees": {
+      "log_loss": 0.3848,
+      "accuracy": 0.92,
+      "correct": 92,
+      "n_patients": 100,
+      "macro_f1": 0.9198,
+      "confusion_matrix": [
+        [
+          17,
+          0,
+          0,
+          0,
+          3
+        ],
+        [
+          0,
+          17,
+          0,
+          3,
+          0
+        ],
+        [
+          1,
+          0,
+          19,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          19,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          20
+        ]
+      ],
+      "best_params_per_fold": [
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        },
+        {
+          "clf__max_depth": null,
+          "clf__min_samples_leaf": 1
+        }
+      ]
+    }
+  },
+  "per_patient_oof": {
+    "patient001": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0035,
+        "DCM": 0.6666,
+        "HCM": 0.0,
+        "MINF": 0.3297,
+        "ARV": 0.0002
+      },
+      "top_class": "DCM",
+      "top_probability": 0.6666,
+      "entropy_norm": 0.4087,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 23.1% < 45.0%",
+          "DCM: dilated LV (LVEDVi 132.4 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -9.0%, SD 19.1%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 132.444,
+          "z_score": 1.13,
+          "contribution": 1.0457
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 23.072,
+          "z_score": -1.144,
+          "contribution": 1.0452
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 101.887,
+          "z_score": 1.137,
+          "contribution": 1.0301
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 184.0,
+          "z_score": 1.313,
+          "contribution": -0.9243
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.506,
+          "z_score": -1.037,
+          "contribution": 0.7866
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.909,
+          "z_score": -0.77,
+          "contribution": 0.6389
+        }
+      ]
+    },
+    "patient002": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0072,
+        "DCM": 0.2065,
+        "HCM": 0.0029,
+        "MINF": 0.7834,
+        "ARV": 0.0
+      },
+      "top_class": "MINF",
+      "top_probability": 0.7834,
+      "entropy_norm": 0.3538,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 28.5% < 45.0%",
+          "DCM: dilated LV (LVEDVi 142.0 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -6.0%, SD 22.4%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 28.506,
+          "z_score": -0.885,
+          "contribution": 0.8447
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -5.978,
+          "z_score": -0.803,
+          "contribution": 0.8214
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 32.36,
+          "z_score": -0.573,
+          "contribution": 0.719
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 63.756,
+          "z_score": 1.023,
+          "contribution": 0.5814
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 100.001,
+          "z_score": 1.152,
+          "contribution": -0.52
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 20.368,
+          "z_score": -0.954,
+          "contribution": 0.3737
+        }
+      ]
+    },
+    "patient003": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9999,
+        "HCM": 0.0,
+        "MINF": 0.0001,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9999,
+      "entropy_norm": 0.0008,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 9.7% <= 42.0%",
+          "Reduced systolic function: LVEF 10.0% < 45.0%",
+          "DCM: dilated LV (LVEDVi 146.8 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 7.1% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 132.09,
+          "z_score": 1.852,
+          "contribution": 1.7642
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 10.029,
+          "z_score": -1.813,
+          "contribution": 1.5327
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 9.742,
+          "z_score": -2.051,
+          "contribution": 1.4592
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 146.814,
+          "z_score": 1.468,
+          "contribution": 1.3652
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 6.6,
+          "z_score": -1.675,
+          "contribution": 1.2966
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.877,
+          "z_score": -0.846,
+          "contribution": 1.1237
+        }
+      ]
+    },
+    "patient004": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9984,
+        "HCM": 0.0,
+        "MINF": 0.0016,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9984,
+      "entropy_norm": 0.0074,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 15.1% < 45.0%",
+          "DCM: dilated LV (LVEDVi 183.7 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 16.8% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 155.937,
+          "z_score": 2.466,
+          "contribution": 3.1888
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 183.672,
+          "z_score": 2.426,
+          "contribution": 2.8565
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 15.101,
+          "z_score": -1.566,
+          "contribution": 1.4755
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 114.631,
+          "z_score": 1.584,
+          "contribution": 1.471
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.375,
+          "z_score": -1.196,
+          "contribution": 0.746
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 13.82,
+          "z_score": -0.918,
+          "contribution": 0.7084
+        }
+      ]
+    },
+    "patient005": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0008,
+        "DCM": 0.981,
+        "HCM": 0.0,
+        "MINF": 0.0182,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.981,
+      "entropy_norm": 0.0607,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 21.8% < 45.0%",
+          "DCM: dilated LV (LVEDVi 153.4 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -1.7%, SD 16.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 153.383,
+          "z_score": 1.631,
+          "contribution": 1.5169
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 119.877,
+          "z_score": 1.566,
+          "contribution": 1.4917
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 112.331,
+          "z_score": 1.626,
+          "contribution": 1.2907
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 21.845,
+          "z_score": -1.219,
+          "contribution": 1.0307
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.066,
+          "z_score": -0.577,
+          "contribution": 0.7665
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 16.001,
+          "z_score": -0.701,
+          "contribution": 0.5423
+        }
+      ]
+    },
+    "patient006": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9996,
+        "HCM": 0.0,
+        "MINF": 0.0002,
+        "ARV": 0.0002
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9996,
+      "entropy_norm": 0.0023,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEDVi 152.5 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 16.4% <= 42.0%",
+          "Reduced systolic function: LVEF 18.8% < 45.0%",
+          "DCM: dilated LV (LVEDVi 180.2 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 13.9% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 180.176,
+          "z_score": 2.405,
+          "contribution": 3.2384
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 146.284,
+          "z_score": 2.275,
+          "contribution": 2.4281
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 113.4,
+          "z_score": 1.63,
+          "contribution": 2.3205
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 18.81,
+          "z_score": -1.341,
+          "contribution": 1.1677
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 0.896,
+          "contribution": -0.9454
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 13.469,
+          "z_score": -1.009,
+          "contribution": 0.7049
+        }
+      ]
+    },
+    "patient007": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0001,
+        "DCM": 0.9918,
+        "HCM": 0.0,
+        "MINF": 0.0053,
+        "ARV": 0.0027
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9918,
+      "entropy_norm": 0.0331,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEDVi 133.9 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 17.7% <= 42.0%",
+          "Reduced systolic function: LVEF 12.7% < 45.0%",
+          "DCM: dilated LV (LVEDVi 139.5 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 10.5% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 12.699,
+          "z_score": -1.662,
+          "contribution": 1.5185
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 121.829,
+          "z_score": 1.605,
+          "contribution": 1.4533
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 139.55,
+          "z_score": 1.309,
+          "contribution": 1.2115
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 17.657,
+          "z_score": -1.713,
+          "contribution": 1.1772
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 107.0,
+          "z_score": 1.913,
+          "contribution": 0.7678
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 110.263,
+          "z_score": 2.261,
+          "contribution": 0.639
+        }
+      ]
+    },
+    "patient008": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0004,
+        "DCM": 0.9117,
+        "HCM": 0.0,
+        "MINF": 0.0877,
+        "ARV": 0.0001
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9117,
+      "entropy_norm": 0.1879,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 38.9% <= 42.0%",
+          "Reduced systolic function: LVEF 15.3% < 45.0%",
+          "DCM: dilated LV (LVEDVi 126.8 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min 0.3%, SD 14.5%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 15.275,
+          "z_score": -1.572,
+          "contribution": 1.0155
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 107.436,
+          "z_score": 1.317,
+          "contribution": 0.9944
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 126.805,
+          "z_score": 1.039,
+          "contribution": 0.9551
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 100.0,
+          "z_score": 1.617,
+          "contribution": 0.6393
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.596,
+          "z_score": -0.839,
+          "contribution": 0.587
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 82.175,
+          "z_score": 0.471,
+          "contribution": 0.5164
+        }
+      ]
+    },
+    "patient009": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9955,
+        "HCM": 0.0,
+        "MINF": 0.0044,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9955,
+      "entropy_norm": 0.018,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 38.2% <= 42.0%",
+          "Reduced systolic function: LVEF 12.7% < 45.0%",
+          "DCM: dilated LV (LVEDVi 161.2 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 12.5% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 131.659,
+          "z_score": 2.302,
+          "contribution": 2.5254
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 161.216,
+          "z_score": 1.896,
+          "contribution": 1.7426
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 140.783,
+          "z_score": 2.104,
+          "contribution": 1.5891
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 12.674,
+          "z_score": -1.705,
+          "contribution": 1.1012
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.332,
+          "z_score": -1.255,
+          "contribution": 0.8777
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 153.0,
+          "z_score": -1.774,
+          "contribution": 0.822
+        }
+      ]
+    },
+    "patient010": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9902,
+        "HCM": 0.0,
+        "MINF": 0.0026,
+        "ARV": 0.0072
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9902,
+      "entropy_norm": 0.0379,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEDVi 151.6 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 28.3% <= 42.0%",
+          "Reduced systolic function: LVEF 12.4% < 45.0%",
+          "DCM: dilated LV (LVEDVi 169.4 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 10.1% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 148.314,
+          "z_score": 2.225,
+          "contribution": 2.0152
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 169.363,
+          "z_score": 2.06,
+          "contribution": 1.9068
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 12.429,
+          "z_score": -1.676,
+          "contribution": 1.5308
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 94.731,
+          "z_score": 0.987,
+          "contribution": 0.9846
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 9.165,
+          "z_score": -1.493,
+          "contribution": 0.9146
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 28.313,
+          "z_score": -1.089,
+          "contribution": 0.7483
+        }
+      ]
+    },
+    "patient011": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0001,
+        "DCM": 0.6057,
+        "HCM": 0.0,
+        "MINF": 0.3863,
+        "ARV": 0.0078
+      },
+      "top_class": "DCM",
+      "top_probability": 0.6057,
+      "entropy_norm": 0.4413,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 14.4% <= 42.0%",
+          "Reduced systolic function: LVEF 13.8% < 45.0%",
+          "DCM: dilated LV (LVEDVi 125.0 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 8.5% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 107.694,
+          "z_score": 1.333,
+          "contribution": 1.4232
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 13.817,
+          "z_score": -1.587,
+          "contribution": 1.3816
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 124.96,
+          "z_score": 0.969,
+          "contribution": 1.3043
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 9.195,
+          "z_score": -1.465,
+          "contribution": 1.0234
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 0.896,
+          "contribution": -0.9454
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.019,
+          "z_score": -0.623,
+          "contribution": 0.7851
+        }
+      ]
+    },
+    "patient012": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0001,
+        "DCM": 0.9444,
+        "HCM": 0.0,
+        "MINF": 0.0555,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9444,
+      "entropy_norm": 0.134,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 20.6% < 45.0%",
+          "DCM: dilated LV (LVEDVi 189.7 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 14.7% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 189.71,
+          "z_score": 2.605,
+          "contribution": 2.3947
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 150.601,
+          "z_score": 2.336,
+          "contribution": 1.7641
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 104.83,
+          "z_score": 1.309,
+          "contribution": 1.4361
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 69.686,
+          "z_score": 1.335,
+          "contribution": -1.1536
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.663,
+          "z_score": -1.119,
+          "contribution": 1.0266
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.319,
+          "z_score": -1.274,
+          "contribution": 0.8914
+        }
+      ]
+    },
+    "patient013": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0001,
+        "DCM": 0.9952,
+        "HCM": 0.0008,
+        "MINF": 0.0038,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9952,
+      "entropy_norm": 0.0206,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 22.1% <= 42.0%",
+          "Reduced systolic function: LVEF 29.2% < 45.0%",
+          "DCM: dilated LV (LVEDVi 154.6 mL/m\u00b2 >= 110.0 mL/m\u00b2)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 134.982,
+          "z_score": 2.562,
+          "contribution": 2.5567
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 154.632,
+          "z_score": 1.689,
+          "contribution": 1.5632
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 109.505,
+          "z_score": 1.316,
+          "contribution": 1.1918
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 22.075,
+          "z_score": -1.454,
+          "contribution": 0.9993
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 29.184,
+          "z_score": -0.839,
+          "contribution": 0.7664
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.528,
+          "z_score": -0.997,
+          "contribution": 0.7558
+        }
+      ]
+    },
+    "patient014": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9992,
+        "HCM": 0.0,
+        "MINF": 0.0007,
+        "ARV": 0.0001
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9992,
+      "entropy_norm": 0.0041,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEDVi 123.7 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 23.8% <= 42.0%",
+          "Reduced systolic function: LVEF 14.3% < 45.0%",
+          "DCM: dilated LV (LVEDVi 170.3 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 13.1% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 145.893,
+          "z_score": 2.225,
+          "contribution": 2.8763
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 170.278,
+          "z_score": 2.086,
+          "contribution": 2.4562
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 14.321,
+          "z_score": -1.606,
+          "contribution": 1.5133
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 9.831,
+          "z_score": -1.363,
+          "contribution": 1.0517
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 23.805,
+          "z_score": -1.321,
+          "contribution": 0.9627
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 93.384,
+          "z_score": 0.796,
+          "contribution": 0.739
+        }
+      ]
+    },
+    "patient015": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0214,
+        "DCM": 0.5955,
+        "HCM": 0.0003,
+        "MINF": 0.3807,
+        "ARV": 0.0021
+      },
+      "top_class": "DCM",
+      "top_probability": 0.5955,
+      "entropy_norm": 0.4808,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 32.4% < 45.0%",
+          "DCM: dilated LV (LVEDVi 123.3 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -1.2%, SD 18.8%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 123.309,
+          "z_score": 0.894,
+          "contribution": 1.0524
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 83.411,
+          "z_score": 0.721,
+          "contribution": 0.9325
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 158.0,
+          "z_score": -1.475,
+          "contribution": 0.7641
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.817,
+          "z_score": -0.938,
+          "contribution": 0.6685
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 32.356,
+          "z_score": -0.678,
+          "contribution": 0.6391
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.59,
+          "z_score": -0.838,
+          "contribution": 0.5228
+        }
+      ]
+    },
+    "patient016": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9998,
+        "HCM": 0.0,
+        "MINF": 0.0002,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9998,
+      "entropy_norm": 0.0013,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEDVi 143.7 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 22.9% <= 42.0%",
+          "Reduced systolic function: LVEF 10.0% < 45.0%",
+          "DCM: dilated LV (LVEDVi 215.9 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 9.6% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 215.869,
+          "z_score": 3.334,
+          "contribution": 4.4886
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 194.226,
+          "z_score": 3.445,
+          "contribution": 3.6765
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 116.306,
+          "z_score": 1.742,
+          "contribution": 2.4804
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 10.026,
+          "z_score": -1.773,
+          "contribution": 1.5441
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 54.0,
+          "z_score": -1.193,
+          "contribution": -1.4852
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 8.875,
+          "z_score": -1.499,
+          "contribution": 1.0473
+        }
+      ]
+    },
+    "patient017": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.9983,
+        "HCM": 0.0,
+        "MINF": 0.0002,
+        "ARV": 0.0015
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9983,
+      "entropy_norm": 0.0081,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEDVi 144.2 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 14.1% <= 42.0%",
+          "Reduced systolic function: LVEF 10.3% < 45.0%",
+          "DCM: dilated LV (LVEDVi 161.1 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 10.5% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 144.574,
+          "z_score": 2.144,
+          "contribution": 2.0428
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 161.092,
+          "z_score": 1.822,
+          "contribution": 1.695
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 10.254,
+          "z_score": -1.802,
+          "contribution": 1.5231
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 14.105,
+          "z_score": -1.803,
+          "contribution": 1.2826
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.799,
+          "z_score": -0.958,
+          "contribution": 1.2725
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 8.599,
+          "z_score": -1.468,
+          "contribution": 1.1362
+        }
+      ]
+    },
+    "patient018": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0026,
+        "DCM": 0.529,
+        "HCM": 0.0,
+        "MINF": 0.0025,
+        "ARV": 0.4659
+      },
+      "top_class": "DCM",
+      "top_probability": 0.529,
+      "entropy_norm": 0.4492,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 15.1% <= 42.0%",
+          "Reduced systolic function: LVEF 23.6% < 45.0%",
+          "Borderline LV dilation: LVEDVi 105.3 mL/m\u00b2",
+          "DCM: globally depressed thickening (mean 17.5% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 2,
+          "HCM": 0,
+          "MINF": 1,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 161.0,
+          "z_score": -1.056,
+          "contribution": 1.1133
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.902,
+          "z_score": -0.809,
+          "contribution": 1.02
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 23.588,
+          "z_score": -1.106,
+          "contribution": 0.963
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 54.339,
+          "z_score": -0.653,
+          "contribution": -0.9297
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 12.3,
+          "z_score": -1.134,
+          "contribution": 0.792
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 80.471,
+          "z_score": 0.669,
+          "contribution": 0.7143
+        }
+      ]
+    },
+    "patient019": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0177,
+        "DCM": 0.9507,
+        "HCM": 0.0,
+        "MINF": 0.0312,
+        "ARV": 0.0004
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9507,
+      "entropy_norm": 0.1436,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 41.4% <= 42.0%",
+          "Reduced systolic function: LVEF 27.8% < 45.0%",
+          "DCM: dilated LV (LVEDVi 141.9 mL/m\u00b2 >= 110.0 mL/m\u00b2)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 141.869,
+          "z_score": 1.414,
+          "contribution": 1.2998
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 191.0,
+          "z_score": 2.212,
+          "contribution": -1.0249
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 102.403,
+          "z_score": 1.198,
+          "contribution": 0.9047
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.532,
+          "z_score": -0.941,
+          "contribution": 0.6581
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 27.819,
+          "z_score": -0.932,
+          "contribution": 0.6021
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.996,
+          "z_score": -0.642,
+          "contribution": 0.589
+        }
+      ]
+    },
+    "patient020": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0005,
+        "DCM": 0.9688,
+        "HCM": 0.0,
+        "MINF": 0.017,
+        "ARV": 0.0137
+      },
+      "top_class": "DCM",
+      "top_probability": 0.9688,
+      "entropy_norm": 0.1009,
+      "low_confidence": false,
+      "true_group": "DCM",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "ARV: RVEF -2.3% <= 42.0%",
+          "Reduced systolic function: LVEF 16.6% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 94.4 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 12.8% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 1,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": -2.275,
+          "z_score": -2.843,
+          "contribution": 2.0724
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 16.598,
+          "z_score": -1.489,
+          "contribution": 1.4029
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 10.474,
+          "z_score": -1.291,
+          "contribution": 0.9964
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 78.738,
+          "z_score": 0.609,
+          "contribution": 0.7872
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 12.766,
+          "z_score": -1.395,
+          "contribution": 0.7133
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 106.0,
+          "z_score": 1.994,
+          "contribution": 0.6379
+        }
+      ]
+    },
+    "patient021": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0001,
+        "DCM": 0.0,
+        "HCM": 0.9999,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9999,
+      "entropy_norm": 0.0008,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 18.5 mm >= 15.0 mm",
+          "HCM: LVMi 109.0 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 70.4%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 12.683,
+          "z_score": 2.785,
+          "contribution": 2.9836
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 18.521,
+          "z_score": 2.574,
+          "contribution": 2.6094
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.469,
+          "z_score": 1.948,
+          "contribution": 1.587
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.671,
+          "z_score": 1.728,
+          "contribution": 1.2916
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 192.0,
+          "z_score": 2.317,
+          "contribution": -1.1978
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 70.387,
+          "z_score": 1.279,
+          "contribution": 1.1351
+        }
+      ]
+    },
+    "patient022": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9257,
+        "DCM": 0.0,
+        "HCM": 0.0604,
+        "MINF": 0.0051,
+        "ARV": 0.0088
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9257,
+      "entropy_norm": 0.1925,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 36.5% <= 42.0%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 65.502,
+          "z_score": 0.929,
+          "contribution": 1.1334
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 63.156,
+          "z_score": 0.906,
+          "contribution": 0.6995
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 34.424,
+          "z_score": 1.44,
+          "contribution": 0.546
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 18.8,
+          "z_score": -0.833,
+          "contribution": 0.4356
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 1.387,
+          "z_score": -2.319,
+          "contribution": -0.3683
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 51.026,
+          "z_score": -0.941,
+          "contribution": 0.2603
+        }
+      ]
+    },
+    "patient023": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 1.0,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 18.2 mm >= 15.0 mm",
+          "HCM: LVMi 84.7 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 67.1%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.944,
+          "z_score": 4.082,
+          "contribution": 3.8368
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 18.152,
+          "z_score": 2.572,
+          "contribution": 2.6465
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 11.534,
+          "z_score": 2.274,
+          "contribution": 2.4332
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 32.942,
+          "z_score": -1.783,
+          "contribution": 1.5942
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.695,
+          "z_score": 1.749,
+          "contribution": 1.4848
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 67.148,
+          "z_score": 1.058,
+          "contribution": 1.0763
+        }
+      ]
+    },
+    "patient024": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1903,
+        "DCM": 0.0,
+        "HCM": 0.8097,
+        "MINF": 0.0001,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.8097,
+      "entropy_norm": 0.3028,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 12.9 mm >= 12.0 mm with LVEF 73.7%",
+          "NOR: findings below pathology decision thresholds"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 1,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 81.507,
+          "z_score": 1.635,
+          "contribution": 1.6217
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 73.68,
+          "z_score": 1.448,
+          "contribution": 1.2855
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.206,
+          "z_score": 1.126,
+          "contribution": 0.9173
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.416,
+          "z_score": 0.85,
+          "contribution": 0.9109
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 30.227,
+          "z_score": 0.912,
+          "contribution": 0.8001
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 46.265,
+          "z_score": -1.269,
+          "contribution": 0.7329
+        }
+      ]
+    },
+    "patient025": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.005,
+        "DCM": 0.0,
+        "HCM": 0.9918,
+        "MINF": 0.0032,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9918,
+      "entropy_norm": 0.0331,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 15.0 mm >= 15.0 mm",
+          "HCM: LVMi 96.6 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 65.2%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 10.55,
+          "z_score": 1.54,
+          "contribution": 2.4226
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -22.831,
+          "z_score": -1.643,
+          "contribution": -2.1809
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 15.0,
+          "z_score": 1.578,
+          "contribution": 2.052
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 36.333,
+          "z_score": 1.43,
+          "contribution": 1.4911
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.136,
+          "z_score": 0.934,
+          "contribution": 1.2337
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 65.152,
+          "z_score": 0.939,
+          "contribution": 1.0449
+        }
+      ]
+    },
+    "patient026": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 0.9999,
+        "MINF": 0.0001,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9999,
+      "entropy_norm": 0.0005,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 19.1 mm >= 15.0 mm",
+          "HCM: LVMi 141.0 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 51.6%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 12.624,
+          "z_score": 2.94,
+          "contribution": 3.1457
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 19.079,
+          "z_score": 2.887,
+          "contribution": 2.9711
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.567,
+          "z_score": 2.715,
+          "contribution": 2.5525
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.898,
+          "z_score": 2.037,
+          "contribution": 1.7296
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 140.983,
+          "z_score": 2.728,
+          "contribution": 1.4249
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -7.759,
+          "z_score": -0.896,
+          "contribution": -0.8851
+        }
+      ]
+    },
+    "patient027": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 0.9999,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9999,
+      "entropy_norm": 0.0004,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 15.4 mm >= 15.0 mm",
+          "HCM: LVMi 121.1 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 77.2%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 10.852,
+          "z_score": 1.665,
+          "contribution": 1.4022
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.591,
+          "z_score": 1.647,
+          "contribution": 1.3885
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 15.431,
+          "z_score": 1.531,
+          "contribution": 1.3693
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 77.235,
+          "z_score": 1.589,
+          "contribution": 1.3435
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.324,
+          "z_score": 1.463,
+          "contribution": 1.201
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 121.055,
+          "z_score": 1.91,
+          "contribution": 0.6453
+        }
+      ]
+    },
+    "patient028": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0122,
+        "DCM": 0.0,
+        "HCM": 0.9877,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9877,
+      "entropy_norm": 0.0415,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 13.7 mm >= 12.0 mm with LVEF 67.9%",
+          "HCM: LVMi 101.3 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 67.9%",
+          "ARV: RV/LV EDV ratio 1.32 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 3,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 11.487,
+          "z_score": 2.245,
+          "contribution": 2.4023
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.441,
+          "z_score": 2.255,
+          "contribution": 2.1197
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 67.943,
+          "z_score": 1.098,
+          "contribution": 1.1169
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 13.684,
+          "z_score": 1.052,
+          "contribution": 1.0829
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 101.317,
+          "z_score": 1.202,
+          "contribution": 0.6281
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 17.885,
+          "z_score": 0.453,
+          "contribution": 0.4474
+        }
+      ]
+    },
+    "patient029": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 1.0,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0002,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 15.1 mm >= 15.0 mm",
+          "HCM: LVMi 125.2 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 76.9%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 3.429,
+          "z_score": 2.993,
+          "contribution": 2.7814
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 55.667,
+          "z_score": 3.464,
+          "contribution": 2.5104
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 113.145,
+          "z_score": 2.797,
+          "contribution": 2.4405
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 76.86,
+          "z_score": 1.542,
+          "contribution": 1.6104
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 15.055,
+          "z_score": 1.466,
+          "contribution": 1.3928
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.644,
+          "z_score": 1.045,
+          "contribution": 1.1669
+        }
+      ]
+    },
+    "patient030": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 1.0,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0003,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 14.8 mm >= 12.0 mm with LVEF 76.6%",
+          "HCM: LVMi 98.0 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 76.6%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 3,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.585,
+          "z_score": 2.532,
+          "contribution": 2.4298
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 10.757,
+          "z_score": 1.696,
+          "contribution": 1.8949
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 76.585,
+          "z_score": 1.528,
+          "contribution": 1.5961
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 14.829,
+          "z_score": 1.392,
+          "contribution": 1.322
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 53.658,
+          "z_score": -0.963,
+          "contribution": 0.8159
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 16.823,
+          "z_score": -1.025,
+          "contribution": 0.5932
+        }
+      ]
+    },
+    "patient031": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.7322,
+        "DCM": 0.0006,
+        "HCM": 0.267,
+        "MINF": 0.0001,
+        "ARV": 0.0001
+      },
+      "top_class": "NOR",
+      "top_probability": 0.7322,
+      "entropy_norm": 0.3645,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 12.1 mm >= 12.0 mm with LVEF 73.2%",
+          "HCM: LVMi 90.1 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 73.2%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 3,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 44.541,
+          "z_score": 1.901,
+          "contribution": 1.5814
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 76.155,
+          "z_score": 1.244,
+          "contribution": 1.415
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 66.386,
+          "z_score": 1.152,
+          "contribution": 1.1553
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 73.184,
+          "z_score": 1.382,
+          "contribution": 0.6701
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 21.475,
+          "z_score": -0.869,
+          "contribution": 0.5352
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.643,
+          "z_score": 0.983,
+          "contribution": -0.5216
+        }
+      ]
+    },
+    "patient032": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9112,
+        "DCM": 0.0,
+        "HCM": 0.0888,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9112,
+      "entropy_norm": 0.1866,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 13.3 mm >= 12.0 mm with LVEF 82.0%",
+          "HCM: LVMi 75.9 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 82.0%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 3,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 86.538,
+          "z_score": 1.671,
+          "contribution": 1.9018
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 74.596,
+          "z_score": 1.609,
+          "contribution": 1.6138
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.521,
+          "z_score": 2.788,
+          "contribution": 1.1849
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 34.538,
+          "z_score": 1.383,
+          "contribution": 1.1501
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 123.0,
+          "z_score": 3.049,
+          "contribution": 1.0837
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 81.991,
+          "z_score": 1.832,
+          "contribution": 0.8879
+        }
+      ]
+    },
+    "patient033": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 1.0,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0001,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 18.0 mm >= 15.0 mm",
+          "HCM: LVMi 77.7 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 63.5%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 3.422,
+          "z_score": 3.198,
+          "contribution": 3.4905
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 17.95,
+          "z_score": 2.632,
+          "contribution": 3.421
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 30.29,
+          "z_score": 1.175,
+          "contribution": 1.5599
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 81.352,
+          "z_score": 1.465,
+          "contribution": 1.4854
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.458,
+          "z_score": 0.89,
+          "contribution": 1.4
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 33.417,
+          "z_score": 1.119,
+          "contribution": 1.1668
+        }
+      ]
+    },
+    "patient034": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 1.0,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 20.4 mm >= 15.0 mm",
+          "HCM: LVMi 125.9 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 63.6%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 5,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 20.411,
+          "z_score": 3.51,
+          "contribution": 4.5634
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 12.588,
+          "z_score": 2.753,
+          "contribution": 4.3309
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 3.51,
+          "z_score": 3.337,
+          "contribution": 3.6423
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.682,
+          "z_score": 2.669,
+          "contribution": 3.5251
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 37.573,
+          "z_score": 1.563,
+          "contribution": 1.629
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -12.198,
+          "z_score": -1.079,
+          "contribution": -1.4322
+        }
+      ]
+    },
+    "patient035": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1332,
+        "DCM": 0.0,
+        "HCM": 0.8613,
+        "MINF": 0.0048,
+        "ARV": 0.0007
+      },
+      "top_class": "HCM",
+      "top_probability": 0.8613,
+      "entropy_norm": 0.266,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 13.4 mm >= 12.0 mm with LVEF 62.7%",
+          "ARV: RV/LV EDV ratio 1.42 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 1,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 44.513,
+          "z_score": 2.182,
+          "contribution": 1.1977
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 88.499,
+          "z_score": 1.752,
+          "contribution": 1.1084
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 13.436,
+          "z_score": 0.891,
+          "contribution": 0.7969
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 62.687,
+          "z_score": 0.847,
+          "contribution": 0.716
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.975,
+          "z_score": 0.763,
+          "contribution": 0.6431
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.228,
+          "z_score": 0.75,
+          "contribution": 0.6315
+        }
+      ]
+    },
+    "patient036": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0656,
+        "DCM": 0.0001,
+        "HCM": 0.9333,
+        "MINF": 0.0011,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9333,
+      "entropy_norm": 0.156,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 13.9 mm >= 12.0 mm with LVEF 59.5%",
+          "NOR: findings below pathology decision thresholds"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 1,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.521,
+          "z_score": 1.765,
+          "contribution": 1.9265
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 13.888,
+          "z_score": 1.181,
+          "contribution": 1.5356
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 59.497,
+          "z_score": 0.661,
+          "contribution": 0.7353
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 62.452,
+          "z_score": 0.685,
+          "contribution": 0.6944
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 65.782,
+          "z_score": -0.522,
+          "contribution": 0.6511
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 28.495,
+          "z_score": 0.594,
+          "contribution": 0.6194
+        }
+      ]
+    },
+    "patient037": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0009,
+        "DCM": 0.0,
+        "HCM": 0.999,
+        "MINF": 0.0001,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.999,
+      "entropy_norm": 0.0051,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 14.3 mm >= 12.0 mm with LVEF 77.3%",
+          "NOR: findings below pathology decision thresholds"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 1,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.724,
+          "z_score": 3.286,
+          "contribution": 3.0886
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 42.337,
+          "z_score": 2.03,
+          "contribution": 1.7054
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 32.43,
+          "z_score": -1.801,
+          "contribution": 1.6108
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 77.296,
+          "z_score": 1.568,
+          "contribution": 1.5953
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 10.123,
+          "z_score": 1.411,
+          "contribution": 1.5102
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 14.315,
+          "z_score": 1.267,
+          "contribution": 1.3037
+        }
+      ]
+    },
+    "patient038": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0019,
+        "DCM": 0.0003,
+        "HCM": 0.9966,
+        "MINF": 0.0013,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9966,
+      "entropy_norm": 0.0162,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 14.9 mm >= 12.0 mm with LVEF 57.7%",
+          "HCM: LVMi 92.6 g/m\u00b2 >= 75.0 g/m\u00b2 with preserved LVEF 57.7%",
+          "ARV: RVEF 40.9% <= 42.0%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 3,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.564,
+          "z_score": 1.701,
+          "contribution": 1.5813
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 14.892,
+          "z_score": 1.413,
+          "contribution": 1.3419
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.387,
+          "z_score": 0.894,
+          "contribution": 0.9986
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.03,
+          "z_score": 0.701,
+          "contribution": 0.6725
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 57.673,
+          "z_score": 0.584,
+          "contribution": 0.6097
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 64.97,
+          "z_score": -0.572,
+          "contribution": 0.4844
+        }
+      ]
+    },
+    "patient039": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0176,
+        "DCM": 0.0,
+        "HCM": 0.9823,
+        "MINF": 0.0,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9823,
+      "entropy_norm": 0.0552,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "HCM borderline: max ED wall thickness 14.6 mm >= 12.0 mm with LVEF 72.5%",
+          "NOR: findings below pathology decision thresholds"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 1,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 52.392,
+          "z_score": 3.384,
+          "contribution": 2.9686
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 96.903,
+          "z_score": 2.313,
+          "contribution": 2.295
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 14.585,
+          "z_score": 1.273,
+          "contribution": 1.2908
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.929,
+          "z_score": 1.154,
+          "contribution": 1.236
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 72.496,
+          "z_score": 1.387,
+          "contribution": 1.2314
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.301,
+          "z_score": 1.196,
+          "contribution": 0.8942
+        }
+      ]
+    },
+    "patient040": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 0.9999,
+        "MINF": 0.0001,
+        "ARV": 0.0
+      },
+      "top_class": "HCM",
+      "top_probability": 0.9999,
+      "entropy_norm": 0.0005,
+      "low_confidence": false,
+      "true_group": "HCM",
+      "rules": {
+        "predicted_class": "HCM",
+        "reasons": [
+          "HCM: max ED wall thickness 17.4 mm >= 15.0 mm"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 3,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 12.823,
+          "z_score": 2.906,
+          "contribution": 3.2467
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.642,
+          "z_score": 2.721,
+          "contribution": 2.6106
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 17.424,
+          "z_score": 2.249,
+          "contribution": 2.1362
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.934,
+          "z_score": 2.254,
+          "contribution": 2.0951
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 118.237,
+          "z_score": 1.906,
+          "contribution": 0.8546
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 58.537,
+          "z_score": -0.794,
+          "contribution": 0.6729
+        }
+      ]
+    },
+    "patient041": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0005,
+        "DCM": 0.0002,
+        "HCM": 0.0,
+        "MINF": 0.9986,
+        "ARV": 0.0007
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9986,
+      "entropy_norm": 0.0077,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 27.1% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 57.7 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -45.6%, SD 32.2%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -45.607,
+          "z_score": -2.888,
+          "contribution": 2.9554
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 23.139,
+          "z_score": -0.941,
+          "contribution": 1.181
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 27.104,
+          "z_score": -0.955,
+          "contribution": 0.912
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 32.199,
+          "z_score": 0.979,
+          "contribution": 0.4076
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 49.244,
+          "z_score": -0.8,
+          "contribution": 0.3613
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 25.379,
+          "z_score": -0.775,
+          "contribution": 0.3037
+        }
+      ]
+    },
+    "patient042": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1128,
+        "DCM": 0.8241,
+        "HCM": 0.0,
+        "MINF": 0.057,
+        "ARV": 0.006
+      },
+      "top_class": "DCM",
+      "top_probability": 0.8241,
+      "entropy_norm": 0.3727,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 32.9% < 45.0%",
+          "Borderline LV dilation: LVEDVi 96.9 mL/m\u00b2",
+          "MINF: heterogeneous regional thickening (min 1.4%, SD 19.2%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 1,
+          "HCM": 0,
+          "MINF": 3,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 99.0,
+          "z_score": 1.402,
+          "contribution": 1.7454
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.149,
+          "z_score": 1.067,
+          "contribution": 0.857
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 32.859,
+          "z_score": -0.65,
+          "contribution": 0.5659
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 61.826,
+          "z_score": -0.364,
+          "contribution": -0.5177
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 168.0,
+          "z_score": -0.336,
+          "contribution": 0.3549
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 96.949,
+          "z_score": 0.24,
+          "contribution": 0.3231
+        }
+      ]
+    },
+    "patient043": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0116,
+        "DCM": 0.0349,
+        "HCM": 0.0,
+        "MINF": 0.951,
+        "ARV": 0.0025
+      },
+      "top_class": "MINF",
+      "top_probability": 0.951,
+      "entropy_norm": 0.1441,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 27.2% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 85.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -14.4%, SD 28.1%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 21.691,
+          "z_score": -1.023,
+          "contribution": 1.4316
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -14.402,
+          "z_score": -1.131,
+          "contribution": 1.3188
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.837,
+          "z_score": -0.877,
+          "contribution": -0.8391
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 27.155,
+          "z_score": -0.94,
+          "contribution": 0.798
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 55.533,
+          "z_score": -0.547,
+          "contribution": 0.3352
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.089,
+          "z_score": -0.835,
+          "contribution": -0.3249
+        }
+      ]
+    },
+    "patient044": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0038,
+        "DCM": 0.0001,
+        "HCM": 0.0014,
+        "MINF": 0.9922,
+        "ARV": 0.0025
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9922,
+      "entropy_norm": 0.0334,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 38.6% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 65.1 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -2.3%, SD 24.7%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 70.585,
+          "z_score": 1.387,
+          "contribution": 0.8298
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 33.034,
+          "z_score": -0.549,
+          "contribution": 0.7683
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -2.339,
+          "z_score": -0.499,
+          "contribution": 0.5817
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 15.914,
+          "z_score": -1.057,
+          "contribution": 0.4688
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 0.908,
+          "contribution": 0.4497
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 56.151,
+          "z_score": -0.523,
+          "contribution": 0.3204
+        }
+      ]
+    },
+    "patient045": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0078,
+        "DCM": 0.1525,
+        "HCM": 0.0001,
+        "MINF": 0.8341,
+        "ARV": 0.0054
+      },
+      "top_class": "MINF",
+      "top_probability": 0.8341,
+      "entropy_norm": 0.3141,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 29.4% < 45.0%",
+          "DCM: dilated LV (LVEDVi 121.1 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min 1.3%, SD 20.4%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 29.001,
+          "z_score": -0.717,
+          "contribution": 1.0042
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 29.41,
+          "z_score": -0.828,
+          "contribution": 0.7024
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 0.559,
+          "z_score": -0.855,
+          "contribution": 0.361
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 1.275,
+          "z_score": -0.31,
+          "contribution": 0.3609
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 85.46,
+          "z_score": 0.753,
+          "contribution": 0.2686
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.692,
+          "z_score": -0.697,
+          "contribution": 0.2214
+        }
+      ]
+    },
+    "patient046": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.2011,
+        "DCM": 0.0521,
+        "HCM": 0.0649,
+        "MINF": 0.6758,
+        "ARV": 0.0061
+      },
+      "top_class": "MINF",
+      "top_probability": 0.6758,
+      "entropy_norm": 0.5903,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 41.7% < 45.0%",
+          "Borderline LV dilation: LVEDVi 99.0 mL/m\u00b2",
+          "MINF: heterogeneous regional thickening (min -6.0%, SD 25.4%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 1,
+          "HCM": 0,
+          "MINF": 3,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -6.012,
+          "z_score": -0.804,
+          "contribution": 0.8232
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 37.223,
+          "z_score": -0.379,
+          "contribution": 0.4753
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 9.263,
+          "z_score": 0.886,
+          "contribution": -0.4051
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 89.752,
+          "z_score": 0.758,
+          "contribution": -0.342
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 54.306,
+          "z_score": 0.485,
+          "contribution": 0.2757
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 186.0,
+          "z_score": 1.51,
+          "contribution": 0.2637
+        }
+      ]
+    },
+    "patient047": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0017,
+        "HCM": 0.0001,
+        "MINF": 0.9981,
+        "ARV": 0.0
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9981,
+      "entropy_norm": 0.0089,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "ARV: RVEF 33.1% <= 42.0%",
+          "Reduced systolic function: LVEF 14.6% < 45.0%",
+          "Borderline LV dilation: LVEDVi 102.0 mL/m\u00b2",
+          "DCM: globally depressed thickening (mean 12.9% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 2,
+          "HCM": 0,
+          "MINF": 1,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 12.888,
+          "z_score": -1.363,
+          "contribution": 2.0566
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.794,
+          "z_score": 1.938,
+          "contribution": 1.9585
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 14.629,
+          "z_score": -1.605,
+          "contribution": 1.588
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -11.941,
+          "z_score": -1.026,
+          "contribution": 0.9542
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 1.058,
+          "contribution": 0.4816
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 14.025,
+          "z_score": 1.08,
+          "contribution": 0.3993
+        }
+      ]
+    },
+    "patient048": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0028,
+        "DCM": 0.0042,
+        "HCM": 0.0038,
+        "MINF": 0.9892,
+        "ARV": 0.0
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9892,
+      "entropy_norm": 0.0442,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 28.8% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 83.2 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -23.1%, SD 30.5%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -23.081,
+          "z_score": -1.704,
+          "contribution": 1.6088
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 24.746,
+          "z_score": -0.867,
+          "contribution": 0.9733
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 28.79,
+          "z_score": -0.862,
+          "contribution": 0.7149
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 65.856,
+          "z_score": 1.134,
+          "contribution": 0.4923
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.537,
+          "z_score": -0.926,
+          "contribution": 0.403
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 15.27,
+          "z_score": -1.104,
+          "contribution": 0.2799
+        }
+      ]
+    },
+    "patient049": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0012,
+        "DCM": 0.001,
+        "HCM": 0.0001,
+        "MINF": 0.9975,
+        "ARV": 0.0001
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9975,
+      "entropy_norm": 0.0123,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 23.5% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 68.8 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -11.9%, SD 16.2%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 18.056,
+          "z_score": -1.144,
+          "contribution": 1.4357
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -11.869,
+          "z_score": -1.113,
+          "contribution": 1.1386
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 23.497,
+          "z_score": -1.136,
+          "contribution": 1.0851
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 70.676,
+          "z_score": 1.417,
+          "contribution": 0.8053
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 8.945,
+          "z_score": -1.361,
+          "contribution": 0.5334
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 30.504,
+          "z_score": -1.871,
+          "contribution": 0.3786
+        }
+      ]
+    },
+    "patient050": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.8333,
+        "HCM": 0.0,
+        "MINF": 0.1666,
+        "ARV": 0.0
+      },
+      "top_class": "DCM",
+      "top_probability": 0.8333,
+      "entropy_norm": 0.2802,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 18.9% < 45.0%",
+          "DCM: dilated LV (LVEDVi 155.7 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "DCM: globally depressed thickening (mean 14.6% < 25.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 4,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 126.258,
+          "z_score": 1.752,
+          "contribution": 2.2655
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 155.669,
+          "z_score": 1.715,
+          "contribution": 2.0196
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 18.893,
+          "z_score": -1.371,
+          "contribution": 1.2916
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.364,
+          "z_score": -1.214,
+          "contribution": 0.7573
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 14.569,
+          "z_score": -1.316,
+          "contribution": 0.6727
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 162.0,
+          "z_score": -1.029,
+          "contribution": 0.533
+        }
+      ]
+    },
+    "patient051": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.064,
+        "DCM": 0.1261,
+        "HCM": 0.0012,
+        "MINF": 0.8087,
+        "ARV": 0.0
+      },
+      "top_class": "MINF",
+      "top_probability": 0.8087,
+      "entropy_norm": 0.3835,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 36.1% < 45.0%",
+          "Borderline LV dilation: LVEDVi 102.9 mL/m\u00b2",
+          "MINF: heterogeneous regional thickening (min -9.7%, SD 26.4%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 1,
+          "HCM": 0,
+          "MINF": 3,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -9.719,
+          "z_score": -0.947,
+          "contribution": 1.4892
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.035,
+          "z_score": 0.992,
+          "contribution": 1.0737
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 32.874,
+          "z_score": -0.536,
+          "contribution": 0.9766
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 91.0,
+          "z_score": 0.94,
+          "contribution": -0.9577
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 36.142,
+          "z_score": -0.488,
+          "contribution": 0.5395
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.073,
+          "z_score": 0.769,
+          "contribution": -0.4275
+        }
+      ]
+    },
+    "patient052": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0165,
+        "DCM": 0.0001,
+        "HCM": 0.0368,
+        "MINF": 0.9467,
+        "ARV": 0.0
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9467,
+      "entropy_norm": 0.1502,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 33.2% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 81.2 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -9.3%, SD 51.1%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.704,
+          "z_score": 1.775,
+          "contribution": 1.4172
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -9.324,
+          "z_score": -0.952,
+          "contribution": 0.8987
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 51.108,
+          "z_score": 3.241,
+          "contribution": 0.8956
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 33.245,
+          "z_score": -0.633,
+          "contribution": 0.5248
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 161.0,
+          "z_score": -1.141,
+          "contribution": -0.4625
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 13.189,
+          "z_score": 0.812,
+          "contribution": 0.3072
+        }
+      ]
+    },
+    "patient053": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0026,
+        "DCM": 0.0091,
+        "HCM": 0.0004,
+        "MINF": 0.9877,
+        "ARV": 0.0002
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9877,
+      "entropy_norm": 0.0467,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 24.0% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 77.3 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -20.2%, SD 31.5%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -20.167,
+          "z_score": -1.545,
+          "contribution": 1.4584
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 15.141,
+          "z_score": -1.291,
+          "contribution": 1.4484
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 23.99,
+          "z_score": -1.109,
+          "contribution": 0.9197
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.934,
+          "z_score": -0.77,
+          "contribution": -0.6146
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.67,
+          "z_score": -0.705,
+          "contribution": 0.3066
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 31.461,
+          "z_score": 1.05,
+          "contribution": 0.2901
+        }
+      ]
+    },
+    "patient054": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0045,
+        "DCM": 0.0009,
+        "HCM": 0.0009,
+        "MINF": 0.9937,
+        "ARV": 0.0
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9937,
+      "entropy_norm": 0.027,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 26.1% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 91.3 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -8.4%, SD 30.7%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.246,
+          "z_score": 1.152,
+          "contribution": 1.1641
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 26.126,
+          "z_score": -1.018,
+          "contribution": 1.0077
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -8.426,
+          "z_score": -0.844,
+          "contribution": 0.7848
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 33.35,
+          "z_score": -0.52,
+          "contribution": 0.7848
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 67.961,
+          "z_score": 1.239,
+          "contribution": 0.6951
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 15.438,
+          "z_score": -1.069,
+          "contribution": 0.3696
+        }
+      ]
+    },
+    "patient055": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0005,
+        "DCM": 0.0005,
+        "HCM": 0.0002,
+        "MINF": 0.9982,
+        "ARV": 0.0006
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9982,
+      "entropy_norm": 0.0097,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 26.5% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 76.3 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -14.6%, SD 23.9%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 17.537,
+          "z_score": -1.196,
+          "contribution": 1.6745
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -14.644,
+          "z_score": -1.144,
+          "contribution": 1.3335
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.12,
+          "z_score": 1.039,
+          "contribution": 0.9931
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 26.479,
+          "z_score": -0.974,
+          "contribution": 0.8266
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 0.908,
+          "contribution": 0.4497
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 11.905,
+          "z_score": 0.426,
+          "contribution": 0.1658
+        }
+      ]
+    },
+    "patient056": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0022,
+        "DCM": 0.0701,
+        "HCM": 0.0099,
+        "MINF": 0.9043,
+        "ARV": 0.0135
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9043,
+      "entropy_norm": 0.245,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "ARV: RVEF 40.7% <= 42.0%",
+          "Reduced systolic function: LVEF 35.7% < 45.0%",
+          "Borderline LV dilation: LVEDVi 103.9 mL/m\u00b2",
+          "MINF: heterogeneous regional thickening (min -7.8%, SD 27.2%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 1,
+          "HCM": 0,
+          "MINF": 3,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -7.758,
+          "z_score": -0.809,
+          "contribution": 0.7526
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 33.886,
+          "z_score": -0.498,
+          "contribution": 0.7515
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 35.699,
+          "z_score": -0.53,
+          "contribution": 0.5244
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 77.448,
+          "z_score": 0.296,
+          "contribution": -0.1841
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.562,
+          "z_score": 0.171,
+          "contribution": 0.1726
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 62.0,
+          "z_score": -0.75,
+          "contribution": 0.1583
+        }
+      ]
+    },
+    "patient057": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0034,
+        "DCM": 0.0008,
+        "HCM": 0.0321,
+        "MINF": 0.9628,
+        "ARV": 0.0008
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9628,
+      "entropy_norm": 0.1105,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "ARV: RVEF 40.4% <= 42.0%",
+          "Reduced systolic function: LVEF 27.9% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 58.4 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -15.2%, SD 21.1%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -15.227,
+          "z_score": -1.24,
+          "contribution": 1.9485
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 2.158,
+          "z_score": 1.188,
+          "contribution": 1.2852
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 32.205,
+          "z_score": -0.564,
+          "contribution": 1.0269
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 27.902,
+          "z_score": -0.894,
+          "contribution": 0.9875
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 13.996,
+          "z_score": 1.22,
+          "contribution": 0.772
+        },
+        {
+          "feature": "myo_lv_edv_ratio",
+          "label": "MYO/LV EDV ratio",
+          "value": 1.149,
+          "z_score": 0.976,
+          "contribution": -0.5887
+        }
+      ]
+    },
+    "patient058": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0089,
+        "DCM": 0.0073,
+        "HCM": 0.0007,
+        "MINF": 0.9825,
+        "ARV": 0.0007
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9825,
+      "entropy_norm": 0.0653,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 27.9% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 89.2 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -3.3%, SD 22.2%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 27.811,
+          "z_score": -0.754,
+          "contribution": 0.9469
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 27.942,
+          "z_score": -0.913,
+          "contribution": 0.8718
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -3.346,
+          "z_score": -0.664,
+          "contribution": 0.6796
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 64.779,
+          "z_score": 1.081,
+          "contribution": 0.6145
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 20.648,
+          "z_score": -0.944,
+          "contribution": 0.3698
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 0.657,
+          "z_score": -0.708,
+          "contribution": 0.2289
+        }
+      ]
+    },
+    "patient059": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0288,
+        "DCM": 0.0003,
+        "HCM": 0.0098,
+        "MINF": 0.9611,
+        "ARV": 0.0001
+      },
+      "top_class": "MINF",
+      "top_probability": 0.9611,
+      "entropy_norm": 0.1172,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "Reduced systolic function: LVEF 43.2% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 79.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -7.0%, SD 28.0%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 4,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -6.957,
+          "z_score": -0.801,
+          "contribution": 1.2588
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.961,
+          "z_score": 0.874,
+          "contribution": 0.9457
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 37.954,
+          "z_score": -0.326,
+          "contribution": 0.5945
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 28.041,
+          "z_score": 0.546,
+          "contribution": 0.4395
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 68.0,
+          "z_score": -0.386,
+          "contribution": 0.3926
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 63.209,
+          "z_score": 0.949,
+          "contribution": 0.3708
+        }
+      ]
+    },
+    "patient060": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0108,
+        "DCM": 0.1175,
+        "HCM": 0.0003,
+        "MINF": 0.8703,
+        "ARV": 0.0011
+      },
+      "top_class": "MINF",
+      "top_probability": 0.8703,
+      "entropy_norm": 0.2678,
+      "low_confidence": false,
+      "true_group": "MINF",
+      "rules": {
+        "predicted_class": "DCM",
+        "reasons": [
+          "Reduced systolic function: LVEF 36.5% < 45.0%",
+          "DCM: dilated LV (LVEDVi 133.3 mL/m\u00b2 >= 110.0 mL/m\u00b2)",
+          "MINF: heterogeneous regional thickening (min -8.8%, SD 20.7%)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 3,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 26.416,
+          "z_score": -0.806,
+          "contribution": 1.2158
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -8.757,
+          "z_score": -0.861,
+          "contribution": 0.8008
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.988,
+          "z_score": -0.653,
+          "contribution": -0.6598
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 36.485,
+          "z_score": -0.49,
+          "contribution": 0.4848
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 57.824,
+          "z_score": 0.675,
+          "contribution": 0.3786
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 7.707,
+          "z_score": -0.947,
+          "contribution": -0.3501
+        }
+      ]
+    },
+    "patient061": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9742,
+        "DCM": 0.0005,
+        "HCM": 0.0013,
+        "MINF": 0.0008,
+        "ARV": 0.0231
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9742,
+      "entropy_norm": 0.0814,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 63.3%, RVEF 52.3%, max wall 9.3 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 40.327,
+          "z_score": 1.683,
+          "contribution": 1.3997
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 64.369,
+          "z_score": 0.758,
+          "contribution": 0.8624
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.221,
+          "z_score": 1.524,
+          "contribution": 0.6477
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 95.0,
+          "z_score": 1.306,
+          "contribution": 0.464
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 63.304,
+          "z_score": 0.878,
+          "contribution": 0.4258
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 52.295,
+          "z_score": 0.367,
+          "contribution": 0.3684
+        }
+      ]
+    },
+    "patient062": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0417,
+        "DCM": 0.2917,
+        "HCM": 0.035,
+        "MINF": 0.0651,
+        "ARV": 0.5665
+      },
+      "top_class": "ARV",
+      "top_probability": 0.5665,
+      "entropy_norm": 0.689,
+      "low_confidence": true,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 32.7% <= 42.0%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 62.608,
+          "z_score": 0.495,
+          "contribution": 0.4327
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 32.706,
+          "z_score": -0.723,
+          "contribution": 0.3969
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 93.037,
+          "z_score": 0.347,
+          "contribution": 0.3778
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 17.728,
+          "z_score": -0.509,
+          "contribution": 0.2904
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.076,
+          "z_score": -0.085,
+          "contribution": -0.1248
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 74.35,
+          "z_score": 0.181,
+          "contribution": -0.1156
+        }
+      ]
+    },
+    "patient063": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9861,
+        "DCM": 0.0,
+        "HCM": 0.0091,
+        "MINF": 0.0001,
+        "ARV": 0.0047
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9861,
+      "entropy_norm": 0.0514,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 68.3%, RVEF 57.3%, max wall 8.6 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 87.953,
+          "z_score": 1.919,
+          "contribution": 2.3406
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 68.267,
+          "z_score": 1.169,
+          "contribution": 0.9025
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 47.001,
+          "z_score": 2.128,
+          "contribution": 0.8068
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 19.296,
+          "z_score": -0.821,
+          "contribution": 0.4294
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.596,
+          "z_score": -0.706,
+          "contribution": 0.4213
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 6.364,
+          "z_score": -0.957,
+          "contribution": 0.3
+        }
+      ]
+    },
+    "patient064": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1624,
+        "DCM": 0.028,
+        "HCM": 0.2424,
+        "MINF": 0.3829,
+        "ARV": 0.1842
+      },
+      "top_class": "MINF",
+      "top_probability": 0.3829,
+      "entropy_norm": 0.8811,
+      "low_confidence": true,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 1.33 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": -3.109,
+          "z_score": -0.568,
+          "contribution": 0.5286
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.774,
+          "z_score": 0.475,
+          "contribution": 0.4803
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 54.731,
+          "z_score": 0.441,
+          "contribution": -0.4363
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 97.0,
+          "z_score": 1.43,
+          "contribution": -0.3019
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 175.0,
+          "z_score": 0.534,
+          "contribution": 0.2429
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.171,
+          "z_score": 1.313,
+          "contribution": -0.1922
+        }
+      ]
+    },
+    "patient065": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9248,
+        "DCM": 0.0,
+        "HCM": 0.0002,
+        "MINF": 0.0015,
+        "ARV": 0.0735
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9248,
+      "entropy_norm": 0.1711,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 59.4%, RVEF 63.8%, max wall 7.1 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 68.581,
+          "z_score": 1.065,
+          "contribution": 1.299
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 7.115,
+          "z_score": -1.196,
+          "contribution": 0.7135
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 59.358,
+          "z_score": 0.711,
+          "contribution": 0.5487
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.553,
+          "z_score": -1.437,
+          "contribution": 0.4506
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 26.685,
+          "z_score": 1.017,
+          "contribution": 0.3856
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 27.587,
+          "z_score": -0.622,
+          "contribution": 0.3251
+        }
+      ]
+    },
+    "patient066": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9598,
+        "DCM": 0.0018,
+        "HCM": 0.0198,
+        "MINF": 0.0001,
+        "ARV": 0.0185
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9598,
+      "entropy_norm": 0.1262,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 64.1%, RVEF 51.8%, max wall 9.5 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 71.46,
+          "z_score": 1.056,
+          "contribution": 1.1274
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 64.113,
+          "z_score": 0.906,
+          "contribution": 0.7036
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 46.499,
+          "z_score": 2.061,
+          "contribution": 0.6938
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 27.659,
+          "z_score": -0.602,
+          "contribution": 0.3026
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 9.496,
+          "z_score": -0.37,
+          "contribution": 0.235
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 19.304,
+          "z_score": -0.412,
+          "contribution": -0.1713
+        }
+      ]
+    },
+    "patient067": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1816,
+        "DCM": 0.0065,
+        "HCM": 0.0056,
+        "MINF": 0.0071,
+        "ARV": 0.7991
+      },
+      "top_class": "ARV",
+      "top_probability": 0.7991,
+      "entropy_norm": 0.3641,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 40.0% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.28 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 104.844,
+          "z_score": 0.734,
+          "contribution": 0.7994
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 62.857,
+          "z_score": 0.503,
+          "contribution": 0.4399
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.278,
+          "z_score": 0.232,
+          "contribution": 0.3386
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 27.84,
+          "z_score": 0.507,
+          "contribution": -0.2895
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 7.906,
+          "z_score": -0.883,
+          "contribution": 0.2401
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 178.0,
+          "z_score": 0.848,
+          "contribution": 0.2337
+        }
+      ]
+    },
+    "patient068": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9652,
+        "DCM": 0.0007,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 0.034
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9652,
+      "entropy_norm": 0.0961,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 63.7%, RVEF 54.4%, max wall 6.2 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 78.132,
+          "z_score": 1.332,
+          "contribution": 1.8849
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 6.242,
+          "z_score": -1.548,
+          "contribution": 1.7582
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.042,
+          "z_score": -1.739,
+          "contribution": 1.0774
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 63.744,
+          "z_score": 0.87,
+          "contribution": 0.8916
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 38.732,
+          "z_score": -1.256,
+          "contribution": -0.771
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 52.446,
+          "z_score": 2.351,
+          "contribution": 0.4411
+        }
+      ]
+    },
+    "patient069": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.784,
+        "DCM": 0.0008,
+        "HCM": 0.0554,
+        "MINF": 0.0673,
+        "ARV": 0.0925
+      },
+      "top_class": "NOR",
+      "top_probability": 0.784,
+      "entropy_norm": 0.4714,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 54.1%, RVEF 65.4%, max wall 7.7 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 60.536,
+          "z_score": 0.6,
+          "contribution": 0.6403
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 1.535,
+          "z_score": -1.457,
+          "contribution": -0.6272
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 7.726,
+          "z_score": -0.955,
+          "contribution": 0.6065
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 53.0,
+          "z_score": -1.396,
+          "contribution": -0.5614
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 6.141,
+          "z_score": -1.007,
+          "contribution": 0.3896
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 21.618,
+          "z_score": -0.743,
+          "contribution": 0.3738
+        }
+      ]
+    },
+    "patient070": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9792,
+        "DCM": 0.0001,
+        "HCM": 0.0202,
+        "MINF": 0.0,
+        "ARV": 0.0005
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9792,
+      "entropy_norm": 0.0648,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 60.9%, RVEF 56.2%, max wall 9.3 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 83.368,
+          "z_score": 1.549,
+          "contribution": 2.1907
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 36.895,
+          "z_score": -1.327,
+          "contribution": -0.8146
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 60.899,
+          "z_score": 0.73,
+          "contribution": 0.7481
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 18.487,
+          "z_score": -0.843,
+          "contribution": 0.5793
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 9.336,
+          "z_score": -0.444,
+          "contribution": 0.5039
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 6.706,
+          "z_score": -0.748,
+          "contribution": 0.4637
+        }
+      ]
+    },
+    "patient071": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.8349,
+        "DCM": 0.0083,
+        "HCM": 0.0089,
+        "MINF": 0.0016,
+        "ARV": 0.1464
+      },
+      "top_class": "NOR",
+      "top_probability": 0.8349,
+      "entropy_norm": 0.3254,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 110.6 mL/m\u00b2 >= 110.0 mL/m\u00b2"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 67.122,
+          "z_score": 0.875,
+          "contribution": 0.934
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.231,
+          "z_score": -0.788,
+          "contribution": 0.5006
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 34.026,
+          "z_score": 1.407,
+          "contribution": 0.4737
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 57.965,
+          "z_score": 0.598,
+          "contribution": 0.465
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 61.0,
+          "z_score": -0.906,
+          "contribution": -0.3643
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 1.692,
+          "z_score": -0.809,
+          "contribution": -0.3483
+        }
+      ]
+    },
+    "patient072": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9788,
+        "DCM": 0.0022,
+        "HCM": 0.0059,
+        "MINF": 0.0003,
+        "ARV": 0.0128
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9788,
+      "entropy_norm": 0.0763,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 61.3%, RVEF 49.7%, max wall 8.5 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 72.928,
+          "z_score": 1.047,
+          "contribution": 1.3002
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 61.293,
+          "z_score": 0.764,
+          "contribution": 0.6316
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.465,
+          "z_score": -0.723,
+          "contribution": 0.4793
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 25.976,
+          "z_score": -0.633,
+          "contribution": 0.3419
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.771,
+          "z_score": -0.998,
+          "contribution": 0.2417
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 52.305,
+          "z_score": -0.682,
+          "contribution": -0.2086
+        }
+      ]
+    },
+    "patient073": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9836,
+        "DCM": 0.0001,
+        "HCM": 0.0128,
+        "MINF": 0.0001,
+        "ARV": 0.0034
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9836,
+      "entropy_norm": 0.0581,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 63.2%, RVEF 62.5%, max wall 9.1 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 73.557,
+          "z_score": 1.072,
+          "contribution": 1.3314
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 63.168,
+          "z_score": 0.858,
+          "contribution": 0.7096
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.221,
+          "z_score": 1.35,
+          "contribution": 0.4823
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 20.286,
+          "z_score": -0.767,
+          "contribution": 0.4138
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 36.871,
+          "z_score": 1.452,
+          "contribution": 0.3324
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 9.147,
+          "z_score": -0.491,
+          "contribution": 0.3256
+        }
+      ]
+    },
+    "patient074": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9922,
+        "DCM": 0.0002,
+        "HCM": 0.0041,
+        "MINF": 0.001,
+        "ARV": 0.0025
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9922,
+      "entropy_norm": 0.0333,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 1.38 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 69.441,
+          "z_score": 0.974,
+          "contribution": 1.3773
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 58.23,
+          "z_score": 0.598,
+          "contribution": 0.6135
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 54.074,
+          "z_score": -0.663,
+          "contribution": -0.407
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 30.368,
+          "z_score": -0.553,
+          "contribution": 0.3801
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 7.068,
+          "z_score": -0.533,
+          "contribution": 0.3301
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.056,
+          "z_score": 0.705,
+          "contribution": 0.3121
+        }
+      ]
+    },
+    "patient075": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.6087,
+        "DCM": 0.0138,
+        "HCM": 0.0004,
+        "MINF": 0.0,
+        "ARV": 0.377
+      },
+      "top_class": "NOR",
+      "top_probability": 0.6087,
+      "entropy_norm": 0.455,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 33.2% <= 42.0%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.367,
+          "z_score": -0.79,
+          "contribution": 0.8966
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 60.931,
+          "z_score": 0.622,
+          "contribution": 0.8803
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 40.919,
+          "z_score": -1.172,
+          "contribution": -0.7191
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 24.215,
+          "z_score": -0.703,
+          "contribution": 0.4833
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.15,
+          "z_score": 1.07,
+          "contribution": 0.4741
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 93.0,
+          "z_score": 1.056,
+          "contribution": 0.3611
+        }
+      ]
+    },
+    "patient076": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.8885,
+        "DCM": 0.0001,
+        "HCM": 0.0202,
+        "MINF": 0.0742,
+        "ARV": 0.017
+      },
+      "top_class": "NOR",
+      "top_probability": 0.8885,
+      "entropy_norm": 0.2779,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 1.34 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 63.543,
+          "z_score": 0.672,
+          "contribution": 0.8348
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 58.43,
+          "z_score": 0.62,
+          "contribution": 0.5126
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 67.86,
+          "z_score": 1.256,
+          "contribution": 0.3936
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 30.237,
+          "z_score": -0.534,
+          "contribution": 0.288
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.056,
+          "z_score": 0.717,
+          "contribution": 0.2563
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 53.725,
+          "z_score": -0.628,
+          "contribution": -0.1919
+        }
+      ]
+    },
+    "patient077": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9966,
+        "DCM": 0.0,
+        "HCM": 0.0018,
+        "MINF": 0.0,
+        "ARV": 0.0016
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9966,
+      "entropy_norm": 0.0158,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 71.3%, RVEF 52.9%, max wall 8.7 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 95.726,
+          "z_score": 2.261,
+          "contribution": 2.7585
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 71.28,
+          "z_score": 1.324,
+          "contribution": 1.0221
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 46.996,
+          "z_score": 2.128,
+          "contribution": 0.8067
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 20.005,
+          "z_score": -0.804,
+          "contribution": 0.4204
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.699,
+          "z_score": -0.672,
+          "contribution": 0.4009
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 7.007,
+          "z_score": -0.576,
+          "contribution": 0.1807
+        }
+      ]
+    },
+    "patient078": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.8327,
+        "DCM": 0.0015,
+        "HCM": 0.1592,
+        "MINF": 0.0024,
+        "ARV": 0.0042
+      },
+      "top_class": "NOR",
+      "top_probability": 0.8327,
+      "entropy_norm": 0.3058,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 64.7%, RVEF 53.2%, max wall 11.0 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 69.822,
+          "z_score": 0.988,
+          "contribution": 1.0544
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 64.652,
+          "z_score": 0.932,
+          "contribution": 0.7246
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 30.4,
+          "z_score": 1.217,
+          "contribution": 0.4097
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.078,
+          "z_score": 0.777,
+          "contribution": 0.3347
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 29.149,
+          "z_score": -0.567,
+          "contribution": 0.2851
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 84.0,
+          "z_score": 0.503,
+          "contribution": 0.2023
+        }
+      ]
+    },
+    "patient079": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9185,
+        "DCM": 0.001,
+        "HCM": 0.0624,
+        "MINF": 0.0063,
+        "ARV": 0.0118
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9185,
+      "entropy_norm": 0.2129,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 57.1%, RVEF 48.8%, max wall 9.9 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 64.667,
+          "z_score": 0.717,
+          "contribution": 0.8905
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 57.089,
+          "z_score": 0.552,
+          "contribution": 0.4568
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 25.46,
+          "z_score": -0.645,
+          "contribution": 0.3484
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 1.989,
+          "z_score": 0.457,
+          "contribution": 0.1634
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 56.476,
+          "z_score": -0.522,
+          "contribution": -0.1596
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 9.939,
+          "z_score": -0.222,
+          "contribution": 0.1469
+        }
+      ]
+    },
+    "patient080": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.9487,
+        "DCM": 0.0001,
+        "HCM": 0.0275,
+        "MINF": 0.0127,
+        "ARV": 0.0111
+      },
+      "top_class": "NOR",
+      "top_probability": 0.9487,
+      "entropy_norm": 0.1584,
+      "low_confidence": false,
+      "true_group": "NOR",
+      "rules": {
+        "predicted_class": "NOR",
+        "reasons": [
+          "NOR: preserved biventricular function (LVEF 62.1%, RVEF 55.3%, max wall 9.6 mm)"
+        ],
+        "scores": {
+          "NOR": 2,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 0
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 64.731,
+          "z_score": 0.895,
+          "contribution": 1.092
+        },
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 62.065,
+          "z_score": 0.85,
+          "contribution": 0.6562
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 21.119,
+          "z_score": -0.778,
+          "contribution": 0.4064
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 27.323,
+          "z_score": 0.588,
+          "contribution": 0.2657
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 155.0,
+          "z_score": -1.81,
+          "contribution": -0.257
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 55.671,
+          "z_score": -0.823,
+          "contribution": 0.2277
+        }
+      ]
+    },
+    "patient081": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0676,
+        "DCM": 0.0314,
+        "HCM": 0.0001,
+        "MINF": 0.0145,
+        "ARV": 0.8865
+      },
+      "top_class": "ARV",
+      "top_probability": 0.8865,
+      "entropy_norm": 0.2856,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 29.6% <= 42.0%"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 45.818,
+          "z_score": -0.875,
+          "contribution": 0.5584
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 66.527,
+          "z_score": 0.625,
+          "contribution": 0.5463
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 29.579,
+          "z_score": -0.897,
+          "contribution": 0.4924
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 94.471,
+          "z_score": 0.394,
+          "contribution": 0.429
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.4,
+          "z_score": -1.407,
+          "contribution": 0.4007
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 6.301,
+          "z_score": -1.398,
+          "contribution": 0.38
+        }
+      ]
+    },
+    "patient082": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.4968,
+        "DCM": 0.0061,
+        "HCM": 0.0004,
+        "MINF": 0.0012,
+        "ARV": 0.4955
+      },
+      "top_class": "NOR",
+      "top_probability": 0.4968,
+      "entropy_norm": 0.4585,
+      "low_confidence": true,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 1.44 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "lv_ef_pct",
+          "label": "LVEF (%)",
+          "value": 55.193,
+          "z_score": 0.457,
+          "contribution": 0.378
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 9.079,
+          "z_score": -0.514,
+          "contribution": 0.3409
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 52.305,
+          "z_score": 0.223,
+          "contribution": 0.2775
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 31.768,
+          "z_score": -0.498,
+          "contribution": 0.2687
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.042,
+          "z_score": 0.66,
+          "contribution": 0.2359
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.44,
+          "z_score": 0.495,
+          "contribution": -0.2079
+        }
+      ]
+    },
+    "patient083": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 1.0
+      },
+      "top_class": "ARV",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 10.6% <= 42.0%",
+          "ARV: RV/LV EDV ratio 4.03 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 4.035,
+          "z_score": 5.424,
+          "contribution": 9.1477
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 94.871,
+          "z_score": 1.72,
+          "contribution": 1.1915
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 39.756,
+          "z_score": -1.165,
+          "contribution": 1.1558
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 106.138,
+          "z_score": 0.852,
+          "contribution": 1.0351
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 26.307,
+          "z_score": -1.545,
+          "contribution": 0.9692
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 14.619,
+          "z_score": -0.911,
+          "contribution": 0.7333
+        }
+      ]
+    },
+    "patient084": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1952,
+        "DCM": 0.0,
+        "HCM": 0.0001,
+        "MINF": 0.0001,
+        "ARV": 0.8045
+      },
+      "top_class": "ARV",
+      "top_probability": 0.8045,
+      "entropy_norm": 0.3082,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 2.13 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 2.125,
+          "z_score": 1.721,
+          "contribution": 2.9466
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 33.116,
+          "z_score": -1.44,
+          "contribution": 1.7564
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 140.0,
+          "z_score": -3.483,
+          "contribution": -1.6975
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 4.849,
+          "z_score": -1.854,
+          "contribution": 1.1275
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 77.128,
+          "z_score": 1.442,
+          "contribution": -0.8341
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 46.872,
+          "z_score": -1.046,
+          "contribution": 0.8141
+        }
+      ]
+    },
+    "patient085": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0009,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 0.9991
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9991,
+      "entropy_norm": 0.0045,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 110.6 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 36.7% <= 42.0%",
+          "ARV: RV/LV EDV ratio 2.24 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 2.239,
+          "z_score": 2.136,
+          "contribution": 3.6031
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 35.744,
+          "z_score": -1.322,
+          "contribution": 1.3116
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 110.579,
+          "z_score": 1.005,
+          "contribution": 1.2217
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 10.383,
+          "z_score": -1.363,
+          "contribution": 1.0965
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.801,
+          "z_score": -0.93,
+          "contribution": 0.7498
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.642,
+          "z_score": -1.3,
+          "contribution": 0.6924
+        }
+      ]
+    },
+    "patient086": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0002,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 0.9998
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9998,
+      "entropy_norm": 0.0013,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 137.4 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 8.4% <= 42.0%",
+          "ARV: RV/LV EDV ratio 2.81 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 2.812,
+          "z_score": 2.955,
+          "contribution": 6.783
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 137.351,
+          "z_score": 2.109,
+          "contribution": 3.1692
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 125.833,
+          "z_score": 3.213,
+          "contribution": 2.875
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 36.609,
+          "z_score": -1.338,
+          "contribution": 2.3422
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 38.053,
+          "z_score": 1.614,
+          "contribution": -2.2734
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 48.85,
+          "z_score": -1.011,
+          "contribution": 1.1519
+        }
+      ]
+    },
+    "patient087": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0966,
+        "DCM": 0.1323,
+        "HCM": 0.0,
+        "MINF": 0.0015,
+        "ARV": 0.7696
+      },
+      "top_class": "ARV",
+      "top_probability": 0.7696,
+      "entropy_norm": 0.438,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 130.7 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 28.0% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.33 >= 1.25",
+          "Reduced systolic function: LVEF 43.5% < 45.0%",
+          "Borderline LV dilation: LVEDVi 98.6 mL/m\u00b2"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 1,
+          "HCM": 0,
+          "MINF": 1,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 130.686,
+          "z_score": 1.754,
+          "contribution": 1.6319
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 94.109,
+          "z_score": 1.677,
+          "contribution": 0.9886
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.326,
+          "z_score": 0.319,
+          "contribution": 0.5494
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.941,
+          "z_score": -0.754,
+          "contribution": 0.5021
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 27.988,
+          "z_score": -1.013,
+          "contribution": 0.4649
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 17.313,
+          "z_score": -0.565,
+          "contribution": 0.2842
+        }
+      ]
+    },
+    "patient088": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1931,
+        "DCM": 0.0263,
+        "HCM": 0.001,
+        "MINF": 0.1331,
+        "ARV": 0.6465
+      },
+      "top_class": "ARV",
+      "top_probability": 0.6465,
+      "entropy_norm": 0.603,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "MINF",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 1.27 >= 1.25",
+          "Reduced systolic function: LVEF 43.8% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 77.1 mL/m\u00b2)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 97.516,
+          "z_score": 0.494,
+          "contribution": 0.5377
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 55.388,
+          "z_score": -0.521,
+          "contribution": 0.3323
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.266,
+          "z_score": 0.212,
+          "contribution": 0.3099
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.728,
+          "z_score": -1.026,
+          "contribution": 0.304
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 1.058,
+          "contribution": 0.2916
+        },
+        {
+          "feature": "wt_ed_max",
+          "label": "Max ED wall (mm)",
+          "value": 8.485,
+          "z_score": -0.697,
+          "contribution": 0.1896
+        }
+      ]
+    },
+    "patient089": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.7489,
+        "DCM": 0.0081,
+        "HCM": 0.0028,
+        "MINF": 0.0006,
+        "ARV": 0.2396
+      },
+      "top_class": "NOR",
+      "top_probability": 0.7489,
+      "entropy_norm": 0.3842,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 8.9% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.62 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 7.926,
+          "z_score": -1.625,
+          "contribution": -0.6756
+        },
+        {
+          "feature": "weight_kg",
+          "label": "Weight (kg)",
+          "value": 103.0,
+          "z_score": 1.668,
+          "contribution": 0.6704
+        },
+        {
+          "feature": "bsa_m2",
+          "label": "BSA (m\u00b2)",
+          "value": 2.205,
+          "z_score": 1.303,
+          "contribution": 0.5611
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 15.063,
+          "z_score": -0.897,
+          "contribution": 0.4511
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 8.902,
+          "z_score": -2.226,
+          "contribution": 0.4003
+        },
+        {
+          "feature": "thickening_min",
+          "label": "Min thickening (%)",
+          "value": 29.725,
+          "z_score": 1.182,
+          "contribution": 0.3978
+        }
+      ]
+    },
+    "patient090": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 1.0
+      },
+      "top_class": "ARV",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 133.1 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 32.6% <= 42.0%",
+          "ARV: RV/LV EDV ratio 3.00 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 2.997,
+          "z_score": 3.269,
+          "contribution": 7.5032
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 133.122,
+          "z_score": 1.953,
+          "contribution": 2.9356
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 41.39,
+          "z_score": -1.153,
+          "contribution": 2.0188
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 89.761,
+          "z_score": 1.794,
+          "contribution": 1.6053
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 44.419,
+          "z_score": -1.127,
+          "contribution": 1.2832
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 6.196,
+          "z_score": -1.052,
+          "contribution": 0.8081
+        }
+      ]
+    },
+    "patient091": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.1879,
+        "DCM": 0.0003,
+        "HCM": 0.0,
+        "MINF": 0.0006,
+        "ARV": 0.8112
+      },
+      "top_class": "ARV",
+      "top_probability": 0.8112,
+      "entropy_norm": 0.3051,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 125.3 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RV/LV EDV ratio 1.59 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 125.315,
+          "z_score": 1.56,
+          "contribution": 1.4511
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.593,
+          "z_score": 0.731,
+          "contribution": 1.2583
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 43.008,
+          "z_score": -1.04,
+          "contribution": 1.2172
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.078,
+          "z_score": -1.671,
+          "contribution": 0.9897
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.011,
+          "z_score": -0.655,
+          "contribution": 0.4361
+        },
+        {
+          "feature": "thickening_mean",
+          "label": "Mean thickening (%)",
+          "value": 61.967,
+          "z_score": 0.609,
+          "contribution": -0.3877
+        }
+      ]
+    },
+    "patient092": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0035,
+        "DCM": 0.0001,
+        "HCM": 0.0002,
+        "MINF": 0.0002,
+        "ARV": 0.996
+      },
+      "top_class": "ARV",
+      "top_probability": 0.996,
+      "entropy_norm": 0.0176,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 126.7 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 41.1% <= 42.0%",
+          "ARV: RV/LV EDV ratio 2.04 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 2.036,
+          "z_score": 1.422,
+          "contribution": 2.0767
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 126.703,
+          "z_score": 1.451,
+          "contribution": 1.58
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 74.649,
+          "z_score": 0.895,
+          "contribution": 0.7817
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 49.658,
+          "z_score": -0.733,
+          "contribution": 0.4677
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 62.234,
+          "z_score": -0.569,
+          "contribution": 0.3277
+        },
+        {
+          "feature": "lv_esvi",
+          "label": "LVESVi (mL/m\u00b2)",
+          "value": 25.027,
+          "z_score": -0.629,
+          "contribution": 0.2724
+        }
+      ]
+    },
+    "patient093": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0001,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 0.9999
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9999,
+      "entropy_norm": 0.0005,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 156.4 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RV/LV EDV ratio 3.02 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 3.023,
+          "z_score": 3.216,
+          "contribution": 5.5069
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 156.4,
+          "z_score": 2.563,
+          "contribution": 2.7813
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 36.512,
+          "z_score": -1.314,
+          "contribution": 1.6027
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.75,
+          "z_score": -1.321,
+          "contribution": 0.803
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 51.744,
+          "z_score": -0.923,
+          "contribution": 0.7179
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 84.052,
+          "z_score": 1.278,
+          "contribution": 0.7067
+        }
+      ]
+    },
+    "patient094": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 1.0
+      },
+      "top_class": "ARV",
+      "top_probability": 1.0,
+      "entropy_norm": 0.0003,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 1.93 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.935,
+          "z_score": 1.47,
+          "contribution": 3.3748
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 25.208,
+          "z_score": -1.779,
+          "contribution": 3.1134
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.522,
+          "z_score": -1.413,
+          "contribution": 1.6981
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 32.768,
+          "z_score": -1.43,
+          "contribution": 1.6284
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 14.565,
+          "z_score": -0.892,
+          "contribution": 1.2564
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.494,
+          "z_score": -1.47,
+          "contribution": 1.1294
+        }
+      ]
+    },
+    "patient095": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0137,
+        "DCM": 0.0006,
+        "HCM": 0.0,
+        "MINF": 0.0004,
+        "ARV": 0.9853
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9853,
+      "entropy_norm": 0.0505,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 112.9 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 39.7% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.73 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.728,
+          "z_score": 0.937,
+          "contribution": 1.6137
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 37.504,
+          "z_score": -1.252,
+          "contribution": 1.465
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 112.883,
+          "z_score": 1.11,
+          "contribution": 1.0326
+        },
+        {
+          "feature": "wt_ed_mean",
+          "label": "Mean ED wall (mm)",
+          "value": 5.591,
+          "z_score": -1.358,
+          "contribution": 0.804
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.875,
+          "z_score": -0.85,
+          "contribution": 0.5655
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 65.34,
+          "z_score": -0.555,
+          "contribution": 0.4602
+        }
+      ]
+    },
+    "patient096": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0002,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.0,
+        "ARV": 0.9998
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9998,
+      "entropy_norm": 0.0011,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 140.7 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 25.9% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.78 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 140.738,
+          "z_score": 2.233,
+          "contribution": 3.3563
+        },
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.779,
+          "z_score": 1.207,
+          "contribution": 2.7692
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 8.661,
+          "z_score": -1.522,
+          "contribution": 2.1436
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 104.308,
+          "z_score": 2.366,
+          "contribution": 2.1173
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 0.974,
+          "z_score": -0.695,
+          "contribution": 0.8353
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 59.983,
+          "z_score": -0.435,
+          "contribution": 0.761
+        }
+      ]
+    },
+    "patient097": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0683,
+        "DCM": 0.0,
+        "HCM": 0.0,
+        "MINF": 0.008,
+        "ARV": 0.9236
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9236,
+      "entropy_norm": 0.1839,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 35.7% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.72 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.716,
+          "z_score": 1.039,
+          "contribution": 1.7785
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 48.999,
+          "z_score": -0.851,
+          "contribution": 1.0377
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 187.0,
+          "z_score": 1.76,
+          "contribution": 0.8576
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 105.224,
+          "z_score": 0.782,
+          "contribution": 0.8488
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 61.313,
+          "z_score": -0.68,
+          "contribution": 0.5289
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 67.665,
+          "z_score": 0.71,
+          "contribution": 0.3929
+        }
+      ]
+    },
+    "patient098": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0474,
+        "DCM": 0.0002,
+        "HCM": 0.0012,
+        "MINF": 0.0603,
+        "ARV": 0.8909
+      },
+      "top_class": "ARV",
+      "top_probability": 0.8909,
+      "entropy_norm": 0.2651,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEDVi 112.3 mL/m\u00b2 >= 110.0 mL/m\u00b2",
+          "ARV: RVEF 9.9% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.91 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 6
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.909,
+          "z_score": 1.361,
+          "contribution": 2.3301
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 34.34,
+          "z_score": 1.371,
+          "contribution": -1.1425
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 112.291,
+          "z_score": 1.028,
+          "contribution": 1.1157
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 101.169,
+          "z_score": 1.87,
+          "contribution": 1.0346
+        },
+        {
+          "feature": "rv_ef_pct",
+          "label": "RVEF (%)",
+          "value": 9.904,
+          "z_score": -2.132,
+          "contribution": 0.6816
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 58.808,
+          "z_score": -0.743,
+          "contribution": 0.5784
+        }
+      ]
+    },
+    "patient099": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0084,
+        "DCM": 0.008,
+        "HCM": 0.0,
+        "MINF": 0.0419,
+        "ARV": 0.9416
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9416,
+      "entropy_norm": 0.1672,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RVEF 39.1% <= 42.0%",
+          "ARV: RV/LV EDV ratio 1.50 >= 1.25",
+          "Reduced systolic function: LVEF 42.0% < 45.0%",
+          "MINF: impaired LVEF without severe dilation (LVEDVi 70.3 mL/m\u00b2)"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 2,
+          "ARV": 4
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 1.502,
+          "z_score": 0.583,
+          "contribution": 0.8512
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 105.604,
+          "z_score": 0.759,
+          "contribution": 0.8265
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 48.047,
+          "z_score": -0.792,
+          "contribution": 0.5057
+        },
+        {
+          "feature": "rv_esvi",
+          "label": "RVESVi (mL/m\u00b2)",
+          "value": 64.333,
+          "z_score": 0.552,
+          "contribution": 0.4827
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 15.597,
+          "z_score": -0.723,
+          "contribution": 0.4127
+        },
+        {
+          "feature": "height_cm",
+          "label": "Height (cm)",
+          "value": 180.0,
+          "z_score": 1.058,
+          "contribution": 0.2916
+        }
+      ]
+    },
+    "patient100": {
+      "model_name": "logreg",
+      "probabilities": {
+        "NOR": 0.0323,
+        "DCM": 0.0,
+        "HCM": 0.0006,
+        "MINF": 0.0002,
+        "ARV": 0.9669
+      },
+      "top_class": "ARV",
+      "top_probability": 0.9669,
+      "entropy_norm": 0.0933,
+      "low_confidence": false,
+      "true_group": "ARV",
+      "rules": {
+        "predicted_class": "ARV",
+        "reasons": [
+          "ARV: RV/LV EDV ratio 2.14 >= 1.25"
+        ],
+        "scores": {
+          "NOR": 0,
+          "DCM": 0,
+          "HCM": 0,
+          "MINF": 0,
+          "ARV": 2
+        }
+      },
+      "top_attributions": [
+        {
+          "feature": "rv_lv_edv_ratio",
+          "label": "RV/LV EDV ratio",
+          "value": 2.135,
+          "z_score": 1.946,
+          "contribution": 3.2819
+        },
+        {
+          "feature": "lvmi",
+          "label": "LVMi (g/m\u00b2)",
+          "value": 47.948,
+          "z_score": -0.844,
+          "contribution": 0.8377
+        },
+        {
+          "feature": "lv_edvi",
+          "label": "LVEDVi (mL/m\u00b2)",
+          "value": 44.718,
+          "z_score": -1.081,
+          "contribution": 0.6781
+        },
+        {
+          "feature": "rv_edvi",
+          "label": "RVEDVi (mL/m\u00b2)",
+          "value": 95.477,
+          "z_score": 0.483,
+          "contribution": 0.5872
+        },
+        {
+          "feature": "wt_ed_std",
+          "label": "SD ED wall (mm)",
+          "value": 1.007,
+          "z_score": -0.624,
+          "contribution": 0.5026
+        },
+        {
+          "feature": "thickening_std",
+          "label": "SD thickening (%)",
+          "value": 19.267,
+          "z_score": -0.416,
+          "contribution": 0.3347
+        }
+      ]
+    }
+  },
+  "final_best_params": {
+    "clf__C": 3.0
+  },
+  "source": "oof:baseline_5fold"
+}

@@ -1,0 +1,51 @@
+# M12-T3 (S12-10): pretraining on CODE-15%, six rhythm and conduction labels.
+# This run never sees PTB-XL and never sees an MI label. Its only job is to
+# hand an encoder to the fine-tune.
+name: ecg_pretrain_code15
+seed: 0
+
+run:
+  kind: pretrain
+  target: code6          # 1dAVb, RBBB, LBBB, SB, AF, ST
+
+model:
+  size: r1d34            # DEPTHS in hearttwin.ecg.model; r1d101 is the stretch
+  kernel: 5
+  stem_kernel: 7
+  drop: 0.0
+  head_drop: 0.5
+
+loss:
+  pos_weight: true       # CODE's labels are 1-5% positive; unweighted BCE predicts all-zero
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+
+schedule:
+  warmup_epochs: 1
+  min_lr: 1.0e-6
+
+train:
+  epochs: 15             # fixed; the LAST checkpoint is the model (M2-Q02's rule)
+  batch_size: 128
+  amp: true
+  grad_clip: 5.0
+  num_workers: 8            # clamped to os.cpu_count(); dataloading is the bottleneck, not the GPU
+  pos_weight: true
+
+early_stopping:
+  # C10 (2026-12-11). The LR schedule still spans `train.epochs`; this only decides WHERE to stop
+  # and which checkpoint is the model. Identical in the control and the fine-tune, which is what
+  # keeps C09's comparison a comparison.
+  enabled: true
+  patience: 8             # epochs without an improvement above min_delta
+  min_delta: 0.0005
+  restore_best: true      # the selected epoch is written to last.pt, so downstream is unchanged
+
+data:
+  window: 4096           # the whole 10.24 s window
+  scale_range: [0.8, 1.25]
+  wander_mv: 0.1
+  lead_dropout: 0.1

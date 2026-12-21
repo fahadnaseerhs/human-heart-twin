@@ -1,0 +1,60 @@
+# M12-T3 (S12-11): the fine-tune. The pretrained encoder, then PTB-XL.
+# Identical to control_ptbxl.yaml except `run` and `init`. That is the experiment:
+# one difference, initialisation, and a test that proves nothing else moved.
+#
+#
+name: ecg_finetune_ptbxl
+seed: 0
+
+run:
+  kind: finetune
+  target: ptbxl5         # NORM, MI, STTC, CD, HYP
+
+model:
+  size: r1d34
+  kernel: 5
+  stem_kernel: 7
+  drop: 0.0
+  head_drop: 0.5
+
+loss:
+  pos_weight: true
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+
+schedule:
+  warmup_epochs: 2
+  min_lr: 1.0e-6
+
+train:
+  epochs: 30
+  batch_size: 128
+  amp: true
+  grad_clip: 5.0
+  num_workers: 8            # clamped to os.cpu_count(); dataloading is the bottleneck, not the GPU
+  pos_weight: true
+
+early_stopping:
+  # C10 (2026-12-11). The LR schedule still spans `train.epochs`; this only decides WHERE to stop
+  # and which checkpoint is the model. Identical in the control and the fine-tune, which is what
+  # keeps C09's comparison a comparison.
+  enabled: true
+  patience: 8             # epochs without an improvement above min_delta
+  min_delta: 0.0005
+  restore_best: true      # the selected epoch is written to last.pt, so downstream is unchanged
+
+data:
+  window: 4096
+  scale_range: [0.8, 1.25]
+  wander_mv: 0.1
+  lead_dropout: 0.1
+
+init:
+  # Set this to the pretraining run's last.pt. Written by
+  # `hearttwin ecg train --config configs/ecg/pretrain_code15.yaml`, which puts
+  # it at <checkpoint-dir>/pretrain/last.pt.
+  encoder_checkpoint: ""
+  pretrained_target: code6

@@ -1,0 +1,42 @@
+# M2 baseline: 2D U-Net, ResNet34 encoder, Dice + cross-entropy.
+# Every value here comes from the vault note `Module 2/Specs/M2 Training Spec`.
+# These are starting points chosen from common practice for ACDC 2D U-Nets,
+# NOT measured optima. Change one only through an experiment note.
+name: unet_r34_dicece
+seed: 0
+validate_every: 5          # S2-12: logged, never used to stop or select
+overfit_iterations: 200    # S2-15
+
+model:
+  arch: unet
+  encoder: resnet34
+  encoder_weights: imagenet   # smp folds the RGB weights into one input channel
+  in_channels: 1
+  classes: 4                  # background, RV, MYO, LV
+
+loss:
+  name: dicece
+  include_background: false   # background is >90% of a slice; it would swamp the Dice term
+  lambda_dice: 1.0
+  lambda_ce: 1.0
+
+optim:
+  name: adamw
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+
+schedule:
+  warmup_epochs: 5
+  min_lr: 1.0e-6              # cosine decay from lr to here
+
+train:
+  epochs: 150                 # fixed; the LAST checkpoint is the model (M2-Q02 option A)
+  batch_size: 16
+  amp: true                   # fp16, cuda only
+  grad_clip: 12.0
+  num_workers: 4
+
+data:
+  target_spacing: 1.5         # in-plane mm; dz is left alone
+  patch: 224
+  jitter: 16                  # random crop offset in training, px

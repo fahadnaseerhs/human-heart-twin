@@ -1,0 +1,52 @@
+{
+  "label": "ACDC-normal reference (n=20)",
+  "n": 20,
+  "caveat": "Cohort mean +/- SD over the ACDC NOR training patients, not a published reference range. Sex is unknown for every ACDC patient.",
+  "metrics": {
+    "lv_edvi": {
+      "label": "LV EDV / BSA",
+      "unit": "mL/m2",
+      "mean": 67.75706367645195,
+      "sd": 13.078189951281695,
+      "min": 48.07951999995803,
+      "max": 95.34958001913793,
+      "n": 20
+    },
+    "lv_ef_pct": {
+      "label": "LV ejection fraction",
+      "unit": "%",
+      "mean": 60.3425812714846,
+      "sd": 5.11934937909882,
+      "min": 51.49581738267403,
+      "max": 72.92740975803252,
+      "n": 20
+    },
+    "lvmi": {
+      "label": "LV mass / BSA",
+      "unit": "g/m2",
+      "mean": 53.149105238882306,
+      "sd": 12.202154902102324,
+      "min": 36.936792955517255,
+      "max": 74.95524406588429,
+      "n": 20
+    },
+    "rv_edvi": {
+      "label": "RV EDV / BSA",
+      "unit": "mL/m2",
+      "mean": 79.57200327603299,
+      "sd": 17.496529130077153,
+      "min": 51.65063497015453,
+      "max": 111.37823539835752,
+      "n": 20
+    },
+    "rv_ef_pct": {
+      "label": "RV ejection fraction",
+      "unit": "%",
+      "mean": 55.144300708874745,
+      "sd": 8.24074731281099,
+      "min": 41.621763700880535,
+      "max": 67.59836852207293,
+      "n": 20
+    }
+  }
+}

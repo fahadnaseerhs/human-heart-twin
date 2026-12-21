@@ -26,7 +26,17 @@ def seed_everything(seed: int) -> None:
 
 
 def git_state() -> tuple[str, bool]:
-    """Return (7-char commit, dirty flag) for the repo this package lives in."""
+    """Return (7-char commit, dirty flag) for the repo this package lives in.
+
+    On Colab there is no `.git`: the code arrives as the zip `pack_for_colab.py` builds, so
+    `git rev-parse` fails and every run would otherwise be stamped `commit unknown, dirty True`.
+    That is the one fact a published result cannot be missing -- "a run whose commit does not
+    describe its code cannot be cited" is the rule `hearttwin ecg import-run` enforces.
+
+    So when git is unavailable, the bundle's own `COLAB_MANIFEST.json` is read instead: it
+    records the commit and the dirty flag of the checkout the archive was built from. The
+    archive is the code that ran, so this is provenance, not a guess (2026-12-08).
+    """
     try:
         commit = subprocess.run(
             ["git", "rev-parse", "--short=7", "HEAD"], cwd=REPO, capture_output=True, text=True, check=True
@@ -37,8 +47,29 @@ def git_state() -> tuple[str, bool]:
             ).stdout.strip()
         )
     except (OSError, subprocess.CalledProcessError):
-        return "unknown", True
+        return manifest_state()
     return commit, dirty
+
+
+def manifest_state(repo: Path | None = None) -> tuple[str, bool]:
+    """(commit, dirty) from a Colab bundle's COLAB_MANIFEST.json, or ('unknown', True).
+
+    `dirty` stays True when the manifest says the tree was dirty, because the archive then does
+    not describe the commit either.
+    """
+    import json
+
+    path = Path(repo or REPO) / "COLAB_MANIFEST.json"
+    if not path.exists():
+        return "unknown", True
+    try:
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "unknown", True
+    commit = str(manifest.get("commit") or "unknown")
+    if commit == "unknown" or not commit:
+        return "unknown", True
+    return commit, bool(manifest.get("dirty_working_tree", True))
 
 
 def start_run(config: dict, experiment: str = "heart-twin", tracking_dir: str | Path | None = None):

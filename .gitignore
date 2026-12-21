@@ -27,3 +27,5 @@ dist/
 htmlcov/
 !data/MANIFEST.sha256
 viewer/data/
+viewer/bundles/
+upload_to_drive/

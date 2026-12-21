@@ -1,0 +1,41 @@
+# A deliberately tiny version of the baseline, for proving on a laptop CPU that
+# the pipeline runs end to end. It is NOT a result: 3 epochs at 128 px tells you
+# nothing about Dice. Real runs use unet_r34_dicece.yaml on a GPU.
+name: unet_r34_dicece_cpu_smoke
+seed: 0
+validate_every: 3
+overfit_iterations: 30
+
+model:
+  arch: unet
+  encoder: resnet34
+  encoder_weights: imagenet
+  in_channels: 1
+  classes: 4
+
+loss:
+  name: dicece
+  include_background: false
+  lambda_dice: 1.0
+  lambda_ce: 1.0
+
+optim:
+  name: adamw
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+
+schedule:
+  warmup_epochs: 1
+  min_lr: 1.0e-6
+
+train:
+  epochs: 3
+  batch_size: 4
+  amp: false
+  grad_clip: 12.0
+  num_workers: 0
+
+data:
+  target_spacing: 1.5
+  patch: 128
+  jitter: 8

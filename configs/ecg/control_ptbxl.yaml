@@ -1,0 +1,53 @@
+# M12-T2 (S12-07 to S12-09): the control. PTB-XL only, from scratch.
+# This is the baseline the published benchmark is compared against, and the
+# other half of C09's experiment. Its recipe is IDENTICAL to
+# finetune_ptbxl.yaml except for the `run` and `init` blocks; a test enforces
+# that (configs/ecg/_recipe.md).
+name: ecg_control_ptbxl
+seed: 0
+
+run:
+  kind: control
+  target: ptbxl5         # NORM, MI, STTC, CD, HYP
+
+model:
+  size: r1d34
+  kernel: 5
+  stem_kernel: 7
+  drop: 0.0
+  head_drop: 0.5
+
+loss:
+  pos_weight: true
+
+optim:
+  name: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+
+schedule:
+  warmup_epochs: 2
+  min_lr: 1.0e-6
+
+train:
+  epochs: 30
+  batch_size: 128
+  amp: true
+  grad_clip: 5.0
+  num_workers: 8            # clamped to os.cpu_count(); dataloading is the bottleneck, not the GPU
+  pos_weight: true
+
+early_stopping:
+  # C10 (2026-12-11). The LR schedule still spans `train.epochs`; this only decides WHERE to stop
+  # and which checkpoint is the model. Identical in the control and the fine-tune, which is what
+  # keeps C09's comparison a comparison.
+  enabled: true
+  patience: 8             # epochs without an improvement above min_delta
+  min_delta: 0.0005
+  restore_best: true      # the selected epoch is written to last.pt, so downstream is unchanged
+
+data:
+  window: 4096
+  scale_range: [0.8, 1.25]
+  wander_mv: 0.1
+  lead_dropout: 0.1

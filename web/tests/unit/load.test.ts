@@ -114,6 +114,13 @@ describe("loadPatient", () => {
     expect(p.problems).toHaveLength(1);
   });
 
+  it("does not use a rhythm from another version", async () => {
+    replaced["exercise/patient001-rhythm.json"] = JSON.stringify({ ...json("exercise/patient001-rhythm.json"), version: 2 });
+    const p = await loadPatient("patient001", signal());
+    expect(p.rhythm).toBeNull();
+    expect(p.problems).toEqual(["The computed rhythm was not used. This file was made by a different version."]);
+  });
+
   it("a missing heart file is an error for that patient only", async () => {
     replaced["real_heart/patient001.json"] = null;
     await expect(loadPatient("patient001", signal())).rejects.toThrow("The heart file for Patient 001 is missing.");
@@ -192,6 +199,19 @@ describe("loadHeart", () => {
   ])("refuses a heart file %s, in words", async (_, spoil) => {
     replaced["real_heart/patient001.bin"] = spoil();
     await expect(loadHeart("patient001", "rest", signal())).rejects.toThrow("The heart file for Patient 001 could not be used.");
+  });
+
+  it.each([
+    ["a negative offset", [-4, 4, "u1", 1]],
+    ["an offset between two bytes", [0.5, 4, "u1", 1]],
+    ["a negative count", [36, -1, "u1", 1]],
+    ["a count of one and a half", [36, 1.5, "u1", 1]],
+  ])("refuses a heart description with %s", async (_, entry) => {
+    const info = json("real_heart/patient001.json") as { meta: Record<string, unknown> };
+    info.meta.heart_s = entry;
+    replaced["real_heart/patient001.json"] = JSON.stringify(info);
+    await expect(loadHeart("patient001", "rest", signal())).rejects.toThrow("The heart file for Patient 001 could not be used.");
+    await expect(loadPatient("patient001", signal())).rejects.toThrow("The heart file for Patient 001 could not be used.");
   });
 
   it("asks for the attack heart only when the attack is wanted", async () => {

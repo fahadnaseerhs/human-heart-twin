@@ -40,6 +40,8 @@ const number = (v: unknown): number => {
   need(typeof v === "number" && Number.isFinite(v));
   return v;
 };
+/** A place or a length in a file: a whole number, not below zero. */
+const size = (v: unknown) => need(Number.isInteger(v) && (v as number) >= 0);
 const numbers = (from: unknown, keys: string) => {
   const o = object(from);
   for (const k of keys.split(" ")) number(o[k]);
@@ -137,8 +139,8 @@ function checkHeart(value: unknown, name: string): HeartInfo {
   for (const k of ["wires", "arteries", "chambers"]) object(info[k]);
   for (const entry of Object.values(object(info.meta))) {
     const [offset, count, type, scale] = list(entry);
-    number(offset);
-    number(count);
+    size(offset);
+    size(count);
     number(scale);
     need(typeof type === "string" && type in SIZES, DIFFERENT_VERSION);
   }

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const web = fileURLToPath(new URL("../../", import.meta.url));
 const SECRET = "made-up-secret-that-must-never-be-served";
+const HELD_OUT = ["real_heart/patient101.json", "patient150/bundle.json", "exercise/patient101.json"];
 let tmp: string;
 const servers: { close(): Promise<void>; port: number }[] = [];
 
@@ -19,6 +20,11 @@ function fill(bundles: string) {
     writeFileSync(join(bundles, folder, "bundle.json"), SECRET);
   }
   writeFileSync(join(bundles, "patient001/bundle.json"), '{"made_up": true}');
+  // Held-out test patients (101 to 150): files are there, and must still never be served.
+  for (const path of HELD_OUT) {
+    mkdirSync(join(bundles, path, ".."), { recursive: true });
+    writeFileSync(join(bundles, path), SECRET);
+  }
   // Links that lead out of the folder, and into a blocked part of it.
   mkdirSync(join(tmp, "outside"), { recursive: true });
   writeFileSync(join(tmp, "outside", "bundle.json"), SECRET);
@@ -108,6 +114,12 @@ describe.each([
     "/Bundles/studies/bundle.json",
   ])("refuses %s", async (path) => {
     const res = await get(port(), path);
+    expect(res.status).toBe(404);
+    expect(res.body).not.toContain(SECRET);
+  });
+
+  it.each(HELD_OUT)("never serves a held-out test patient: %s", async (path) => {
+    const res = await get(port(), `/bundles/${path}`);
     expect(res.status).toBe(404);
     expect(res.body).not.toContain(SECRET);
   });

@@ -62,3 +62,10 @@ it("draws half the points only when the frame rate stays under 30", () => {
   expect(run(58)).toBe(Infinity);
   expect(run(20)).toBe(7000);
 }, 60_000);
+
+it("shows the right pose from the first picture, while other speeds are still being prepared", () => {
+  figure.show(snap(), null, false, 720, 1 / 60);
+  const first = seen().pose;
+  for (let i = 0; i < 100; i++) figure.show(snap(), null, false, 720, 1 / 60);
+  seen().pose.forEach((x, i) => expect(x).toBeCloseTo(first[i]!, 6));
+}, 60_000);

@@ -3,7 +3,7 @@ import { RUN_FROM_KMH, WALK_UP_TO_KMH } from "./energy";
 import type { Person } from "./types";
 
 export const DEFAULT_PERSON: Person = { age: 55, restBpm: 67, sex: null };
-/** Rise and fall times of the patient's values when there is no healthy model to borrow them from. */
+/** How quickly the patient's values follow effort. */
 export const RISE_S = 45;
 export const FALL_S = 60;
 /** The patient's pulse never leaves these limits while the heart beats. Neither line's pulse changes faster than this. */
@@ -39,8 +39,8 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   {
     id: "patient-timing",
     text:
-      "The patient's pulse and blood values rise and recover as quickly as a healthy pulse does, and the patient's breathing " +
-      `as quickly as healthy breathing; without the healthy model they take about ${RISE_S} s to rise and ${FALL_S} s to recover.`,
+      `The patient's pulse, blood values and breathing take about ${RISE_S} s to rise and ${FALL_S} s to recover; these times are ` +
+      "typical values, because the treadmill tests raise the speed too gradually to show how quickly a body responds.",
   },
   {
     id: "typed-pulse",

@@ -9,7 +9,7 @@ import {
 import { oxygenNeed } from "./energy";
 import { peakBpm, type Peak } from "./peak";
 import {
-  averageOfSexes, ease, healthyDemand, respond, responseGoal, responses, type BySex, type Healthy, type Pair, type Responses,
+  averageOfSexes, ease, healthyDemand, hold, outsideData, respond, responseGoal, responses, type BySex, type Healthy, type Held, type Pair, type Responses,
 } from "./response";
 import type { Mode, Person, Reading, Snapshot } from "./types";
 
@@ -48,6 +48,8 @@ export interface Session {
   kmh: number;
   /** How fast the healthy person moves; they keep going when the patient cannot. */
   healthyKmh: number;
+  /** The healthy person's latest stretch at one running speed. */
+  held: Held;
   patient: Patient | null;
   /** The effort, or the recovery after it: the only time the peak limit means anything. */
   exercised: boolean;
@@ -128,7 +130,7 @@ const healthyGoal = (r: Responses, kmh: number): Pair => {
 export function createSession(model: Model, person: Person): Session {
   const body = healthyFor(model, person);
   return {
-    model, person: { ...person }, mode: "rest", t: 0, modeS: 0, kmh: 0, healthyKmh: 0,
+    model, person: { ...person }, mode: "rest", t: 0, modeS: 0, kmh: 0, healthyKmh: 0, held: [],
     patient: model.exercise && patientGoal(model, model.exercise, "rest", 0, person),
     exercised: false,
     healthy: body && eachSex((sex) => healthyGoal(body[sex], 0)),
@@ -160,24 +162,15 @@ function correctPerson(s: Session, person: Person): Session {
   return { ...s, person: { ...person }, patient, healthy, body: after };
 }
 
-/** The patient's rise and fall times: those of a healthy body of the same build, or the assumed ones. */
-function timesFor(body: BySex<Responses> | null, person: Person, signal: "bpm" | "breathsMin"): [number, number] {
-  if (!body) return [RISE_S, FALL_S];
-  const of = (k: "riseS" | "fallS") =>
-    person.sex ? body[person.sex][signal][k] : (body.female[signal][k] + body.male[signal][k]) / 2;
-  return [of("riseS"), of("fallS")];
-}
-
 function beatingPatient(s: Session, now: Patient, dt: number): Patient {
   const goal = patientGoal(s.model, s.model.exercise!, s.mode, s.kmh, s.person);
   const attacked = s.mode === "attack" || s.mode === "worst";
-  const blood: [number, number] = attacked ? [ATTACK_S, ATTACK_S] : timesFor(s.body, s.person, "bpm");
-  const breath = timesFor(s.body, s.person, "breathsMin");
+  const blood: [rise: number, fall: number] = attacked ? [ATTACK_S, ATTACK_S] : [RISE_S, FALL_S];
   const next = (k: "bpm" | "pumpedMl" | "efPct" | "upper" | "lower") => ease(now[k], goal[k], dt, ...blood);
   return withFlow({
     bpm: clamp(paced(now.bpm, next("bpm"), dt), ...PULSE_LIMITS),
-    breathsMin: ease(now.breathsMin, goal.breathsMin, dt, ...breath),
-    airLMin: ease(now.airLMin!, goal.airLMin!, dt, ...breath),
+    breathsMin: ease(now.breathsMin, goal.breathsMin, dt, RISE_S, FALL_S),
+    airLMin: ease(now.airLMin!, goal.airLMin!, dt, RISE_S, FALL_S),
     pumpedMl: next("pumpedMl"), efPct: next("efPct"), upper: next("upper"), lower: next("lower"),
   });
 }
@@ -208,7 +201,7 @@ export function step(before: Session, dtSeconds: number, input: Input): Session 
   const healthyKmh = mode === "attack" || mode === "worst" ? s.healthyKmh : kmh;
   const modeS = s.modeS + dt;
   const exercised = mode === "exercise" || (mode === "rest" && s.exercised);
-  s = { ...s, t: s.t + dt, modeS, kmh, healthyKmh, exercised };
+  s = { ...s, t: s.t + dt, modeS, kmh, healthyKmh, exercised, held: hold(s.held, healthyKmh, dt) };
 
   const { body, healthy: now } = s;
   if (now && body) {
@@ -272,6 +265,8 @@ export interface Panel {
   tableTopLMin: number | null;
   /** The speed behind the healthy line, which keeps going when the patient stops. */
   healthyKmh: number;
+  /** Plain reasons why the healthy line is outside its data here; empty when it is inside, or when there is no line. */
+  healthyOutside: string[];
 }
 
 export function panel(s: Session): Panel {
@@ -285,5 +280,12 @@ export function panel(s: Session): Panel {
     oxygenNeedLMin: exercise && oxygenNeed(s.kmh, exercise.weight_kg),
     tableTopLMin: exercise && exercise.rows.at(-1)!.o2_l_min,
     healthyKmh: s.healthyKmh,
+    healthyOutside:
+      healthy && exercise && s.body
+        ? outsideData(
+            healthy, s.body, s.person.sex,
+            { age: s.person.age, heightCm: exercise.height_cm, weightKg: exercise.weight_kg }, s.healthyKmh, s.held,
+          )
+        : [],
   };
 }

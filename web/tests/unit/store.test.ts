@@ -123,6 +123,7 @@ it("a control shows at once, even with the clock stopped", () => {
   store.getState().setMode("exercise");
   expect(store.getState().snapshot).toMatchObject({ kmh: 14, mode: "exercise", limit: "range" });
   expect(store.getState().panel!.oxygenNeedLMin).toBeGreaterThan(1);
+  expect(store.getState().panel!.healthyOutside).toContain("Age 55 is outside the data (22 to 42 for women).");
 });
 
 it("another patient starts a new session and keeps the typed person", () => {

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { bundlesFolder } from "../../scripts/bundle-files.mjs";
 import type { ExerciseTable, HealthyModel, Story } from "../../src/data/types";
 import { LoadError } from "../../src/data/load";
-import { ASSUMPTIONS } from "../../src/sim/assumptions";
+import { ASSUMPTIONS, DEFAULT_PERSON } from "../../src/sim/assumptions";
 import { oxygenNeed } from "../../src/sim/energy";
 import { peakBpm } from "../../src/sim/peak";
 import { averageOfSexes, healthyDemand, parseHealthy, respond, responses } from "../../src/sim/response";
@@ -124,6 +124,8 @@ describe("healthy response", () => {
     ["an empty layer", (f) => ((f.peak_need = { net: { layers: [null], low: [20], high: [90] } }), f)],
     ["a layer of text", (f) => ((f.peak_need = { net: { layers: ["x"], low: [20], high: [90] } }), f)],
     ["empty parts", (f) => ({ ...f, features: null, signals: null })],
+    ["no range", (f) => ({ ...f, range: undefined })],
+    ["half a range", (f) => ({ ...f, range: { ...(f.range as object), male: { age: [20] } } })],
     ["no spread", (f) => ({ ...f, peak_spread_bpm: null })],
   ])("a file with %s gives a plain sentence, not a programming error", (_, spoil) => {
     const file = spoil(structuredClone(madeUp("exercise/healthy-response.json")) as Record<string, unknown>);
@@ -145,15 +147,12 @@ describe("exercise", () => {
   });
 
   it("dragging speed 0→14→0 each frame keeps bpm within 30–220 and changes it under 5 bpm per second", () => {
-    // Fast response times and a steep table, so that only the rate limit can keep the promise.
-    const quick = structuredClone(madeUp("exercise/healthy-response.json")) as { signals: { bpm: { net: { low: number[]; high: number[] } } } };
-    quick.signals.bpm.net.low.splice(3, 2, 5, 5);
-    quick.signals.bpm.net.high.splice(3, 2, 5, 5);
+    // The steepest pulse a table can ask for.
     const steep = { ...table, rows: [row(0.3, 40, 60, 14), row(1.5, 250, 72, 34)] };
-    let s = createSession({ ...model, exercise: steep, healthy: parseHealthy(quick as unknown as HealthyModel) }, { ...person, restBpm: 40 });
+    let s = createSession({ ...model, exercise: steep }, { ...person, restBpm: 40 });
     const seen: number[] = [];
     let changed = 0;
-    for (let i = 0; i < 60 * 120; i++) {
+    for (let i = 0; i < 60 * 240; i++) {
       const u = (i % 840) / 420;
       const before = snapshot(s).patient!.bpm;
       s = step(s, 1 / 60, { mode: "exercise", kmh: i < 60 * 60 ? 14 * (u < 1 ? u : 2 - u) : 14, person });
@@ -162,7 +161,7 @@ describe("exercise", () => {
       if (i > 0) changed = Math.max(changed, Math.abs(bpm - before) * 60);
     }
     expect(changed).toBeLessThan(5);
-    expect(changed).toBeGreaterThan(4);
+    expect(changed).toBeGreaterThan(3);
     expect(Math.min(...seen)).toBeGreaterThanOrEqual(30);
     expect(Math.max(...seen)).toBeLessThanOrEqual(220);
     expect(Math.max(...seen)).toBeGreaterThan(215);
@@ -259,15 +258,15 @@ describe("exercise", () => {
   });
 
   /** Settled pulse for each speed from 0 to 14 km/h in steps of 0.5. */
-  const settledBySpeed = (pulses: number[], restBpm: number) => {
+  const settledBySpeed = (pulses: number[], restBpm: number, seconds = 500) => {
     const o2 = (i: number) => 0.3 + (1.2 * i) / (pulses.length - 1);
     const shaped = { ...table, rows: pulses.map((bpm, i) => row(o2(i), bpm, 60, 14)) };
     const who = { ...person, restBpm };
     const first = createSession({ ...model, exercise: shaped, healthy: null }, who);
-    // The quarter-second steps reach the goal to well under 0.01 beats a minute.
+    // With one start and one rise time, the order of the pulses is the order of their goals however long this runs.
     return Array.from({ length: 29 }, (_, i) => {
       let s = first;
-      for (let k = 0; k < 3000; k++) s = step(s, 0.25, { mode: "exercise", kmh: i / 2, person: who });
+      for (let k = 0; k < seconds * 4; k++) s = step(s, 0.25, { mode: "exercise", kmh: i / 2, person: who });
       return s.patient!.bpm;
     });
   };
@@ -285,7 +284,7 @@ describe("exercise", () => {
 
   it("no rising table gives a falling pulse, whatever resting pulse is typed", () => {
     for (const pulses of [[79, 97, 100], [70, 100, 105], [60, 61, 150], [71, 71, 90, 90, 160], [80, 80]])
-      for (let typed = 40; typed <= 110; typed += 10) expect(largestFall(settledBySpeed(pulses, typed))).toBeLessThan(1e-3);
+      for (let typed = 40; typed <= 110; typed += 10) expect(largestFall(settledBySpeed(pulses, typed, 150))).toBeLessThan(1e-3);
   }, 60_000);
 
   it("a table whose top is not above its rest gives real numbers and keeps its dip", () => {
@@ -320,9 +319,10 @@ describe("exercise", () => {
     expect(snapshot(s).patient!.bpm).toBeCloseTo(80, 6);
   });
 
-  it("uses 45 s up and 60 s down when there is no healthy model", () => {
-    let s = run(start({ healthy: null }), 45, { mode: "exercise", kmh: 14 });
-    expect(snapshot(s).healthy).toBeNull();
+  it.each([["no", null], ["a", healthy]])("the patient takes 45 s up and 60 s down with %s healthy model", (_, h) => {
+    let s = run(h ? start() : start({ healthy: null }), 45, { mode: "exercise", kmh: 14 });
+    expect(snapshot(s).healthy === null).toBe(h === null);
+    expect(snapshot(s).patient!.breathsMin).toBeCloseTo(14 + 20 * (1 - Math.exp(-1)), 1);
     expect(snapshot(s).patient!.bpm).toBeCloseTo(67 + 68 * (1 - Math.exp(-1)), 1);
     const top = snapshot(s).patient!.bpm;
     s = run(s, 60, { mode: "rest" });
@@ -422,6 +422,70 @@ describe("heart attack and worst case", () => {
   });
 });
 
+describe("where the healthy line leaves its data", () => {
+  // The made-up file covers women 22-42 and men 20-60, up to 12.5 and 13.5 km/h, and 90 s at one running speed.
+  const inside: Person = { age: 30, restBpm: 67, sex: null };
+  const outside = (over: { person?: Partial<Person>; height?: number; weight?: number; kmh?: number; seconds?: number; mode?: Input["mode"] }) => {
+    const who = { ...inside, ...over.person };
+    const exercise = { ...table, height_cm: over.height ?? 170, weight_kg: over.weight ?? 70 };
+    const s = createSession({ ...model, exercise }, who);
+    return panel(settle(s, over.seconds ?? 1, { mode: over.mode ?? "exercise", kmh: over.kmh ?? 5, person: who })).healthyOutside;
+  };
+
+  it("says nothing inside the data, or with no healthy line", () => {
+    expect(outside({})).toEqual([]);
+    expect(panel(start({ healthy: null })).healthyOutside).toEqual([]);
+    expect(panel(start({ exercise: null })).healthyOutside).toEqual([]);
+  });
+  it("names the default person's age: past the women's range, inside the men's", () => {
+    expect(panel(createSession(model, DEFAULT_PERSON)).healthyOutside).toEqual(["Age 55 is outside the data (22 to 42 for women)."]);
+    expect(outside({ person: { age: 55, sex: "male" } })).toEqual([]);
+    expect(outside({ person: { age: 70 } })).toEqual(["Age 70 is outside the data (22 to 42 for women, 20 to 60 for men)."]);
+  });
+  it("names height and weight", () => {
+    expect(outside({ height: 184, person: { sex: "male" } })).toEqual([]);
+    expect(outside({ height: 184 })).toEqual(["Height 184 cm is outside the data (150 to 175 for women)."]);
+    expect(outside({ weight: 45, person: { sex: "female" } })).toEqual(["Weight 45 kg is outside the data (50 to 75 for women)."]);
+  });
+  it("names a speed faster than the tests reached", () => {
+    expect(outside({ kmh: 13, person: { sex: "male" } })).toEqual([]);
+    expect(outside({ kmh: 13 })).toContain("13 km/h is faster than the tests cover (up to 12.5 for women).");
+  });
+  it("names an effort above this sort of person's expected top speed", () => {
+    const limited = structuredClone(healthy);
+    limited.peakNeed.low = limited.peakNeed.high = [30]; // reached just under 8 km/h
+    const at = (kmh: number, sex: Person["sex"]) =>
+      panel(settle(createSession({ ...model, healthy: limited }, { ...inside, sex }), 1, { mode: "exercise", kmh, person: { ...inside, sex } })).healthyOutside;
+    expect(at(7.5, null)).toEqual([]);
+    expect(at(9, "female")).toEqual(["9 km/h is above the top speed expected for a woman of this age and build."]);
+    expect(at(9, null)).toEqual(["9 km/h is above the top speed expected for a woman or a man of this age and build."]);
+  });
+  it("names a running speed held longer than the tests held one", () => {
+    const held = "This running speed has been held for longer than the tests cover (90 s).";
+    expect(outside({ kmh: 9, seconds: 89 })).toEqual([]);
+    expect(outside({ kmh: 9, seconds: 91 })).toEqual([held]);
+    expect(outside({ kmh: 7.9, seconds: 200 })).toEqual([]);
+    // Small changes within a quarter of a km/h either way still count as one speed; a larger one starts again.
+    const go = (s: Session, kmh: number, seconds: number, mode: Input["mode"] = "exercise") => settle(s, seconds, { mode, kmh, person: inside });
+    const ran = go(createSession(model, inside), 9, 60);
+    expect(panel(go(ran, 9.4, 40)).healthyOutside).toEqual([held]);
+    expect(panel(go(ran, 10, 40)).healthyOutside).toEqual([]);
+    // Drifting: only the part that stays within the band of the present speed counts.
+    const drifted = go(go(ran, 9.4, 40), 9.8, 40);
+    expect(panel(drifted).healthyOutside).toEqual([]);
+    expect(panel(go(drifted, 9.8, 15)).healthyOutside).toEqual([held]);
+    // The healthy person keeps running through the patient's heart attack.
+    expect(panel(go(ran, 0, 40, "attack")).healthyOutside).toEqual([held]);
+    expect(panel(go(ran, 0, 40, "rest")).healthyOutside).toEqual([]);
+  });
+  it("says so when the file has too few people of one sex to give a range", () => {
+    const few = structuredClone(madeUp("exercise/healthy-response.json")) as { range: { female: unknown } };
+    few.range.female = null;
+    const s = createSession({ ...model, healthy: parseHealthy(few as unknown as HealthyModel) }, inside);
+    expect(panel(s).healthyOutside).toEqual(["The data has too few women to say what it covers."]);
+  });
+});
+
 describe("what the doctor's panel needs", () => {
   it("gives the peak with its range and source, and the oxygen need", () => {
     const now = panel(run(start(), 1, { mode: "exercise", kmh: 5 }));
@@ -438,7 +502,8 @@ describe("what the doctor's panel needs", () => {
   it("lists every assumption in a plain sentence", () => {
     expect(new Set(ASSUMPTIONS.map((a) => a.id)).size).toBe(ASSUMPTIONS.length);
     const all = ASSUMPTIONS.map((a) => a.text).join(" ");
-    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never makes the pulse fall as speed rises/i])
+    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never makes the pulse fall as speed rises/i,
+      /patient's .*45 s to rise and 60 s to recover.*tests/i])
       expect(all).toMatch(said);
     for (const a of ASSUMPTIONS) expect(a.text).toMatch(/^[A-Z].{20,}\.$/);
   });

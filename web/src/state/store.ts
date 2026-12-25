@@ -1,6 +1,7 @@
 // Holds the controls, runs the clock and keeps the last five minutes for the graphs.
 // Moving parts call `read()` on every frame; the page itself is only told about twice a second.
 import { create } from "zustand";
+import { LoadError } from "../data/load";
 import type { HealthyModel, Patient } from "../data/types";
 import { DEFAULT_PERSON } from "../sim/assumptions";
 import { parseHealthy, type Healthy } from "../sim/response";
@@ -86,16 +87,20 @@ export const createStore = () =>
         try {
           healthy = file && parseHealthy(file);
         } catch (error) {
-          healthyProblem = (error as Error).message;
+          if (error instanceof LoadError) healthyProblem = error.message;
+          else {
+            console.error(error);
+            healthyProblem = "The healthy comparison was not used. Something went wrong while reading it.";
+          }
         }
         const model = { exercise: patient.exercise, attack: patient.story.attack, healthy, efPct: patient.card.measured.lv_ef_pct };
         session = createSession(model, get().person);
-        set({ patientId: patient.id, mode: "rest", history: [], healthyProblem });
+        set({ patientId: patient.id, mode: "rest", kmh: 0, history: [], healthyProblem });
         publish(snapshot(session));
       },
       close() {
         session = null;
-        set({ patientId: null, mode: "rest", snapshot: null, panel: null, history: [], healthyProblem: "" });
+        set({ patientId: null, mode: "rest", kmh: 0, snapshot: null, panel: null, history: [], healthyProblem: "" });
       },
       setMode(mode) {
         set({ mode });

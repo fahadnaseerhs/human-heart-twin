@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { bundlesFolder } from "../../scripts/bundle-files.mjs";
 import type { ExerciseTable, HealthyModel, Story } from "../../src/data/types";
+import { LoadError } from "../../src/data/load";
 import { ASSUMPTIONS } from "../../src/sim/assumptions";
 import { oxygenNeed } from "../../src/sim/energy";
 import { peakBpm } from "../../src/sim/peak";
@@ -14,15 +15,15 @@ const madeUp = (name: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../fixtures/made-up/${name}`, import.meta.url)), "utf8"));
 
 const person: Person = { age: 55, restBpm: 67, sex: null };
-const row = (o2: number, bpm: number, litres: number, breaths: number) => ({
-  o2_l_min: o2, bpm, full_ml: 200, left_ml: 140, pumped_ml: 60, ef_pct: 25 + bpm / 50, litres_min: litres,
+const row = (o2: number, bpm: number, pumped: number, breaths: number) => ({
+  o2_l_min: o2, bpm, full_ml: 200, left_ml: 200 - pumped, pumped_ml: pumped, ef_pct: pumped / 2, litres_min: (bpm * pumped) / 1000,
   upper: 100 + bpm / 4, lower: 70 + bpm / 10, breaths_min: breaths, air_l_min: breaths / 2,
 });
 // Made up: a weak heart whose pulse passes the published centre (119.6 for this person) at the top of its table.
 const table: ExerciseTable = {
   version: 1, pid: "patient001", engine: "made-up", height_cm: 170, weight_kg: 70, ef_pct: 23.06,
   fit: { full_error_pct: 1, ef_error_points: 1 }, covers_o2_l_min: [0.3, 1.5],
-  rows: [row(0.3, 67, 4.5, 14), row(0.9, 100, 7, 22), row(1.5, 135, 9, 34)],
+  rows: [row(0.3, 67, 60, 14), row(0.9, 100, 70, 22), row(1.5, 135, 72, 34)],
 };
 const attack: Story["attack"] = {
   bpm: 100, full_ml: 200, left_ml: 170, pumped_ml: 30, ef_pct: 15, litres_min: 3, upper: 105, lower: 75, ai: {}, areas: [],
@@ -118,6 +119,16 @@ describe("healthy response", () => {
     broken.signals.bpm.net.layers[0]!.bias.pop();
     expect(() => parseHealthy(broken as unknown as HealthyModel)).toThrow(/healthy/i);
   });
+  it.each<[string, (f: Record<string, unknown>) => unknown]>([
+    ["nothing", () => null],
+    ["an empty layer", (f) => ((f.peak_need = { net: { layers: [null], low: [20], high: [90] } }), f)],
+    ["a layer of text", (f) => ((f.peak_need = { net: { layers: ["x"], low: [20], high: [90] } }), f)],
+    ["empty parts", (f) => ({ ...f, features: null, signals: null })],
+    ["no spread", (f) => ({ ...f, peak_spread_bpm: null })],
+  ])("a file with %s gives a plain sentence, not a programming error", (_, spoil) => {
+    const file = spoil(structuredClone(madeUp("exercise/healthy-response.json")) as Record<string, unknown>);
+    expect(() => parseHealthy(file as HealthyModel)).toThrow(LoadError);
+  });
   it("the session's healthy line follows the same equation, frame by frame", () => {
     const s = run(start(), 90, { mode: "exercise", kmh: 9 });
     const each = responses(healthy, 55, 170, 70);
@@ -129,7 +140,7 @@ describe("healthy response", () => {
 describe("exercise", () => {
   it("starts at the simulated rest with the typed resting pulse", () => {
     const now = snapshot(createSession(model, { ...person, restBpm: 80 }));
-    expect(now.patient).toMatchObject({ bpm: 80, breathsMin: 14, airLMin: 7, litresMin: 4.5 });
+    expect(now.patient).toMatchObject({ bpm: 80, breathsMin: 14, airLMin: 7, litresMin: 4.8, efPct: 30 });
     expect(now).toMatchObject({ t: 0, mode: "rest", stage: "steady", limit: null });
   });
 
@@ -138,7 +149,7 @@ describe("exercise", () => {
     const quick = structuredClone(madeUp("exercise/healthy-response.json")) as { signals: { bpm: { net: { low: number[]; high: number[] } } } };
     quick.signals.bpm.net.low.splice(3, 2, 5, 5);
     quick.signals.bpm.net.high.splice(3, 2, 5, 5);
-    const steep = { ...table, rows: [row(0.3, 40, 4, 14), row(1.5, 250, 9, 34)] };
+    const steep = { ...table, rows: [row(0.3, 40, 60, 14), row(1.5, 250, 72, 34)] };
     let s = createSession({ ...model, exercise: steep, healthy: parseHealthy(quick as unknown as HealthyModel) }, { ...person, restBpm: 40 });
     const seen: number[] = [];
     let changed = 0;
@@ -161,7 +172,7 @@ describe("exercise", () => {
     const s = run(start(), 900, { mode: "exercise", kmh: 4 }); // 0.7117 L/min at 70 kg
     const u = (oxygenNeed(4, 70) - 0.3) / 0.6;
     expect(snapshot(s).patient!.bpm).toBeCloseTo(67 + 33 * u, 1);
-    expect(snapshot(s).patient!.litresMin).toBeCloseTo(4.5 + 2.5 * u, 2);
+    expect(snapshot(s).patient!.litresMin).toBeCloseTo(((67 + 33 * u) * (60 + 10 * u)) / 1000, 2);
     expect(snapshot(s).limit).toBeNull();
   });
 
@@ -170,7 +181,7 @@ describe("exercise", () => {
     const { patient, limit } = at(14);
     expect(limit).toBe("range");
     expect(patient!.bpm).toBeCloseTo(135, 1);
-    expect(patient!.litresMin).toBeCloseTo(9, 2);
+    expect(patient!.litresMin).toBeCloseTo(9.72, 2);
     expect(patient!.breathsMin).toBeCloseTo(34, 1);
     expect(at(10).patient).toEqual(patient);
   });
@@ -185,12 +196,87 @@ describe("exercise", () => {
     expect(limits).toEqual(new Set(["null", "peak"]));
   });
 
+  it("the peak limit is for exercise and the recovery after it, not for a heart attack", () => {
+    // An old, weak heart: its published centre lies under the attack pulse of 100.
+    const old: Person = { age: 90, restBpm: 40, sex: null };
+    const weak = createSession({ ...model, efPct: 15 }, old);
+    const go = (s: Session, seconds: number, mode: Input["mode"]) => settle(s, seconds, { mode, kmh: 7, person: old });
+    const ran = go(weak, 300, "exercise");
+    expect(snapshot(ran).limit).toBe("peak");
+    expect(snapshot(go(ran, 1, "rest")).limit).toBe("peak");
+    expect(snapshot(go(ran, 300, "rest")).limit).toBeNull();
+    const attacked = go(ran, 60, "attack");
+    expect(snapshot(attacked).patient!.bpm).toBeGreaterThan(panel(attacked).peak.centre);
+    for (const s of [attacked, go(attacked, 1, "rest"), go(ran, 1, "worst")]) expect(snapshot(s).limit).toBeNull();
+  });
+
   it("a typed resting pulse shifts rest and fades out at the top of the table", () => {
     const typed = { ...person, restBpm: 87 };
     const end = (kmh: number, who: Person) => snapshot(run(createSession(model, who), 1200, { mode: "exercise", kmh, person: who })).patient!.bpm;
     expect(end(0, typed) - end(0, person)).toBeCloseTo(20, 2);
     expect(end(4, typed) - end(4, person)).toBeCloseTo(20 * (1 - (oxygenNeed(4, 70) - 0.3) / 1.2), 1);
     expect(end(14, typed)).toBeCloseTo(end(14, person), 1);
+  });
+
+  // The engine rests near 79 beats a minute and the page starts at 67, so every patient is shifted by default.
+  const engineRest: ExerciseTable = { ...table, rows: [row(0.3, 79, 60, 14), row(0.9, 105, 70, 22), row(1.5, 135, 72, 34)] };
+
+  it("a simulated rest of 79 with the default 67 keeps the volume per beat, so flow follows the pulse", () => {
+    const s = start({ exercise: engineRest });
+    expect(snapshot(s).patient).toMatchObject({ bpm: 67, efPct: 30, litresMin: expect.closeTo(4.02, 9) as number });
+    expect(snapshot(run(s, 900, { mode: "exercise", kmh: 14 })).patient).toMatchObject({
+      bpm: expect.closeTo(135, 2) as number, litresMin: expect.closeTo(9.72, 2) as number,
+    });
+  });
+
+  it("flow is pulse times volume per beat at every moment, moving or not", () => {
+    let s = start({ exercise: engineRest });
+    const check = () => expect(snapshot(s).patient!.litresMin).toBeCloseTo((s.patient!.bpm * s.patient!.pumpedMl) / 1000, 9);
+    const inputs: Partial<Input>[] = [
+      { mode: "exercise", kmh: 6 }, { mode: "exercise", kmh: 6, person: { ...person, restBpm: 110 } }, { mode: "rest" },
+      { mode: "exercise", kmh: 12 }, { mode: "attack" }, { mode: "worst" },
+    ];
+    for (const input of inputs) for (let i = 0; i < 10; i++) { s = settle(s, 1, input); check(); }
+    // Volume per beat lies between the simulated ones, and is not worked backwards from the shown flow.
+    const mid = settle(start({ exercise: engineRest }), 45, { mode: "exercise", kmh: 14 }).patient!;
+    expect(mid.pumpedMl).toBeGreaterThan(60);
+    expect(mid.pumpedMl).toBeLessThan(72);
+  });
+
+  it("a typed pulse above the table's top never falls as speed rises", () => {
+    const low = { ...table, rows: [row(0.3, 70, 60, 14), row(0.9, 80, 70, 22), row(1.5, 95, 72, 34)] };
+    const typed = { ...person, restBpm: 110 };
+    const settled = (kmh: number) => snapshot(settle(createSession({ ...model, exercise: low }, typed), 900, { mode: "exercise", kmh, person: typed })).patient!;
+    expect(settled(0)).toMatchObject({ bpm: 110, litresMin: expect.closeTo(6.6, 9) as number });
+    let last = 110;
+    for (const kmh of [1, 2, 4, 6, 7, 10, 14]) {
+      const { bpm } = settled(kmh);
+      expect(bpm).toBeGreaterThanOrEqual(last - 1e-6);
+      last = bpm;
+    }
+    expect(last).toBeCloseTo(110, 6);
+    expect(settled(14).litresMin).toBeCloseTo((110 * 72) / 1000, 3);
+  });
+
+  it("a real dip in the simulated table still shows, but no deeper than the simulation's", () => {
+    const dip = { ...table, rows: [row(0.3, 71, 60, 14), row(0.7117, 68, 66, 20), row(1.5, 95, 72, 34)] };
+    const at = (restBpm: number) => {
+      const who = { ...person, restBpm };
+      return snapshot(settle(createSession({ ...model, exercise: dip }, who), 900, { mode: "exercise", kmh: 4, person: who })).patient!.bpm;
+    };
+    expect(at(110)).toBeCloseTo(107, 1);
+    expect(at(71)).toBeCloseTo(68, 1);
+  });
+
+  it("the healthy line's pulse also changes by under 5 a second", () => {
+    const quick = structuredClone(healthy);
+    for (const k of [3, 4]) quick.bpm.low[k] = quick.bpm.high[k] = 5;
+    let most = 0;
+    const watch = (now: Snapshot, before: Snapshot) => { most = Math.max(most, Math.abs(now.healthy!.bpm - before.healthy!.bpm) * 60); };
+    const s = run(start({ healthy: quick }), 60, { mode: "exercise", kmh: 14 }, watch);
+    run(s, 60, { mode: "rest" }, watch);
+    expect(most).toBeLessThan(5);
+    expect(most).toBeGreaterThan(4);
   });
 
   it("typing a resting pulse at rest shows it at once, with no slow climb", () => {
@@ -315,6 +401,9 @@ describe("what the doctor's panel needs", () => {
   });
   it("lists every assumption in a plain sentence", () => {
     expect(new Set(ASSUMPTIONS.map((a) => a.id)).size).toBe(ASSUMPTIONS.length);
+    const all = ASSUMPTIONS.map((a) => a.text).join(" ");
+    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never .*below the typed/i])
+      expect(all).toMatch(said);
     for (const a of ASSUMPTIONS) expect(a.text).toMatch(/^[A-Z].{20,}\.$/);
   });
 });

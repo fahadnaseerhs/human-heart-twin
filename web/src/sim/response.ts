@@ -3,6 +3,7 @@
 //   demand = clip((oxygen(kmh) - rest_need) / (peak_need - rest_need), 0, 1)
 //   goal   = rest + (top - rest) * demand ^ bend
 //   dy/dt  = (goal - y) / (rise_s if goal > y else fall_s), solved exactly over each step
+import { LoadError } from "../data/load";
 import type { HealthyModel } from "../data/types";
 import { oxygenNeed, REST_ML_KG_MIN } from "./energy";
 import type { Person } from "./types";
@@ -46,7 +47,7 @@ export type Pair = Record<"bpm" | "breathsMin", number>;
 export type BySex<T> = Record<"female" | "male", T>;
 
 function need(ok: unknown): asserts ok {
-  if (!ok) throw new Error("The healthy comparison was not used. Its weights are missing or do not fit together.");
+  if (!ok) throw new LoadError("The healthy comparison was not used. Its weights are missing or do not fit together.");
 }
 
 function numbers(v: unknown, length: number): number[] {
@@ -58,7 +59,8 @@ function parseNet(v: unknown, outputs: number): Net {
   const raw = v as Partial<Net> | undefined;
   need(Array.isArray(raw?.layers) && raw.layers.length > 0);
   let width = FEATURES.length;
-  const layers = raw.layers.map(({ weights, bias }) => {
+  const layers = raw.layers.map((each: Partial<Net["layers"][number]> | null) => {
+    const { weights, bias } = each ?? {};
     need(Array.isArray(weights) && weights.length > 0);
     const layer = { weights: weights.map((line) => numbers(line, width)), bias: numbers(bias, weights.length) };
     width = weights.length;
@@ -68,9 +70,9 @@ function parseNet(v: unknown, outputs: number): Net {
   return { layers, low: numbers(raw.low, outputs), high: numbers(raw.high, outputs) };
 }
 
-/** Checks the file's weights. Throws an Error that can be shown on the page as it is. */
+/** Checks the file's weights. Throws a LoadError, whose message can be shown on the page as it is. */
 export function parseHealthy(file: HealthyModel): Healthy {
-  const raw = file as unknown as {
+  const raw = (file ?? {}) as unknown as {
     features?: { order?: unknown; mean?: unknown; sd?: unknown };
     peak_need?: { net?: unknown };
     signals?: Record<string, { outputs?: unknown; net?: unknown } | undefined>;
@@ -83,13 +85,15 @@ export function parseHealthy(file: HealthyModel): Healthy {
   };
   const sd = numbers(raw.features!.sd, FEATURES.length);
   need(sd.every((v) => v > 0));
+  const spread = file.peak_spread_bpm;
+  need(Number.isFinite(spread) && spread >= 0);
   const healthy: Healthy = {
     mean: numbers(raw.features!.mean, FEATURES.length),
     sd,
     peakNeed: parseNet(raw.peak_need?.net, 1),
     bpm: signal("bpm"),
     breathsMin: signal("breaths_min"),
-    peakSpreadBpm: file.peak_spread_bpm,
+    peakSpreadBpm: spread,
   };
   // The clips keep every later division and power safe, whatever body is typed.
   need(healthy.peakNeed.low[0]! > REST_ML_KG_MIN);

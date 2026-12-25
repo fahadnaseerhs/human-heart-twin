@@ -128,10 +128,11 @@ it("a control shows at once, even with the clock stopped", () => {
 it("another patient starts a new session and keeps the typed person", () => {
   const store = ready();
   store.getState().setPerson({ age: 40, sex: "female" });
+  store.getState().setKmh(9);
   store.getState().setMode("worst");
   play(30);
   store.getState().open({ ...patient, id: "patient002", exercise: null }, null);
-  expect(store.getState()).toMatchObject({ patientId: "patient002", mode: "rest", person: { age: 40, sex: "female" } });
+  expect(store.getState()).toMatchObject({ patientId: "patient002", mode: "rest", kmh: 0, person: { age: 40, sex: "female" } });
   expect(store.getState().snapshot).toMatchObject({ t: 0, patient: null, healthy: null });
   expect(store.getState().history).toHaveLength(1);
 });
@@ -145,6 +146,16 @@ it("impossible inputs keep the last valid value", () => {
   expect(store.getState().kmh).toBe(0);
   store.getState().setKmh(99);
   expect(store.getState().kmh).toBe(14);
+});
+
+it("never shows a programming error", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const store = createStore();
+  const trap = new Proxy({}, { get() { throw new TypeError("x is not a function"); } });
+  store.getState().open(patient, trap as HealthyModel);
+  expect(store.getState().healthyProblem).toBe("The healthy comparison was not used. Something went wrong while reading it.");
+  expect(log).toHaveBeenCalledOnce();
+  log.mockRestore();
 });
 
 it("an unusable healthy file leaves the patient running and says why", () => {

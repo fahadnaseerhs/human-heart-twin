@@ -31,6 +31,12 @@ export interface Input {
   person: Person;
 }
 
+/** A reading, and the volume behind its blood flow. */
+export interface Patient extends Reading {
+  /** Pumped out with each beat, ml. Flow is always the pulse times this. */
+  pumpedMl: number;
+}
+
 export interface Session {
   model: Model;
   person: Person;
@@ -42,7 +48,9 @@ export interface Session {
   kmh: number;
   /** How fast the healthy person moves; they keep going when the patient cannot. */
   healthyKmh: number;
-  patient: Reading | null;
+  patient: Patient | null;
+  /** The effort, or the recovery after it: the only time the peak limit means anything. */
+  exercised: boolean;
   healthy: BySex<Pair> | null;
   /** The learned response of a healthy person of this age and build; follows `person`. */
   body: BySex<Responses> | null;
@@ -53,10 +61,13 @@ export interface Session {
 }
 
 const clamp = (x: number, low: number, high: number) => Math.min(Math.max(x, low), high);
+const withFlow = (r: Omit<Patient, "litresMin">): Patient => ({ ...r, litresMin: (r.bpm * r.pumpedMl) / 1000 });
+/** Limits how fast a pulse may change; `to` is where the equation alone would put it. */
+const paced = (from: number, to: number, dt: number) => from + clamp(to - from, -PULSE_CHANGE_PER_S * dt, PULSE_CHANGE_PER_S * dt);
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 
 /** The table at one speed, held at its ends. `top` is how far up the table this is, 0 to 1. */
-function simulated(table: ExerciseTable, kmh: number): { reading: Reading; top: number } {
+function simulated(table: ExerciseTable, kmh: number): { reading: Patient; top: number } {
   const { rows } = table;
   const first = rows[0]!, last = rows.at(-1)!;
   // Standing still is the table's own rest row, whatever small oxygen need the formula gives it.
@@ -64,12 +75,12 @@ function simulated(table: ExerciseTable, kmh: number): { reading: Reading; top: 
   const i = Math.max(1, rows.findIndex((r) => r.o2_l_min >= o2));
   const b = rows[i] ?? first, a = rows[i - 1]!;
   const u = b === a ? 0 : (o2 - a.o2_l_min) / (b.o2_l_min - a.o2_l_min);
-  const at = (k: "bpm" | "breaths_min" | "air_l_min" | "litres_min" | "ef_pct" | "upper" | "lower") => mix(a[k], b[k], u);
+  const at = (k: "bpm" | "breaths_min" | "air_l_min" | "pumped_ml" | "ef_pct" | "upper" | "lower") => mix(a[k], b[k], u);
   return {
-    reading: {
-      bpm: at("bpm"), breathsMin: at("breaths_min"), airLMin: at("air_l_min"), litresMin: at("litres_min"),
+    reading: withFlow({
+      bpm: at("bpm"), breathsMin: at("breaths_min"), airLMin: at("air_l_min"), pumpedMl: at("pumped_ml"),
       efPct: at("ef_pct"), upper: at("upper"), lower: at("lower"),
-    },
+    }),
     top: last === first ? 0 : (o2 - first.o2_l_min) / (last.o2_l_min - first.o2_l_min),
   };
 }
@@ -78,14 +89,17 @@ const aboveTable = (table: ExerciseTable, kmh: number) =>
   kmh > 0 && oxygenNeed(kmh, table.weight_kg) > table.rows.at(-1)!.o2_l_min + 1e-9;
 
 /** Where the patient's values are heading while the heart beats. */
-function patientGoal(model: Model, table: ExerciseTable, mode: Mode, kmh: number, person: Person): Reading {
+function patientGoal(model: Model, table: ExerciseTable, mode: Mode, kmh: number, person: Person): Patient {
   const { reading, top } = simulated(table, kmh);
   if (mode === "attack" || mode === "worst") {
-    const { bpm, litres_min, ef_pct, upper, lower } = model.attack;
-    return { ...reading, bpm, litresMin: litres_min, efPct: ef_pct, upper, lower };
+    const { bpm, pumped_ml, ef_pct, upper, lower } = model.attack;
+    return withFlow({ ...reading, bpm, pumpedMl: pumped_ml, efPct: ef_pct, upper, lower });
   }
-  const shift = (person.restBpm - table.rows[0]!.bpm) * (1 - top);
-  return { ...reading, bpm: clamp(reading.bpm + shift, ...PULSE_LIMITS) };
+  // A typed resting pulse shifts the simulated pulse, and the shift fades out towards the top of the table. The fade
+  // alone never takes the pulse below the typed one; where the simulation itself dips, that dip stays.
+  const shift = person.restBpm - table.rows[0]!.bpm;
+  const bpm = Math.max(reading.bpm + shift * (1 - top), Math.min(reading.bpm + shift, person.restBpm));
+  return withFlow({ ...reading, bpm: clamp(bpm, ...PULSE_LIMITS) });
 }
 
 function healthyFor(model: Model, person: Person): BySex<Responses> | null {
@@ -107,6 +121,7 @@ export function createSession(model: Model, person: Person): Session {
   return {
     model, person: { ...person }, mode: "rest", t: 0, modeS: 0, kmh: 0, healthyKmh: 0,
     patient: model.exercise && patientGoal(model, model.exercise, "rest", 0, person),
+    exercised: false,
     healthy: body && eachSex((sex) => healthyGoal(body[sex], 0)),
     body, pressureAtChaos: null, beatPhase: 0, breathPhase: 0,
   };
@@ -123,7 +138,7 @@ function correctPerson(s: Session, person: Person): Session {
   let { patient, healthy } = s;
   if (patient && s.pressureAtChaos === null) {
     const bpm = (p: Person) => patientGoal(model, model.exercise!, s.mode, s.kmh, p).bpm;
-    patient = { ...patient, bpm: clamp(patient.bpm + bpm(person) - bpm(s.person), ...PULSE_LIMITS) };
+    patient = withFlow({ ...patient, bpm: clamp(patient.bpm + bpm(person) - bpm(s.person), ...PULSE_LIMITS) });
   }
   const before = s.body, after = healthyFor(model, person);
   if (healthy && before && after) {
@@ -144,28 +159,27 @@ function timesFor(body: BySex<Responses> | null, person: Person, signal: "bpm" |
   return [of("riseS"), of("fallS")];
 }
 
-function beatingPatient(s: Session, now: Reading, dt: number): Reading {
+function beatingPatient(s: Session, now: Patient, dt: number): Patient {
   const goal = patientGoal(s.model, s.model.exercise!, s.mode, s.kmh, s.person);
   const attacked = s.mode === "attack" || s.mode === "worst";
   const blood: [number, number] = attacked ? [ATTACK_S, ATTACK_S] : timesFor(s.body, s.person, "bpm");
   const breath = timesFor(s.body, s.person, "breathsMin");
-  const most = PULSE_CHANGE_PER_S * dt;
-  const next = (k: "bpm" | "litresMin" | "efPct" | "upper" | "lower") => ease(now[k], goal[k], dt, ...blood);
-  return {
-    bpm: clamp(now.bpm + clamp(next("bpm") - now.bpm, -most, most), ...PULSE_LIMITS),
+  const next = (k: "bpm" | "pumpedMl" | "efPct" | "upper" | "lower") => ease(now[k], goal[k], dt, ...blood);
+  return withFlow({
+    bpm: clamp(paced(now.bpm, next("bpm"), dt), ...PULSE_LIMITS),
     breathsMin: ease(now.breathsMin, goal.breathsMin, dt, ...breath),
     airLMin: ease(now.airLMin!, goal.airLMin!, dt, ...breath),
-    litresMin: next("litresMin"), efPct: next("efPct"), upper: next("upper"), lower: next("lower"),
-  };
+    pumpedMl: next("pumpedMl"), efPct: next("efPct"), upper: next("upper"), lower: next("lower"),
+  });
 }
 
 /** The patient once the rhythm is chaotic: nothing is pumped, pressure drains away, breathing ends in gasps. */
-function failingPatient(now: Reading, pressureAtChaos: number, chaosS: number, dt: number): Reading {
+function failingPatient(now: Patient, pressureAtChaos: number, chaosS: number, dt: number): Patient {
   const left = Math.max(0, pressureAtChaos - PRESSURE_LEFT_MMHG) * Math.exp(-chaosS / PRESSURE_FALL_S);
   const pressure = Math.min(pressureAtChaos, PRESSURE_LEFT_MMHG) + left;
   const stopped = chaosS >= BREATHING_STOPS_S;
   return {
-    bpm: 0, litresMin: 0, efPct: 0, upper: pressure, lower: pressure,
+    bpm: 0, pumpedMl: 0, litresMin: 0, efPct: 0, upper: pressure, lower: pressure,
     breathsMin: stopped ? 0 : ease(now.breathsMin, GASPS_MIN, dt, GASP_EASE_S, GASP_EASE_S),
     airLMin: stopped ? 0 : null, // nothing tells us how much air a gasp moves
   };
@@ -184,14 +198,15 @@ export function step(before: Session, dtSeconds: number, input: Input): Session 
   const kmh = mode === "exercise" ? input.kmh : 0;
   const healthyKmh = mode === "attack" || mode === "worst" ? s.healthyKmh : kmh;
   const modeS = s.modeS + dt;
-  s = { ...s, t: s.t + dt, modeS, kmh, healthyKmh };
+  const exercised = mode === "exercise" || (mode === "rest" && s.exercised);
+  s = { ...s, t: s.t + dt, modeS, kmh, healthyKmh, exercised };
 
   const { body, healthy: now } = s;
   if (now && body) {
     s.healthy = eachSex((sex) => {
       const demand = healthyDemand(body[sex], healthyKmh);
       return {
-        bpm: respond(body[sex].bpm, demand, now[sex].bpm, dt),
+        bpm: paced(now[sex].bpm, respond(body[sex].bpm, demand, now[sex].bpm, dt), dt),
         breathsMin: respond(body[sex].breathsMin, demand, now[sex].breathsMin, dt),
       };
     });
@@ -223,13 +238,17 @@ function limitOf(s: Session): Snapshot["limit"] {
   const { exercise, efPct } = s.model;
   if (!s.patient || !exercise) return null;
   if (aboveTable(exercise, s.kmh)) return "range";
-  return s.patient.bpm >= peakBpm(s.person.age, s.person.restBpm, efPct).centre ? "peak" : null;
+  return s.exercised && s.patient.bpm >= peakBpm(s.person.age, s.person.restBpm, efPct).centre ? "peak" : null;
+}
+
+function readingOf({ bpm, breathsMin, airLMin, litresMin, efPct, upper, lower }: Patient): Reading {
+  return { bpm, breathsMin, airLMin, litresMin, efPct, upper, lower };
 }
 
 export function snapshot(s: Session): Snapshot {
   return {
     t: s.t, mode: s.mode, kmh: s.kmh,
-    patient: s.patient && { ...s.patient },
+    patient: s.patient && readingOf(s.patient),
     healthy: s.healthy && averageOfSexes(s.healthy, s.person.sex),
     limit: limitOf(s), stage: stageOf(s), beatPhase: s.beatPhase, breathPhase: s.breathPhase,
   };

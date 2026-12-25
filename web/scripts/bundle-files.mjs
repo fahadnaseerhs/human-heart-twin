@@ -4,6 +4,7 @@ import { realpath, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// bundle.json, cine.png, the cine outlines and scores.json are listed because the doctor drawer (Task 14) reads them.
 const PATIENT = String.raw`patient(?:0\d\d|100)`;
 const ALLOWED = new RegExp(
   "^(?:" +
@@ -25,14 +26,18 @@ export const isAllowed = (name) => ALLOWED.test(name);
 
 const same = process.platform === "win32" ? (a, b) => a.toLowerCase() === b.toLowerCase() : (a, b) => a === b;
 
-/** The file for an allowed name, or null. A link anywhere below `root` is refused, wherever it leads. */
+/**
+ * The file for an allowed name, or null when there is none. A link anywhere below `root` is refused, wherever it leads.
+ * Any failure other than a missing file is thrown.
+ */
 export async function bundleFile(root, name) {
   if (!isAllowed(name)) return null;
   try {
     const expected = join(await realpath(root), name);
     const real = await realpath(expected);
     return same(real, expected) && (await stat(real)).isFile() ? real : null;
-  } catch {
-    return null;
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
   }
 }

@@ -1,0 +1,44 @@
+{
+ "version": 1,
+ "pid": "patient001",
+ "engine": "made-up",
+ "height_cm": 170,
+ "weight_kg": 70,
+ "ef_pct": 60,
+ "fit": {
+  "full_error_pct": 1,
+  "ef_error_points": 1
+ },
+ "covers_o2_l_min": [
+  0.3,
+  1.2
+ ],
+ "rows": [
+  {
+   "o2_l_min": 0.3,
+   "bpm": 70,
+   "full_ml": 100,
+   "left_ml": 40,
+   "pumped_ml": 60,
+   "ef_pct": 60,
+   "litres_min": 4.2,
+   "upper": 120,
+   "lower": 75,
+   "breaths_min": 15,
+   "air_l_min": 10
+  },
+  {
+   "o2_l_min": 1.2,
+   "bpm": 120,
+   "full_ml": 100,
+   "left_ml": 40,
+   "pumped_ml": 60,
+   "ef_pct": 60,
+   "litres_min": 7.199999999999999,
+   "upper": 120,
+   "lower": 75,
+   "breaths_min": 15,
+   "air_l_min": 10
+  }
+ ]
+}

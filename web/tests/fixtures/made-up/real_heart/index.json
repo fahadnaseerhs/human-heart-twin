@@ -1,0 +1,16 @@
+{
+ "hearts": [
+  {
+   "id": "example",
+   "top": null
+  },
+  {
+   "id": "patient001",
+   "top": "NOR"
+  },
+  {
+   "id": "patient002",
+   "top": "NOR"
+  }
+ ]
+}

@@ -1,0 +1,215 @@
+{
+ "name": "patient001",
+ "meta": {
+  "heart_p": [
+   0,
+   9,
+   "<f4",
+   1
+  ],
+  "heart_s": [
+   36,
+   4,
+   "u1",
+   1
+  ]
+ },
+ "reach": 28,
+ "step": 10,
+ "beat": [
+  0,
+  0.5,
+  1,
+  0.5
+ ],
+ "ventClock": 200,
+ "atrialSignal": 60,
+ "cut": {
+  "dim": [
+   2,
+   2,
+   2
+  ],
+  "lo": [
+   -1,
+   -1,
+   -1
+  ],
+  "hi": [
+   1,
+   1,
+   1
+  ]
+ },
+ "flow": {
+  "dim": [
+   2,
+   2,
+   2
+  ],
+  "lo": [
+   -1,
+   -1,
+   -1
+  ],
+  "h": 2,
+  "cells": [
+   1
+  ],
+  "gate": [
+   1
+  ],
+  "out": {
+   "SX": [
+    1
+   ],
+   "SA": [
+    1
+   ],
+   "DX": [
+    1
+   ],
+   "DA": [
+    1
+   ]
+  }
+ },
+ "pipes": [],
+ "wires": {},
+ "arteries": {
+  "spans": [],
+  "names": {},
+  "width": [
+   3,
+   2,
+   3
+  ],
+  "clot": {
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "x": [
+    0,
+    0,
+    0
+   ],
+   "a": [
+    0,
+    0,
+    0
+   ]
+  }
+ },
+ "chambers": {},
+ "face": [
+  0,
+  0,
+  1
+ ],
+ "apex": [
+  0,
+  -1,
+  0
+ ],
+ "checks": {},
+ "card": {
+  "pid": "patient001",
+  "source": "made-up",
+  "fold": 0,
+  "top": "NOR",
+  "probabilities": {
+   "NOR": 0.9,
+   "DCM": 0.1
+  },
+  "lowConfidence": false,
+  "doctors": "NOR",
+  "model": "made-up",
+  "reasons": [
+   {
+    "feature": "lv_ef_pct",
+    "label": "made up",
+    "value": 60
+   }
+  ],
+  "flags": {},
+  "usualArtery": null,
+  "measured": {
+   "lv_edv_ml": 50,
+   "lv_esv_ml": 50,
+   "lv_sv_ml": 50,
+   "lv_ef_pct": 50,
+   "rv_edv_ml": 50,
+   "rv_esv_ml": 50,
+   "rv_sv_ml": 50,
+   "rv_ef_pct": 50,
+   "lv_mass_g": 50
+  },
+  "wall": [
+   {
+    "id": 1,
+    "name": "basal anterior",
+    "mm": 9,
+    "thickening": null
+   }
+  ],
+  "scanWarnings": [],
+  "outlets": {
+   "Aorta": 60,
+   "Lung artery": 60
+  }
+ },
+ "story": {
+  "reserve": 1,
+  "work": [
+   {
+    "bpm": 70,
+    "full_ml": 100,
+    "left_ml": 40,
+    "pumped_ml": 60,
+    "ef_pct": 60,
+    "litres_min": 4.2,
+    "upper": 110,
+    "lower": 70
+   },
+   {
+    "bpm": 90,
+    "full_ml": 100,
+    "left_ml": 40,
+    "pumped_ml": 60,
+    "ef_pct": 60,
+    "litres_min": 5.3999999999999995,
+    "upper": 110,
+    "lower": 70
+   },
+   {
+    "bpm": 110,
+    "full_ml": 100,
+    "left_ml": 40,
+    "pumped_ml": 60,
+    "ef_pct": 60,
+    "litres_min": 6.6,
+    "upper": 110,
+    "lower": 70
+   }
+  ],
+  "attack": {
+   "bpm": 100,
+   "full_ml": 100,
+   "left_ml": 40,
+   "pumped_ml": 60,
+   "ef_pct": 60,
+   "litres_min": 6,
+   "upper": 110,
+   "lower": 70,
+   "ai": {
+    "NOR": 0.5,
+    "DCM": 0.5
+   },
+   "areas": [
+    1
+   ]
+  }
+ }
+}

@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Heart Digital Twin — MVP v1 Clinical Viewer</title>
+  <title>Heart Twin · Research viewer</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="explore.css">
+  <link rel="stylesheet" href="live.css">
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      "three": "./node_modules/three/build/three.module.js",
+      "three/addons/": "./node_modules/three/examples/jsm/"
     }
   }
   </script>
@@ -19,13 +21,14 @@
     <div class="brand">
       <span class="brand-dot"></span>
       <div>
-        <h1>Heart Digital Twin — MVP v1</h1>
+        <h1>Heart Twin</h1>
         <div class="sub" id="patientSubtitle">Loading bundles…</div>
       </div>
     </div>
 
     <div class="controls">
-      <label style="color:var(--muted);font-size:11.5px;">Patient:</label>
+      <nav aria-label="Workspace"><a href="#heart" id="exploreLink">Heart Twin</a><a href="#creator">Advanced tools</a></nav>
+      <label for="patientSelect">Case</label>
       <select id="patientSelect"></select>
 
       <div class="mode-switch" role="group" aria-label="Mask Provenance">
@@ -37,7 +40,124 @@
     </div>
   </header>
 
-  <section class="playback-bar">
+  <section id="explore" hidden>
+    <main id="live">
+      <div class="liveGrid">
+        <section class="panel" id="anatomy" data-mode="rest">
+          <div class="strip"><b id="heartTitle">The heart</b><div class="switch" role="group" aria-label="What happens to this heart">
+            <button data-live="rest" aria-pressed="true">At rest</button>
+            <button data-live="work" aria-pressed="false">Exercise</button>
+            <button data-live="attack" aria-pressed="false">Heart attack</button>
+            <button data-live="worst" aria-pressed="false">Worst case</button>
+          </div></div>
+          <p id="happening" aria-live="polite"></p>
+          <div id="effort" hidden><label for="effortLevel">How hard</label><input id="effortLevel" type="range" min="0" max="2" step="0.05" value="1"><output id="effortText">medium</output></div>
+          <div id="map">
+            <div id="atlasBody" aria-hidden="true"></div>
+            <iframe id="heartFrame" title="The beating heart. Scroll to go inside."></iframe>
+            <div id="sceneStatus" role="status">Loading the heart…</div>
+          </div>
+        </section>
+        <div id="side">
+          <section class="panel" id="monitor">
+            <div class="strip"><b>Vital signs</b><span class="kicker">Simulated</span></div>
+            <div class="wave"><canvas id="wave-ecg" aria-label="Simulated ECG"></canvas><div><span>Heartbeats a minute</span><b id="v-bpm" class="ecg">–</b></div></div>
+            <div class="wave"><canvas id="wave-pressure" aria-label="Simulated blood pressure"></canvas><div><span>Blood pressure</span><b id="v-press" class="pressure">–</b></div></div>
+            <div class="wave"><canvas id="wave-volume" aria-label="Blood in the left chamber"></canvas><div><span>Pushed out each beat</span><b id="v-ef" class="volume">–</b></div></div>
+            <p class="total"><span>Blood pumped each minute</span><b><span id="v-flow">–</span> <small>litres</small></b></p>
+          </section>
+          <section class="panel" id="aiPanel"><div id="aiAnswer"></div></section>
+        </div>
+      </div>
+      <div class="liveRow" id="twinPanels">
+        <section class="panel" id="measure">
+          <div class="strip"><b id="scanName">The real MRI</b><label class="soft"><input type="checkbox" id="showOutlines" checked> AI drawing</label><span class="kicker" id="origin" hidden></span></div>
+          <div id="scanArea"><canvas id="cine" aria-label="Moving MRI of the heart with the AI's outlines"></canvas><span id="scanLabel"></span></div>
+          <div id="primaryMetrics"></div>
+          <div id="english"></div>
+        </section>
+        <section class="panel" id="wallPanel">
+          <div class="strip"><b>The heart wall, area by area</b></div>
+          <svg id="wallMap" viewBox="-112 -112 224 224" role="group" aria-label="16 areas of the left wall"></svg>
+          <div id="wallKey"></div>
+          <p id="wallText" aria-live="polite"></p>
+        </section>
+        <section class="panel" id="scorePanel">
+          <div class="strip"><b>How good is our AI?</b></div>
+          <div id="aiScores"></div>
+        </section>
+      </div>
+      <div class="liveRow two">
+        <section id="ecgPanel" class="panel">
+          <div class="strip"><b>A real recorded ECG</b><span id="ecgInfo">From another person</span></div>
+          <canvas id="trace" aria-label="A real ECG recording from another person"></canvas>
+          <div class="fine" id="ecgCredit"></div>
+        </section>
+        <section id="researchLimits" class="panel">
+          <div class="strip"><b>What is real and what is simulated</b></div>
+          <p><b>Real:</b> the MRI, the size and movement of the lower chambers at rest, and the AI's answers about them.</p>
+          <p><b>Simulated:</b> exercise, the heart attack, the worst case, blood flow, ECG, pulse and blood pressure. The scan recorded none of these. At rest we assume 67 beats and 120/80. Changes come from our circulation model and from healthy volunteers who exercised.</p>
+          <p><b>Borrowed:</b> the arteries, valves and upper chambers come from other people. The MRI cannot show a blockage, so the attack is a “what if”, not a prediction for this patient.</p>
+        </section>
+      </div>
+      <div class="fine credits">Research use only. Heart: Rodero et al. · Wiring: Riebel et al. · Arteries: ImageCAS-X · Body: BodyParts3D, © The Database Center for Life Science · CC BY 4.0, changed · MRI: ACDC <button id="exerciseJump">Volunteers' exercise study ↓</button></div>
+    </main>
+    <div id="studies"></div>
+    <details id="inspection"><summary>Inspect MRI contours and regional measurements</summary>
+    <div id="context"></div>
+    <div id="workspace">
+      <aside id="evidence">
+        <div id="slicePanel">
+          <div class="eyebrow">Short-axis MRI</div>
+          <h2 id="phaseName">Source frames</h2>
+          <div class="pair"><button data-phase="ed">End diastole</button><button data-phase="es">End systole</button></div>
+          <canvas id="slice" aria-label="Source MRI with contour overlay"></canvas>
+          <div class="row"><span id="sliceLabel"></span><label><input type="checkbox" id="outline" checked> Contours</label></div>
+          <input id="sliceIndex" type="range" min="0" value="0" aria-label="MRI slice">
+          <label for="region">Myocardial region</label>
+          <select id="region"></select>
+          <div id="regionInfo"></div>
+        </div>
+        <div id="intro"></div>
+      </aside>
+      <section id="stage">
+        <div id="stageTitle"></div>
+        <div id="viewport"></div>
+        <div id="stageTools">
+          <button id="resetView">Reset view</button>
+          <a id="goHeart" href="#heart">Inspect ventricles →</a>
+          <label id="cutLabel">Cut plane <input type="range" id="cut" min="-80" max="80" value="0"></label>
+        </div>
+        <div id="sceneNote"></div>
+      </section>
+      <aside id="numbers">
+        <div class="eyebrow">Image-derived · OOF masks</div>
+        <div class="row"><h2>Ventricles</h2><select id="chamber" aria-label="Ventricle"><option>LV</option><option>RV</option></select></div>
+        <div id="values"></div>
+        <div id="limits"></div>
+        <details><summary>Source &amp; quality</summary><div id="sources"></div></details>
+      </aside>
+      <aside id="flowData" hidden>
+        <div class="eyebrow">Independent simulation</div><h2>Branch flow</h2>
+        <div id="flowContent"></div>
+        <button disabled>Pathlines unavailable</button>
+        <p>No spatial velocity field. The reference network has no location on this MRI.</p>
+      </aside>
+      <aside id="comparison" hidden>
+        <div class="eyebrow">Predict &amp; verify</div><h2>Exercise and recovery</h2>
+        <label for="study">Acquisition</label><select id="study"><option value="">Current MRI</option></select>
+        <div id="forecast"></div>
+        <button disabled id="reveal">Reveal observation</button>
+        <button id="backScan" hidden>Return to MRI</button>
+        <p id="reason" role="status"></p>
+      </aside>
+    </div>
+    <div id="timeline" hidden></div>
+    </details>
+    <details id="referencePanel"><summary>Inspect independent reference flow</summary></details>
+    <footer>Research use only · No clinical validation or exercise clearance</footer>
+  </section>
+  <section class="playback-bar" id="playback">
     <button id="playBtn" class="active">Pause</button>
     <button id="jumpEdBtn">ED</button>
     <button id="jumpEsBtn">ES</button>
@@ -46,7 +166,7 @@
     <span id="cineSourceBadge" class="prov-badge model" style="border-color:var(--border);color:var(--muted);">4D Cine</span>
   </section>
 
-  <main class="grid">
+  <main class="grid" id="dashboard">
     <!-- Panel 1: MRI + Masks (NiiVue) -->
     <section class="panel col-6">
       <div class="panel-head">
@@ -84,7 +204,7 @@
           </select>
         </div>
       </div>
-      <div class="panel-body">
+      <div class="panel-body" id="creator3D">
         <div class="canvas-wrap" id="threeContainer">
           <div class="overlay-legend">
             <span><i class="swatch" style="background:var(--lv)"></i>LV</span>

@@ -3,6 +3,11 @@
 Patient-specific beating heart twin built from ACDC cardiac cine MRI.
 The plan, decisions and module notes live in the Obsidian vault, not here.
 
+See the [M8 research runbook](docs/research.md) for the existing creator dashboard,
+MRI evidence explorer, frozen exercise forecasts, verification and optional atlas and circulation adapters.
+See the [personalized exercise MRI comparison](docs/physiology.md) for the optional 0D simulator,
+paired errors, reproduction commands and numerical limitations.
+
 ## Setup (Windows, PowerShell)
 
 ```powershell
@@ -39,7 +44,8 @@ The tests use synthetic phantoms and a fake cache, so they pass with no ACDC dat
 | `hearttwin.seg` | M2 | the 2D U-Net: preprocessing, slice dataset, transforms, training, inference |
 | `hearttwin.ecg` | M12 | the ECG arm: CODE-15%/PTB-XL readers, the common representation, shards, the 1D ResNet, training, evaluation |
 | `hearttwin.config` | — | config loading, `--set` overrides and the LR schedule, shared by both arms |
-| `hearttwin.diagnosis`, `.mesh`, `.regional`, `.sim`, `.temporal`, `.eval` | M3–M9 | not written yet |
+| `hearttwin.diagnosis`, `.mesh`, `.regional`, `.temporal` | M3–M6 | cine segmentation and curves, surfaces, regional measurements, MRI classification |
+| `hearttwin.research`, `viewer/` | M8 | development case evidence, forecast and verification, independent reference flow |
 
 Axis order everywhere is `(Z, H, W)` with spacing `(dz, dy, dx)` in mm, where `dz` is the **slice spacing** from the
 header. Labels are the ACDC convention: 0 background, 1 RV, 2 MYO, 3 LV.
@@ -49,6 +55,10 @@ header. Labels are the ACDC convention: 0 background, 1 RV, 2 MYO, 3 LV.
 ```powershell
 # M1 — the clinical table from the expert masks
 hearttwin metrics --source expert --split train --figures
+
+# M8 — the dashboard's living heart (then `node viewer/serve.mjs` and open the front page)
+python scripts/build_real_heart.py --example --patients patient001,patient021   # about 5 minutes a patient; needs the exercise study
+python scripts/build_cine_outlines.py C:/data/acdc_official patient001 patient021   # the AI's outlines on the moving MRI
 
 # M2 — the data pipeline
 hearttwin seg stats --fold 0                 # slice counts, empty-slice rate, per-class counts

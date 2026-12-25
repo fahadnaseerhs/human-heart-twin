@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Niivue } from "https://cdn.jsdelivr.net/npm/@niivue/niivue@0.68.2/dist/index.js";
+import { Niivue } from "./node_modules/@niivue/niivue/dist/index.js";
+
+import { createExplorer } from "./explore.js";
 
 const CLASSES = ["NOR", "DCM", "HCM", "MINF", "ARV"];
 const state = {
@@ -49,6 +51,10 @@ const vtStats = el("vtStats");
 
 // ---- NiiVue Panel 1 ---------------------------------------------------------
 let nv = null;
+let mriQueue = Promise.resolve();
+function refreshNiiVue() {
+  mriQueue = mriQueue.then(loadMRI);
+}
 async function initNiiVue() {
   try {
     nv = new Niivue({
@@ -63,9 +69,11 @@ async function initNiiVue() {
   }
 }
 
-async function refreshNiiVue() {
+async function loadMRI() {
   if (!nv || !state.bundle) return;
   const m = state.bundle.modes[state.mode];
+  const current = state.bundle;
+  el("niivueCanvas").style.visibility = "hidden";
   const mriUrl = state.mriPhase === "ed" ? m.nifti.mri_ed : m.nifti.mri_es;
   const maskUrl = state.mriPhase === "ed" ? m.nifti.mask_ed : m.nifti.mask_es;
   const op = Number(overlayOpacity.value);
@@ -74,6 +82,8 @@ async function refreshNiiVue() {
       { url: mriUrl, colormap: "gray", opacity: 1.0 },
       { url: maskUrl, colormap: "warm", opacity: op, cal_min: 0, cal_max: 3 },
     ]);
+    if (state.bundle !== current) return;
+    el("niivueCanvas").style.visibility = "visible";
     el("mriNote").textContent =
       `${state.bundle.patient.pid} · ${state.mriPhase.toUpperCase()} · ${m.provenance} · spacing ${state.bundle.patient.spacing_mm.join(" × ")} mm`;
   } catch (err) {
@@ -83,7 +93,7 @@ async function refreshNiiVue() {
 
 // ---- three.js Panel 2 -------------------------------------------------------
 const threeContainer = el("threeContainer");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 threeContainer.appendChild(renderer.domElement);
 
@@ -122,7 +132,8 @@ function applyLayerVisibility(group) {
   group.traverse((obj) => {
     if (!obj.isMesh && !obj.name) return;
     const n = (obj.name || "").toUpperCase();
-    if (n.startsWith("LV")) obj.visible = toggleLV.checked;
+    if (!explorer.creator()) obj.visible = true;
+    else if (n.startsWith("LV")) obj.visible = toggleLV.checked;
     else if (n.startsWith("MYO")) obj.visible = toggleMYO.checked;
     else if (n.startsWith("RV")) obj.visible = toggleRV.checked;
   });
@@ -132,7 +143,8 @@ function showCurrent3D() {
   for (const g of cineGroups) if (g) g.visible = false;
   for (const k of Object.keys(problemGroups)) if (problemGroups[k]) problemGroups[k].visible = false;
 
-  if (state.view3d !== "anatomy" && problemGroups[state.view3d]) {
+  if (explorer.bodyVisible()) return;
+  if (explorer.creator() && state.view3d !== "anatomy" && problemGroups[state.view3d]) {
     problemGroups[state.view3d].visible = true;
     applyLayerVisibility(problemGroups[state.view3d]);
   } else if (cineGroups[state.frameIdx]) {
@@ -157,6 +169,10 @@ async function load3DForBundle(bundle) {
       if (obj.isMesh && obj.material) {
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const mat of mats) {
+          // Preserve M4's label colours while giving the surface a diffuse finish.
+          mat.metalness = 0;
+          mat.roughness = 0.68;
+          mat.color.setScalar(1.35);
           if ((obj.name || "").toUpperCase().startsWith("MYO")) {
             mat.transparent = true;
             mat.opacity = 0.62;
@@ -169,7 +185,7 @@ async function load3DForBundle(bundle) {
     g.visible = false;
     scene.add(g);
     cineGroups[i] = g;
-    if (i === 0) showCurrent3D();
+    if (i === state.frameIdx) showCurrent3D();
   };
 
   await Promise.all(frames.map((u, i) => loadFrame(u, i)));
@@ -467,6 +483,7 @@ function setFrame(idx) {
   frameReadout.textContent = `Frame ${state.frameIdx + 1}/${n} (t=${origFrame})`;
   showCurrent3D();
   updateVTCursor();
+  explorer.sync();
 }
 
 function renderAll() {
@@ -484,18 +501,52 @@ function renderAll() {
   renderDiagnosis();
   renderAHA();
   renderVTCurve();
-  refreshNiiVue();
+  if (explorer.creator()) refreshNiiVue();
 }
 
+const explorer = createExplorer({state, scene, camera, renderer, controls, loader, setFrame, showCurrent3D,
+  resizeThree, refreshNiiVue, currentMesh: () => cineGroups[state.frameIdx]});
+new ResizeObserver(resizeThree).observe(threeContainer);
+
+let request = 0;
 async function selectPatient(pid) {
-  const entry = state.patients.find((x) => x.pid === pid) || state.patients[0];
-  if (!entry) return;
-  const resp = await fetch(entry.bundle_url);
-  state.bundle = await resp.json();
-  state.frameIdx = state.bundle.temporal.detected_ed_idx || 0;
-  renderAll();
-  setFrame(state.frameIdx);
-  await load3DForBundle(state.bundle);
+  const token = ++request;
+  ++loadToken;
+  state.bundle = null;
+  patientSubtitle.textContent = "Loading case…";
+  el("dashboard").style.visibility = "hidden";
+  el("niivueCanvas").style.visibility = "hidden";
+  el("segReadout").textContent = "Hover a segment for details";
+  el("threeContainer").style.visibility = "hidden";
+  frameReadout.textContent = "—";
+  frameSlider.value = "0";
+  explorer.clear();
+  try {
+    const entry = state.patients.find(x => x.pid === pid);
+    if (!entry) throw Error("Unknown case");
+    const resp = await fetch(entry.bundle_url);
+    if (!resp.ok) throw Error("Missing patient bundle");
+    const bundle = await resp.json();
+    if (token !== request) return;
+    if (bundle.patient.pid !== pid) throw Error("Participant mismatch");
+    state.bundle = bundle;
+    state.frameIdx = explorer.creator() ? bundle.temporal.detected_ed_idx :
+      bundle.temporal.frame_indices.indexOf(bundle.patient.ed_frame);
+    if (state.frameIdx < 0) throw Error("No ED surface");
+    renderAll();
+    el("dashboard").style.visibility = "visible";
+    el("threeContainer").style.visibility = "visible";
+    setFrame(state.frameIdx);
+    await Promise.all([load3DForBundle(bundle), explorer.load(bundle)]);
+  } catch (err) {
+    if (token !== request) return;
+    ++loadToken;
+    state.bundle = null;
+    el("dashboard").style.visibility = "hidden";
+    el("threeContainer").style.visibility = "hidden";
+    explorer.clear();
+    patientSubtitle.textContent = "Case unavailable · " + err.message;
+  }
 }
 
 // ---- Events -----------------------------------------------------------------
@@ -522,8 +573,8 @@ playBtn.addEventListener("click", () => {
   playBtn.textContent = state.playing ? "Pause" : "Play";
   playBtn.classList.toggle("active", state.playing);
 });
-jumpEdBtn.addEventListener("click", () => { if (state.bundle) setFrame(state.bundle.temporal.detected_ed_idx); });
-jumpEsBtn.addEventListener("click", () => { if (state.bundle) setFrame(state.bundle.temporal.detected_es_idx); });
+jumpEdBtn.addEventListener("click", () => { if (state.bundle) explorer.boundary("ed"); });
+jumpEsBtn.addEventListener("click", () => { if (state.bundle) explorer.boundary("es"); });
 frameSlider.addEventListener("input", () => setFrame(Number(frameSlider.value)));
 
 // Animation loop
@@ -534,23 +585,25 @@ renderer.setAnimationLoop((now) => {
       setFrame(state.frameIdx + 1);
     }
   }
+  explorer.animate();
   controls.update();
-  renderer.render(scene, camera);
+  if (explorer.creator() || el("inspection").open) renderer.render(scene, camera);
 });
 
 // Boot
 async function boot() {
+  explorer.route();
   await initNiiVue();
   const res = await fetch("bundles/index.json");
+  if (!res.ok) throw Error("Run scripts/build_patient_bundle.py to prepare local cases.");
   const idx = await res.json();
-  state.patients = idx.patients || [];
+  state.patients = (idx.patients || []).filter(p => /^patient(?:00[1-9]|0[1-9][0-9]|100)$/.test(p.pid));
   if (!state.patients.length) {
     patientSubtitle.textContent = "No patient bundles found. Run scripts/build_patient_bundle.py.";
     return;
   }
-  patientSelect.innerHTML = state.patients.map((p) =>
-    `<option value="${p.pid}">${p.pid} — ${p.true_group} (pred: ${p.predicted_group || "?"}, EF ${p.lv_ef_pct_model}%)</option>`
-  ).join("");
+  patientSelect.replaceChildren(...state.patients.map(p=>new Option(p.pid,p.pid)));
+  explorer.route();
   const paramPid = new URLSearchParams(window.location.search).get("patient");
   const startPid = paramPid && state.patients.some((p) => p.pid === paramPid) ? paramPid : state.patients[0].pid;
   patientSelect.value = startPid;

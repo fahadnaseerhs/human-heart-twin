@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Real heart · Heart Twin</title>
+<link rel="stylesheet" href="real-heart.css">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+<main id="stage" tabindex="0" aria-label="Beating heart. Arrow keys turn it, plus and minus zoom, space pauses, zero goes back to the start.">
+  <p id="now" aria-live="off"></p>
+  <p id="message" role="status">Loading the heart…</p>
+  <div id="bar">
+    <button id="play">Pause</button>
+    <label>Speed <input id="speed" type="range" min="0.05" max="1" step="0.05" value="0.5"><output id="speedText"></output></label>
+    <span class="zoom"><button id="out" aria-label="Zoom out">−</button>
+      <span class="depth"><input id="depth" type="range" min="0" max="1" step="0.001" value="0" aria-label="How deep you are"><span aria-hidden="true"><i>Outside</i><i>Walls and blood</i><i>Electric signal</i></span></span>
+      <button id="in" aria-label="Zoom in">+</button></span>
+    <button id="home">Back to start</button>
+  </div>
+</main>
+<aside>
+  <header><a href="index.html">← Heart Twin</a><h1>Real heart</h1></header>
+  <fieldset id="hearts"><legend>Whose heart</legend></fieldset>
+  <section id="card" hidden></section>
+  <details id="real"><summary>What is real?</summary><div id="realBody"></div></details>
+</aside>
+<script type="module" src="real-heart.js"></script>
+</body>
+</html>

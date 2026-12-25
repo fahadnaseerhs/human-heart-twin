@@ -4,6 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node serve.mjs"
+    "dev": "node serve.mjs",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@niivue/niivue": "0.68.2",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
   }
 }

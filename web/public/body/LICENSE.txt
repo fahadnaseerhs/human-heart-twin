@@ -1,0 +1,16 @@
+body.glb is made from two packs by Quaternius (https://quaternius.com), downloaded on 25 December 2026 from
+https://quaternius.itch.io, the download page those packs link to:
+
+  Universal Base Characters [Standard]: Superhero_Male_FullBody
+  Universal Animation Library [Standard]: Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Sprint_Loop
+
+Both are under CC0. The licence text in both packs reads:
+
+  License:
+  CC0 1.0 Universal (CC0 1.0)
+  Public Domain Dedication
+  https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes: textures, eyes and eyebrows left out; the movements carried over to this body's skeleton as 48 poses a
+stride; idle kept as one pose; the upper body of the two runs set 12 degrees more upright. The script that did it
+is src/body/make/build_body.py.

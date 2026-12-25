@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- For development only: npm run dev, then /src/body/demo.html?kmh=9. The build starts from index.html and never reads this. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Body, with made-up numbers</title>
+    <style>
+      html, body, #root { margin: 0; height: 100%; background: #000; }
+      #fps { position: fixed; left: 12px; bottom: 8px; color: #888; font: 12px system-ui; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="fps"></div>
+    <script type="module" src="./demo.tsx"></script>
+  </body>
+</html>

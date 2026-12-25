@@ -1,0 +1,320 @@
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { bundlesFolder } from "../../scripts/bundle-files.mjs";
+import type { ExerciseTable, HealthyModel, Story } from "../../src/data/types";
+import { ASSUMPTIONS } from "../../src/sim/assumptions";
+import { oxygenNeed } from "../../src/sim/energy";
+import { peakBpm } from "../../src/sim/peak";
+import { averageOfSexes, healthyDemand, parseHealthy, respond, responses } from "../../src/sim/response";
+import { createSession, panel, snapshot, step, type Input, type Session } from "../../src/sim/session";
+import type { Person, Snapshot } from "../../src/sim/types";
+
+const madeUp = (name: string): unknown =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../fixtures/made-up/${name}`, import.meta.url)), "utf8"));
+
+const person: Person = { age: 55, restBpm: 67, sex: null };
+const row = (o2: number, bpm: number, litres: number, breaths: number) => ({
+  o2_l_min: o2, bpm, full_ml: 200, left_ml: 140, pumped_ml: 60, ef_pct: 25 + bpm / 50, litres_min: litres,
+  upper: 100 + bpm / 4, lower: 70 + bpm / 10, breaths_min: breaths, air_l_min: breaths / 2,
+});
+// Made up: a weak heart whose pulse passes the published centre (119.6 for this person) at the top of its table.
+const table: ExerciseTable = {
+  version: 1, pid: "patient001", engine: "made-up", height_cm: 170, weight_kg: 70, ef_pct: 23.06,
+  fit: { full_error_pct: 1, ef_error_points: 1 }, covers_o2_l_min: [0.3, 1.5],
+  rows: [row(0.3, 67, 4.5, 14), row(0.9, 100, 7, 22), row(1.5, 135, 9, 34)],
+};
+const attack: Story["attack"] = {
+  bpm: 100, full_ml: 200, left_ml: 170, pumped_ml: 30, ef_pct: 15, litres_min: 3, upper: 105, lower: 75, ai: {}, areas: [],
+};
+const healthy = parseHealthy(madeUp("exercise/healthy-response.json") as HealthyModel);
+const model = { exercise: table, attack, healthy, efPct: 23.06 };
+const start = (over: Partial<typeof model> | { healthy: null } | { exercise: null } = {}) =>
+  createSession({ ...model, ...over }, person);
+
+/** Runs at 60 frames a second and returns the last session; `each` sees every frame. */
+function run(s: Session, seconds: number, input: Partial<Input>, each?: (now: Snapshot, before: Snapshot) => void): Session {
+  if (!each) return settle(s, seconds, input);
+  const full: Input = { mode: "rest", kmh: 0, person, ...input };
+  for (let i = 0; i < Math.round(seconds * 60); i++) {
+    const before = snapshot(s);
+    s = step(s, 1 / 60, full);
+    each?.(snapshot(s), before);
+  }
+  return s;
+}
+
+/** The same without watching the frames: 10 longer steps a second. */
+function settle(s: Session, seconds: number, input: Partial<Input>): Session {
+  for (let i = 0; i < Math.round(seconds * 10); i++) s = step(s, 0.1, { mode: "rest", kmh: 0, person, ...input });
+  return s;
+}
+
+describe("energy and peak match the Python values", () => {
+  it.each([[0, 70, 0.245], [5, 95, 1.124], [10, 70, 2.578], [6, 100, 1.35], [7, 100, 2.1], [8, 100, 3.0167]])(
+    "%d km/h at %d kg needs %d L/min", (kmh, kg, litres) => expect(Math.abs(oxygenNeed(kmh, kg) - litres)).toBeLessThan(0.002));
+  it("never drops as speed rises", () => {
+    for (let v = 1; v <= 140; v++) expect(oxygenNeed(v / 10, 80)).toBeGreaterThan(oxygenNeed((v - 1) / 10, 80));
+  });
+  it.each([[-0.1, 70], [NaN, 70], [Infinity, 70], [5, -70], [5, 0], [5, NaN], [5, Infinity]])(
+    "refuses %d km/h at %d kg", (kmh, kg) => expect(() => oxygenNeed(kmh, kg)).toThrow(RangeError));
+  it("uses the weak-heart equation up to an EF of 40", () => {
+    const weak = peakBpm(55, 67, 23.06);
+    expect(weak.centre).toBeCloseTo(119.612, 3);
+    expect(weak).toMatchObject({ spread: 17.5, source: "MECKI 2022" });
+    expect(peakBpm(55, 67, 40).source).toBe("MECKI 2022");
+    expect(peakBpm(55, 67, 23, true).centre).toBeCloseTo(peakBpm(55, 67, 23).centre - 5);
+  });
+  it("uses the healthy equation above it", () => {
+    expect(peakBpm(55, 67, 63)).toEqual({ centre: 169.5, spread: 10, source: "Tanaka 2001" });
+    expect(peakBpm(55, 67, 40.1).source).toBe("Tanaka 2001");
+    expect(peakBpm(55, 67, 63, true)).toEqual(peakBpm(55, 67, 63));
+  });
+  it.each([[-1, 67, 30], [55, -1, 30], [55, 67, -1], [NaN, 67, 30], [55, 67, NaN]])(
+    "refuses age %d, pulse %d, EF %d", (age, rest, ef) => expect(() => peakBpm(age, rest, ef)).toThrow(RangeError));
+});
+
+interface Case extends Record<"bpm" | "breaths_min", number[]> {
+  age: number; sex: Person["sex"]; height_cm: number; weight_kg: number; every_s: number; profile: { kmh: number; seconds: number }[];
+}
+/** Largest gap in either signal between this code and the file's Python results. */
+function largestGap(file: HealthyModel): number {
+  const model = parseHealthy(file);
+  const cases = file.reference_cases as Case[];
+  expect(cases).toHaveLength(20);
+  let worst = 0;
+  for (const c of cases) {
+    const each = responses(model, c.age, c.height_cm, c.weight_kg);
+    let now = { female: { bpm: each.female.bpm.rest, breathsMin: each.female.breathsMin.rest },
+      male: { bpm: each.male.bpm.rest, breathsMin: each.male.breathsMin.rest } };
+    const seconds = c.profile.flatMap((p) => Array<number>(p.seconds).fill(p.kmh));
+    expect(c.bpm).toHaveLength(seconds.length / c.every_s);
+    seconds.forEach((kmh, i) => {
+      const next = (sex: "female" | "male") => {
+        const d = healthyDemand(each[sex], kmh);
+        return { bpm: respond(each[sex].bpm, d, now[sex].bpm, 1), breathsMin: respond(each[sex].breathsMin, d, now[sex].breathsMin, 1) };
+      };
+      now = { female: next("female"), male: next("male") };
+      if ((i + 1) % c.every_s) return;
+      const k = (i + 1) / c.every_s - 1;
+      const shown = averageOfSexes(now, c.sex);
+      worst = Math.max(worst, Math.abs(shown.bpm - c.bpm[k]!), Math.abs(shown.breathsMin - c.breaths_min[k]!));
+    });
+  }
+  return worst;
+}
+
+describe("healthy response", () => {
+  it("matches Python within 0.1 on 20 made-up cases", () => {
+    expect(largestGap(madeUp("exercise/healthy-response.json") as HealthyModel)).toBeLessThan(0.1);
+  });
+  const real = `${bundlesFolder()}/exercise/healthy.json`;
+  it.skipIf(!existsSync(real))("healthy response matches Python within 0.1 on the built healthy.json (skipped when not built)", () => {
+    expect(largestGap(JSON.parse(readFileSync(real, "utf8")) as HealthyModel)).toBeLessThan(0.1);
+  });
+  it("refuses a file without usable weights", () => {
+    expect(() => parseHealthy(madeUp("exercise/healthy.json") as HealthyModel)).toThrow(/healthy/i);
+    const broken = structuredClone(madeUp("exercise/healthy-response.json")) as { signals: { bpm: { net: { layers: { bias: number[] }[] } } } };
+    broken.signals.bpm.net.layers[0]!.bias.pop();
+    expect(() => parseHealthy(broken as unknown as HealthyModel)).toThrow(/healthy/i);
+  });
+  it("the session's healthy line follows the same equation, frame by frame", () => {
+    const s = run(start(), 90, { mode: "exercise", kmh: 9 });
+    const each = responses(healthy, 55, 170, 70);
+    const at = (sex: "female" | "male") => respond(each[sex].bpm, healthyDemand(each[sex], 9), each[sex].bpm.rest, 90);
+    expect(snapshot(s).healthy!.bpm).toBeCloseTo((at("female") + at("male")) / 2, 6);
+  });
+});
+
+describe("exercise", () => {
+  it("starts at the simulated rest with the typed resting pulse", () => {
+    const now = snapshot(createSession(model, { ...person, restBpm: 80 }));
+    expect(now.patient).toMatchObject({ bpm: 80, breathsMin: 14, airLMin: 7, litresMin: 4.5 });
+    expect(now).toMatchObject({ t: 0, mode: "rest", stage: "steady", limit: null });
+  });
+
+  it("dragging speed 0→14→0 each frame keeps bpm within 30–220 and changes it under 5 bpm per second", () => {
+    // Fast response times and a steep table, so that only the rate limit can keep the promise.
+    const quick = structuredClone(madeUp("exercise/healthy-response.json")) as { signals: { bpm: { net: { low: number[]; high: number[] } } } };
+    quick.signals.bpm.net.low.splice(3, 2, 5, 5);
+    quick.signals.bpm.net.high.splice(3, 2, 5, 5);
+    const steep = { ...table, rows: [row(0.3, 40, 4, 14), row(1.5, 250, 9, 34)] };
+    let s = createSession({ ...model, exercise: steep, healthy: parseHealthy(quick as unknown as HealthyModel) }, { ...person, restBpm: 40 });
+    const seen: number[] = [];
+    let changed = 0;
+    for (let i = 0; i < 60 * 120; i++) {
+      const u = (i % 840) / 420;
+      const before = snapshot(s).patient!.bpm;
+      s = step(s, 1 / 60, { mode: "exercise", kmh: i < 60 * 60 ? 14 * (u < 1 ? u : 2 - u) : 14, person });
+      const bpm = snapshot(s).patient!.bpm;
+      seen.push(bpm);
+      if (i > 0) changed = Math.max(changed, Math.abs(bpm - before) * 60);
+    }
+    expect(changed).toBeLessThan(5);
+    expect(changed).toBeGreaterThan(4);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(30);
+    expect(Math.max(...seen)).toBeLessThanOrEqual(220);
+    expect(Math.max(...seen)).toBeGreaterThan(215);
+  });
+
+  it("reads the table by oxygen need between its rows", () => {
+    const s = run(start(), 900, { mode: "exercise", kmh: 4 }); // 0.7117 L/min at 70 kg
+    const u = (oxygenNeed(4, 70) - 0.3) / 0.6;
+    expect(snapshot(s).patient!.bpm).toBeCloseTo(67 + 33 * u, 1);
+    expect(snapshot(s).patient!.litresMin).toBeCloseTo(4.5 + 2.5 * u, 2);
+    expect(snapshot(s).limit).toBeNull();
+  });
+
+  it("speed above the table holds the last row and sets limit \"range\"", () => {
+    const at = (kmh: number) => snapshot(run(start(), 900, { mode: "exercise", kmh }));
+    const { patient, limit } = at(14);
+    expect(limit).toBe("range");
+    expect(patient!.bpm).toBeCloseTo(135, 1);
+    expect(patient!.litresMin).toBeCloseTo(9, 2);
+    expect(patient!.breathsMin).toBeCloseTo(34, 1);
+    expect(at(10).patient).toEqual(patient);
+  });
+
+  it("a pulse at or above the peak centre sets limit \"peak\"", () => {
+    const kmh = 7; // 1.47 L/min: inside the table, goal 133 beats a minute against a centre of 119.6
+    const limits = new Set<string>();
+    run(start(), 600, { mode: "exercise", kmh }, (now) => {
+      limits.add(String(now.limit));
+      expect(now.limit).toBe(now.patient!.bpm >= 119.612 ? "peak" : null);
+    });
+    expect(limits).toEqual(new Set(["null", "peak"]));
+  });
+
+  it("a typed resting pulse shifts rest and fades out at the top of the table", () => {
+    const typed = { ...person, restBpm: 87 };
+    const end = (kmh: number, who: Person) => snapshot(run(createSession(model, who), 1200, { mode: "exercise", kmh, person: who })).patient!.bpm;
+    expect(end(0, typed) - end(0, person)).toBeCloseTo(20, 2);
+    expect(end(4, typed) - end(4, person)).toBeCloseTo(20 * (1 - (oxygenNeed(4, 70) - 0.3) / 1.2), 1);
+    expect(end(14, typed)).toBeCloseTo(end(14, person), 1);
+  });
+
+  it("typing a resting pulse at rest shows it at once, with no slow climb", () => {
+    const s = step(start(), 0, { mode: "rest", kmh: 0, person: { ...person, restBpm: 80 } });
+    expect(snapshot(s).patient!.bpm).toBeCloseTo(80, 6);
+  });
+
+  it("uses 45 s up and 60 s down when there is no healthy model", () => {
+    let s = run(start({ healthy: null }), 45, { mode: "exercise", kmh: 14 });
+    expect(snapshot(s).healthy).toBeNull();
+    expect(snapshot(s).patient!.bpm).toBeCloseTo(67 + 68 * (1 - Math.exp(-1)), 1);
+    const top = snapshot(s).patient!.bpm;
+    s = run(s, 60, { mode: "rest" });
+    expect(snapshot(s).patient!.bpm).toBeCloseTo(67 + (top - 67) * Math.exp(-1), 1);
+  });
+
+  it("shows nothing it has no source for", () => {
+    const none = { exercise: null };
+    for (const mode of ["rest", "exercise", "attack", "worst"] as const) {
+      const now = snapshot(run(start(none), 60, { mode, kmh: 8 }));
+      expect(now).toMatchObject({ patient: null, healthy: null, limit: null, beatPhase: 0, breathPhase: 0 });
+    }
+    expect(panel(start(none)).oxygenNeedLMin).toBeNull();
+    expect(panel(start(none)).peak.source).toBe("MECKI 2022");
+  });
+});
+
+describe("time", () => {
+  it("a 600-second gap advances time by at most 0.25 s", () => {
+    const s = step(start(), 600, { mode: "exercise", kmh: 14, person });
+    expect(snapshot(s).t).toBe(0.25);
+    expect(snapshot(s).patient!.bpm - 67).toBeLessThan(5 * 0.25);
+  });
+  it("a missing or backward step does not move time", () => {
+    for (const dt of [0, -1, NaN]) expect(snapshot(step(start(), dt, { mode: "rest", kmh: 0, person })).t).toBe(0);
+  });
+  it("does not change the session it was given", () => {
+    const s = start();
+    const copy = structuredClone(s);
+    step(s, 0.2, { mode: "worst", kmh: 8, person });
+    expect(s).toEqual(copy);
+  });
+  it("beats and breaths advance at the shown pulse and breathing rate", () => {
+    let beats = 0, breaths = 0, sumBpm = 0, sumBreaths = 0;
+    run(start(), 120, { mode: "exercise", kmh: 6 }, (now, before) => {
+      expect(now.beatPhase).toBeGreaterThanOrEqual(0);
+      expect(now.beatPhase).toBeLessThan(1);
+      beats += (now.beatPhase - before.beatPhase + 1) % 1;
+      breaths += (now.breathPhase - before.breathPhase + 1) % 1;
+      sumBpm += now.patient!.bpm / 3600;
+      sumBreaths += now.patient!.breathsMin / 3600;
+    });
+    expect(beats).toBeCloseTo(sumBpm, 3);
+    expect(breaths).toBeCloseTo(sumBreaths, 3);
+  });
+});
+
+describe("heart attack and worst case", () => {
+  it("the attack starts from the exercise and settles on the heart file's attack row", () => {
+    const running = run(start(), 300, { mode: "exercise", kmh: 9 });
+    const before = snapshot(running);
+    const first = snapshot(step(running, 1 / 60, { mode: "attack", kmh: 9, person }));
+    expect(Math.abs(first.patient!.bpm - before.patient!.bpm)).toBeLessThan(5 / 60);
+    expect(first).toMatchObject({ stage: "starved", kmh: 0 });
+    const later = snapshot(run(running, 900, { mode: "attack", kmh: 3 }));
+    expect(later.patient!.bpm).toBeCloseTo(100, 3);
+    expect(later.patient).toMatchObject({ breathsMin: expect.closeTo(14, 1) as number, airLMin: expect.closeTo(7, 1) as number });
+    expect(later.patient!.litresMin).toBeCloseTo(3, 3);
+    expect(later.patient!.efPct).toBeCloseTo(15, 3);
+    expect([later.patient!.upper, later.patient!.lower].map(Math.round)).toEqual([105, 75]);
+    expect(later.stage).toBe("starved");
+    // The healthy line stays at 9 km/h, whatever the slider now says.
+    expect(later.healthy!.bpm).toBeCloseTo(snapshot(run(running, 900, { mode: "exercise", kmh: 9 })).healthy!.bpm, 6);
+    expect(panel(run(running, 1, { mode: "attack", kmh: 3 })).healthyKmh).toBe(9);
+  });
+
+  it("worst case goes starved → chaos → stopped; blood flow is under 0.1 L/min within 10 s of chaos; the healthy line keeps running", () => {
+    const running = run(start(), 60, { mode: "exercise", kmh: 9 });
+    const stages: [string, number][] = [];
+    const seen: Snapshot[] = [];
+    run(running, 90, { mode: "worst", kmh: 9 }, (now) => {
+      if (stages.at(-1)?.[0] !== now.stage) stages.push([now.stage, now.t - 60]);
+      seen.push(now);
+    });
+    expect(stages.map(([stage]) => stage)).toEqual(["starved", "chaos", "stopped"]);
+    expect(stages[1]![1]).toBeCloseTo(12, 1);
+    expect(stages[2]![1]).toBeCloseTo(52, 1);
+    const at = (seconds: number) => seen[Math.round(seconds * 60) - 1]!;
+    expect(at(22).patient!.litresMin).toBeLessThan(0.1);
+    expect(at(22).patient).toMatchObject({ bpm: 0, efPct: 0, airLMin: null });
+    const last = at(12 - 1 / 30).patient!;
+    const mean = last.lower + (last.upper - last.lower) / 3;
+    expect(at(12 + 2.6).patient!.upper).toBeCloseTo(12 + (mean - 12) * Math.exp(-1), 0);
+    expect(at(89).patient!.upper).toBeCloseTo(12, 1);
+    expect(at(40).patient!.breathsMin).toBeGreaterThan(0);
+    expect(at(40).patient!.breathsMin).toBeLessThan(10);
+    expect(at(60).patient).toMatchObject({ breathsMin: 0, airLMin: 0, bpm: 0, litresMin: 0 });
+    expect(at(60).beatPhase).toBe(at(13).beatPhase);
+    expect(at(89).healthy!.bpm).toBeGreaterThan(at(1).healthy!.bpm);
+  });
+
+  it("leaving worst case returns to rest", () => {
+    const dead = run(run(start(), 60, { mode: "exercise", kmh: 9 }), 90, { mode: "worst", kmh: 9 });
+    const fresh = snapshot(start());
+    expect(snapshot(step(dead, 0, { mode: "rest", kmh: 9, person }))).toEqual(fresh);
+    expect(snapshot(step(dead, 0, { mode: "exercise", kmh: 9, person }))).toEqual({ ...fresh, mode: "exercise", kmh: 9, limit: "range" });
+  });
+});
+
+describe("what the doctor's panel needs", () => {
+  it("gives the peak with its range and source, and the oxygen need", () => {
+    const now = panel(run(start(), 1, { mode: "exercise", kmh: 5 }));
+    expect(now.peak).toMatchObject({ source: "MECKI 2022", spread: 17.5 });
+    expect([now.peak.low, now.peak.high].map(Math.round)).toEqual([102, 137]);
+    expect(now.oxygenNeedLMin).toBeCloseTo(oxygenNeed(5, 70), 9);
+    expect(now.tableTopLMin).toBe(1.5);
+  });
+  it("uses the spread measured on the treadmill tests for the healthy equation, when there is one", () => {
+    const strong = (h: typeof healthy | null) => panel(createSession({ ...model, efPct: 63, healthy: h }, person)).peak;
+    expect(strong({ ...healthy, peakSpreadBpm: 12.5 })).toMatchObject({ centre: 169.5, spread: 12.5, spreadSource: "treadmill tests" });
+    expect(strong(null)).toMatchObject({ spread: 10, spreadSource: "published" });
+  });
+  it("lists every assumption in a plain sentence", () => {
+    expect(new Set(ASSUMPTIONS.map((a) => a.id)).size).toBe(ASSUMPTIONS.length);
+    for (const a of ASSUMPTIONS) expect(a.text).toMatch(/^[A-Z].{20,}\.$/);
+  });
+});

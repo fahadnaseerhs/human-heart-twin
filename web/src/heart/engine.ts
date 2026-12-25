@@ -1,0 +1,277 @@
+// One beating heart, drawn from the session's snapshot. It has no beat clock: without a new snapshot nothing moves.
+import * as T from "three";
+import type { HeartData, RhythmData } from "../data/types";
+import type { Snapshot } from "../sim/types";
+import type { Squeeze } from "./blood";
+import { Eye } from "./eye";
+import {
+  BEAT, clamp, ease, FULL_SHAPE, hasStopped, heartTime, isAttack, kickAt, mix, shapeFor, squeezeAt, squeezeStart,
+  starvedShare, STOPPED_SHAPE, wrap, type Shape,
+} from "./life";
+import { makeMaterials, makeUniforms } from "./materials";
+import { buildHeart, type HeartModel } from "./model";
+import { rhythmFits, RhythmPicture } from "./rhythm";
+import { Tags } from "./tags";
+
+const RELAX_S = 0.4; // session seconds for the muscle to go slack once pumping stops; assumed
+
+export interface HeartState {
+  /** The heart on screen, for example "patient001-attack"; null before the first one. */
+  readonly heart: string | null;
+  /** Still: no simulation for this patient, no snapshot yet, or the reader asked for less motion. */
+  readonly motion: "beating" | "stopped" | "still";
+  /** One plain sentence for this moment of the beat. */
+  readonly moment: string;
+  /** Does the drawn size match the numbers? `note` says in one sentence when it does not. */
+  readonly shape: { readonly exact: boolean; readonly note: string | null };
+  /** The left ventricle's volume as drawn now, in mL. */
+  readonly leftMl: number;
+  /** "none": there is no computed rhythm to show, so the worst case shows only the stopped pumping. */
+  readonly rhythm: "simulated" | "none";
+  /** The rhythm frame on screen, or null when none is shown. */
+  readonly rhythmFrame: number | null;
+  readonly squeeze: number;
+  /** 400 outside, 45 deepest. */
+  readonly near: number;
+  /** 0 outside, 1 deepest. */
+  readonly depth: number;
+  readonly open: number;
+  readonly deep: number;
+  readonly clear: number;
+  readonly focus: "heart" | "artery";
+  /** mL carried by the drawn dots through each pipe since this heart opened. */
+  readonly passed: Readonly<Record<string, number>>;
+  readonly memory: { readonly geometries: number; readonly textures: number };
+}
+export interface HeartHandle {
+  show(data: HeartData): void;
+  drive(s: Snapshot): void;
+  /** Lights one of the 16 wall areas; 0 for none. */
+  pick(area: number): void;
+  zoomBy(f: number): void;
+  setRhythm(r: RhythmData | null): void;
+  setVisible(on: boolean): void;
+  dispose(): void;
+  readonly state: HeartState;
+}
+
+function lights(scene: T.Scene, cam: T.Camera) {
+  scene.add(new T.HemisphereLight(0xfff3ea, 0x3a3036, 1.5), cam);
+  for (const [colour, strength, x, y, z] of [[0xfff0e2, 2.4, 2, 3, 4], [0xffb99c, 1, -4, 1, -2], [0xb9cbe6, 0.9, 3, -2, -4]] as const) {
+    const l = new T.DirectionalLight(colour, strength);
+    l.position.set(x, y, z);
+    cam.add(l);
+  }
+}
+
+/** The heart as it stood in the last picture. */
+interface Pose extends Squeeze {
+  t: number;
+  shape: Shape;
+}
+
+export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZoomedOut(): void }): HeartHandle {
+  const ren = new T.WebGLRenderer({ antialias: true, stencil: true, alpha: true });
+  ren.setClearColor(0, 0);
+  ren.localClippingEnabled = true;
+  ren.toneMapping = T.ACESFilmicToneMapping;
+  ren.toneMappingExposure = 0.62;
+  let sharp = Math.min(devicePixelRatio, 1.5);
+  ren.setPixelRatio(sharp);
+  el.prepend(ren.domElement);
+
+  const scene = new T.Scene(), plane = new T.Plane(new T.Vector3(0, 0, -1), 1e4);
+  const U = makeUniforms(), M = makeMaterials(U, plane), eye = new Eye(el, ren.domElement, o.onZoomedOut);
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  lights(scene, eye.cam);
+
+  let model: HeartModel | null = null, tags: Tags | null = null, announced = true;
+  let snap: Snapshot | null = null;
+  let pose: Pose = { t: 0, c: 0, a: 0, shape: FULL_SHAPE };
+  let stopped: { at: number; from: Squeeze } | null = null;
+  let motion: HeartState["motion"] = "still";
+  let rhythm: { data: RhythmData; picture: RhythmPicture } | null = null, rhythmFrame: number | null = null;
+
+  const fits = () => rhythm !== null && model !== null && rhythmFits(rhythm.data, model.info);
+
+  /** Reads the snapshot: where the heart is now, and the path it took since the last picture. */
+  function follow(h: HeartModel) {
+    const { info } = h, before = pose, s = snap;
+    let path: (u: number) => Squeeze = () => pose;
+    let ms = 0;
+    if (s && hasStopped(s)) {
+      motion = "stopped";
+      stopped ??= { at: s.t, from: { c: before.c, a: before.a } };
+      const left = lessMotion.matches ? 0 : 1 - ease(s.t - stopped.at, 0, RELAX_S);
+      pose = { t: before.t, c: stopped.from.c * left, a: stopped.from.a * left, shape: STOPPED_SHAPE };
+      path = (u) => ({ c: mix(before.c, pose.c, u), a: mix(before.a, pose.a, u) });
+    } else if (s?.patient && s.patient.bpm > 0 && !lessMotion.matches) {
+      const shape = shapeFor(info, s.patient, s.mode), t = heartTime(info, s.beatPhase, s.patient.bpm);
+      ms = wrap(t - before.t);
+      if (motion !== "beating" || ms > BEAT - 50) ms = 0; // starting, or the pulse changed under a waiting beat
+      const start = t - ms, was = motion === "beating" ? before.shape : shape;
+      path = (u) => {
+        const x = start + ms * u, c = squeezeAt(info, x);
+        return { c: mix(mix(was.from, shape.from, u), mix(was.to, shape.to, u), c), a: kickAt(info, x) };
+      };
+      pose = { t, shape, ...path(1) };
+      motion = "beating";
+      stopped = null;
+    } else {
+      motion = "still";
+      stopped = null;
+      pose = { t: squeezeStart(info), c: 0, a: 0, shape: FULL_SHAPE };
+    }
+    h.blood.advance(path, ms, eye.open > 0.05);
+  }
+
+  function light(h: HeartModel) {
+    rhythmFrame = null;
+    if (motion === "stopped" && fits() && snap && stopped) {
+      rhythmFrame = rhythm!.picture.show(lessMotion.matches ? 0 : snap.t - stopped.at);
+      U.waveT.value = rhythm!.picture.texture;
+    }
+    U.uWave.value = rhythmFrame === null ? 0 : 1;
+    U.uBeat.value = motion === "beating" ? 1 : 0;
+    U.uT.value = pose.t;
+    U.uC.value = eye.squeeze = pose.c;
+    U.uK.value = pose.a;
+    U.uAttack.value = isAttack(h.info) ? 1 : 0;
+    U.uHurt.value = motion === "stopped" ? 1 : starvedShare(h.info, snap?.patient ?? null);
+  }
+
+  /** Is the drawn volume falling right now? */
+  const squeezing = (h: HeartModel) =>
+    motion === "beating" && squeezeAt(h.info, pose.t + 4) - squeezeAt(h.info, pose.t - 4) > 0.003;
+
+  function cut(h: HeartModel) {
+    const cutting = eye.open > 0.01;
+    M.wall.clippingPlanes = M.artery.clippingPlanes = cutting ? [plane] : [];
+    U.uPlane.value.set(plane.normal.x, plane.normal.y, plane.normal.z, cutting ? plane.constant : 1e4);
+    U.uOpen.value = ease(eye.open, 0.1, 0.7);
+    U.uDeep.value = eye.deep;
+    U.uClear.value = eye.clear;
+    for (const part of h.cutParts) part.visible = cutting;
+    h.cap.position.copy(plane.normal).multiplyScalar(-plane.constant);
+    h.cap.lookAt(h.cap.position.clone().add(plane.normal));
+    h.wires.visible = U.uDeep.value > 0.01;
+    const out = squeezing(h);
+    for (const { material, inlet } of h.valves) {
+      material.clippingPlanes = [plane];
+      material.opacity += ((inlet === out ? 0.8 : 0.06) - material.opacity) * 0.3; // a shut valve is solid
+    }
+  }
+
+  function frame(ms: number) {
+    if (model) {
+      follow(model);
+      light(model);
+    }
+    eye.move(ms, plane);
+    if (model && tags) {
+      cut(model);
+      model.blood.draw(pose, eye.open > 0.05, U.uClear.value > 0.02, eye.cam.position);
+      tags.place({ cam: eye.cam, plane, near: eye.near, open: eye.open, width: el.clientWidth, height: el.clientHeight }, U);
+    }
+    ren.render(scene, eye.cam);
+    if (model && !announced) {
+      announced = true;
+      o.onReady(model.info.name);
+    }
+  }
+
+  function resize() {
+    if (!el.clientWidth || !el.clientHeight) return;
+    ren.setSize(el.clientWidth, el.clientHeight, false);
+    eye.resize(el.clientWidth, el.clientHeight);
+  }
+  const watcher = new ResizeObserver(resize);
+  watcher.observe(el);
+  resize();
+
+  let last = 0, slow = 0, counted = 0;
+  const loop = (now: number) => {
+    const ms = last ? now - last : 0;
+    last = now;
+    frame(ms);
+    if (!model || ms > 250) return; // loading, or a page that was hidden
+    // Too slow for 30 pictures a second? Draw a little less sharply, step by step.
+    slow += ms;
+    if (++counted < 24) return;
+    if (slow / counted > 29 && sharp > 0.8) {
+      sharp = Math.max(0.8, sharp * 0.86);
+      ren.setPixelRatio(sharp);
+      resize();
+    }
+    slow = counted = 0;
+  };
+  ren.setAnimationLoop(loop);
+
+  function moment(): string {
+    if (!model || motion === "still") return "The heart is drawn still, at its full scan size.";
+    if (motion === "stopped") return "The heart no longer pumps.";
+    const { info } = model, { t } = pose, up = squeezeAt(info, t + 5) - squeezeAt(info, t - 5);
+    if (kickAt(info, t) > 0.08) return "The upper chambers squeeze and top up the lower ones.";
+    if (up > 0.004) return "The lower chambers squeeze. Blood leaves for the body and the lungs.";
+    if (up < -0.012) return "The lower chambers relax and draw blood in from the upper ones.";
+    return squeezeAt(info, t) > 0.6 ? "The outlet valves shut." : "The heart rests. Blood drifts in slowly.";
+  }
+
+  return {
+    show(data) {
+      const next = buildHeart(data, U, M, plane);
+      const same = model?.info.card.pid === data.info.card.pid;
+      model?.dispose();
+      tags?.dispose();
+      model = next;
+      next.use();
+      scene.add(next.group);
+      tags = new Tags(el, next);
+      eye.shown = { model: next, tags };
+      if (!same) eye.goHome(); // the attack heart of the same patient keeps your place
+      announced = false;
+    },
+    drive(s) {
+      snap = s;
+    },
+    pick(area) {
+      U.uPick.value = area;
+    },
+    zoomBy: (f) => eye.zoomBy(f),
+    setRhythm(r) {
+      if (r === (rhythm?.data ?? null)) return;
+      rhythm?.picture.texture.dispose();
+      U.waveT.value = null;
+      rhythm = r && { data: r, picture: new RhythmPicture(r) };
+    },
+    setVisible(on) {
+      last = 0;
+      ren.setAnimationLoop(on ? loop : null);
+    },
+    dispose() {
+      ren.setAnimationLoop(null);
+      watcher.disconnect();
+      eye.dispose();
+      tags?.dispose();
+      model?.dispose();
+      model = tags = eye.shown = null;
+      rhythm?.picture.texture.dispose();
+      rhythm = null;
+      for (const m of [M.wall, ...M.masks, M.cap, M.artery, M.wire]) m.dispose();
+      ren.dispose();
+      ren.forceContextLoss(); // browsers allow only a few live contexts
+      ren.domElement.remove();
+    },
+    get state(): HeartState {
+      return {
+        heart: model?.info.name ?? null, motion, moment: moment(),
+        shape: { exact: pose.shape.exact, note: pose.shape.note },
+        leftMl: model?.blood.leftMl(pose) ?? 0,
+        rhythm: fits() ? "simulated" : "none", rhythmFrame,
+        squeeze: pose.c, near: eye.near, depth: clamp(eye.depth), open: eye.open, deep: eye.deep, clear: eye.clear, focus: eye.focus,
+        passed: { ...model?.blood.passed },
+        memory: { geometries: ren.info.memory.geometries, textures: ren.info.memory.textures },
+      };
+    },
+  };
+}

@@ -1,0 +1,38 @@
+// The one state every moving part of the page reads: body, heart, numbers and lines.
+// The session model (session.ts) is its only source, so nothing on screen moves on its own.
+
+export type Mode = "rest" | "exercise" | "attack" | "worst";
+
+export interface Person {
+  age: number;
+  restBpm: number;
+  sex: "female" | "male" | null;
+}
+
+export interface Reading {
+  bpm: number;
+  breathsMin: number;
+  /** Air breathed per minute; null when the source does not give it. */
+  airLMin: number | null;
+  litresMin: number;
+  efPct: number;
+  upper: number;
+  lower: number;
+}
+
+export interface Snapshot {
+  /** Seconds since the session began. */
+  t: number;
+  mode: Mode;
+  kmh: number;
+  /** Null when this patient has no exercise simulation. */
+  patient: Reading | null;
+  /** Null when the learned healthy model is not available. */
+  healthy: Pick<Reading, "bpm" | "breathsMin"> | null;
+  limit: null | "range" | "peak";
+  stage: "steady" | "starved" | "chaos" | "stopped";
+  /** How far through the current heartbeat, 0 to 1, advanced by the patient's pulse. 0 is the start of squeezing. */
+  beatPhase: number;
+  /** How far through the current breath, 0 to 1, advanced by the patient's breathing rate. 0 is the start of breathing in. */
+  breathPhase: number;
+}

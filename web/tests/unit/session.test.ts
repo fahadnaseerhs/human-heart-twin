@@ -214,7 +214,7 @@ describe("exercise", () => {
     const typed = { ...person, restBpm: 87 };
     const end = (kmh: number, who: Person) => snapshot(run(createSession(model, who), 1200, { mode: "exercise", kmh, person: who })).patient!.bpm;
     expect(end(0, typed) - end(0, person)).toBeCloseTo(20, 2);
-    expect(end(4, typed) - end(4, person)).toBeCloseTo(20 * (1 - (oxygenNeed(4, 70) - 0.3) / 1.2), 1);
+    expect(end(4, typed) - end(4, person)).toBeCloseTo(20 * (1 - (end(4, person) - 67) / (135 - 67)), 1);
     expect(end(14, typed)).toBeCloseTo(end(14, person), 1);
   });
 
@@ -256,6 +256,42 @@ describe("exercise", () => {
     }
     expect(last).toBeCloseTo(110, 6);
     expect(settled(14).litresMin).toBeCloseTo((110 * 72) / 1000, 3);
+  });
+
+  /** Settled pulse for each speed from 0 to 14 km/h in steps of 0.5. */
+  const settledBySpeed = (pulses: number[], restBpm: number) => {
+    const o2 = (i: number) => 0.3 + (1.2 * i) / (pulses.length - 1);
+    const shaped = { ...table, rows: pulses.map((bpm, i) => row(o2(i), bpm, 60, 14)) };
+    const who = { ...person, restBpm };
+    const first = createSession({ ...model, exercise: shaped, healthy: null }, who);
+    // The quarter-second steps reach the goal to well under 0.01 beats a minute.
+    return Array.from({ length: 29 }, (_, i) => {
+      let s = first;
+      for (let k = 0; k < 3000; k++) s = step(s, 0.25, { mode: "exercise", kmh: i / 2, person: who });
+      return s.patient!.bpm;
+    });
+  };
+  const largestFall = (bpm: number[]) => Math.max(...bpm.slice(1).map((b, i) => bpm[i]! - b));
+
+  it.each([
+    [[79, 97, 100], 110, 110], [[70, 100, 105], 110, 110],
+    [[70, 90, 90, 120], 100, 120], [[79, 97, 100], 90, 100],
+  ])("table %j with typed %d starts there, never falls, and ends at %d", (pulses, typed, top) => {
+    const bpm = settledBySpeed(pulses, typed);
+    expect(bpm[0]).toBeCloseTo(typed, 6);
+    expect(bpm.at(-1)).toBeCloseTo(top, 2);
+    expect(largestFall(bpm)).toBeLessThan(1e-3);
+  });
+
+  it("no rising table gives a falling pulse, whatever resting pulse is typed", () => {
+    for (const pulses of [[79, 97, 100], [70, 100, 105], [60, 61, 150], [71, 71, 90, 90, 160], [80, 80]])
+      for (let typed = 40; typed <= 110; typed += 10) expect(largestFall(settledBySpeed(pulses, typed))).toBeLessThan(1e-3);
+  }, 60_000);
+
+  it("a table whose top is not above its rest gives real numbers and keeps its dip", () => {
+    const bpm = settledBySpeed([80, 90, 75], 100);
+    expect(bpm.every(Number.isFinite)).toBe(true);
+    expect(bpm.at(-1)).toBeCloseTo(95, 2);
   });
 
   it("a real dip in the simulated table still shows, but no deeper than the simulation's", () => {
@@ -402,7 +438,7 @@ describe("what the doctor's panel needs", () => {
   it("lists every assumption in a plain sentence", () => {
     expect(new Set(ASSUMPTIONS.map((a) => a.id)).size).toBe(ASSUMPTIONS.length);
     const all = ASSUMPTIONS.map((a) => a.text).join(" ");
-    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never .*below the typed/i])
+    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never makes the pulse fall as speed rises/i])
       expect(all).toMatch(said);
     for (const a of ASSUMPTIONS) expect(a.text).toMatch(/^[A-Z].{20,}\.$/);
   });

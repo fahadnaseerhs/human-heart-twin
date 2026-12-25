@@ -45,8 +45,9 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   {
     id: "typed-pulse",
     text:
-      "A typed resting pulse shifts the simulated pulse, and the shift fades out towards the hardest simulated effort; " +
-      "this fading never takes the pulse below the typed one, but a dip in the simulation itself still shows.",
+      "The pulse starts from the typed resting pulse and its rise is stretched or squeezed to end at the simulated top, " +
+      "or stays flat if the typed pulse is already higher; this never makes the pulse fall as speed rises, " +
+      "but a dip in the simulation itself still shows.",
   },
   {
     id: "typed-pulse-flow",

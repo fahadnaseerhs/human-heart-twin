@@ -88,6 +88,18 @@ function simulated(table: ExerciseTable, kmh: number): { reading: Patient; top: 
 const aboveTable = (table: ExerciseTable, kmh: number) =>
   kmh > 0 && oxygenNeed(kmh, table.weight_kg) > table.rows.at(-1)!.o2_l_min + 1e-9;
 
+/**
+ * The simulated pulse `now`, moved to start from the typed resting pulse. A rising table never gives a falling pulse,
+ * and where the simulation itself dips below its rest, the dip stays.
+ */
+function pulseFromTypedRest(now: number, top: number, rest: number, last: number, typed: number): number {
+  // Typed at or below the simulated rest: a shift that fades out towards the top of the table.
+  if (typed <= rest) return now + (typed - rest) * (1 - top);
+  // Typed above it: the rise is squeezed to end at the table's top, or is flat when the typed pulse is already past that.
+  const scale = last > rest ? clamp((last - typed) / (last - rest), 0, 1) : 0;
+  return typed + (now - rest) * (now < rest ? 1 : scale);
+}
+
 /** Where the patient's values are heading while the heart beats. */
 function patientGoal(model: Model, table: ExerciseTable, mode: Mode, kmh: number, person: Person): Patient {
   const { reading, top } = simulated(table, kmh);
@@ -95,10 +107,7 @@ function patientGoal(model: Model, table: ExerciseTable, mode: Mode, kmh: number
     const { bpm, pumped_ml, ef_pct, upper, lower } = model.attack;
     return withFlow({ ...reading, bpm, pumpedMl: pumped_ml, efPct: ef_pct, upper, lower });
   }
-  // A typed resting pulse shifts the simulated pulse, and the shift fades out towards the top of the table. The fade
-  // alone never takes the pulse below the typed one; where the simulation itself dips, that dip stays.
-  const shift = person.restBpm - table.rows[0]!.bpm;
-  const bpm = Math.max(reading.bpm + shift * (1 - top), Math.min(reading.bpm + shift, person.restBpm));
+  const bpm = pulseFromTypedRest(reading.bpm, top, table.rows[0]!.bpm, table.rows.at(-1)!.bpm, person.restBpm);
   return withFlow({ ...reading, bpm: clamp(bpm, ...PULSE_LIMITS) });
 }
 

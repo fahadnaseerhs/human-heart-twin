@@ -6,7 +6,7 @@ export const DEFAULT_PERSON: Person = { age: 55, restBpm: 67, sex: null };
 /** How quickly the patient's values follow effort. */
 export const RISE_S = 45;
 export const FALL_S = 60;
-/** The patient's pulse never leaves these limits while the heart beats. Neither line's pulse changes faster than this. */
+/** The patient's pulse never leaves these limits while the heart beats, and never changes faster than this. */
 export const PULSE_LIMITS = [30, 220] as const;
 export const PULSE_CHANGE_PER_S = 4.9;
 /** How quickly pulse, volume per beat, pressure and share pumped reach the heart file's attack values. */
@@ -59,8 +59,8 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   {
     id: "pulse-limits",
     text:
-      `While the heart beats, the patient's pulse stays between ${PULSE_LIMITS[0]} and ${PULSE_LIMITS[1]} beats a minute; ` +
-      `the patient's and the healthy pulse change by at most ${PULSE_CHANGE_PER_S} beats a minute each second.`,
+      `While the heart beats, the patient's pulse stays between ${PULSE_LIMITS[0]} and ${PULSE_LIMITS[1]} beats a minute ` +
+      `and changes by at most ${PULSE_CHANGE_PER_S} beats a minute each second.`,
   },
   { id: "above-range", text: "Above the hardest simulated effort, the last simulated values are held and nothing is guessed beyond them." },
   {

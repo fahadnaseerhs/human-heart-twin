@@ -66,8 +66,6 @@ export interface Session {
 
 const clamp = (x: number, low: number, high: number) => Math.min(Math.max(x, low), high);
 const withFlow = (r: Omit<Patient, "litresMin">): Patient => ({ ...r, litresMin: (r.bpm * r.pumpedMl) / 1000 });
-/** Limits how fast a pulse may change; `to` is where the equation alone would put it. */
-const paced = (from: number, to: number, dt: number) => from + clamp(to - from, -PULSE_CHANGE_PER_S * dt, PULSE_CHANGE_PER_S * dt);
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 
 /** The table at one speed, held at its ends. `top` is how far up the table this is, 0 to 1. */
@@ -172,8 +170,9 @@ function beatingPatient(s: Session, now: Patient, dt: number): Patient {
   const attacked = s.mode === "attack" || s.mode === "worst";
   const blood: [rise: number, fall: number] = attacked ? [ATTACK_S, ATTACK_S] : [RISE_S, FALL_S];
   const next = (k: "bpm" | "pumpedMl" | "efPct" | "upper" | "lower") => ease(now[k], goal[k], dt, ...blood);
+  const most = PULSE_CHANGE_PER_S * dt;
   return withFlow({
-    bpm: clamp(paced(now.bpm, next("bpm"), dt), ...PULSE_LIMITS),
+    bpm: clamp(now.bpm + clamp(next("bpm") - now.bpm, -most, most), ...PULSE_LIMITS),
     breathsMin: ease(now.breathsMin, goal.breathsMin, dt, RISE_S, FALL_S),
     airLMin: ease(now.airLMin!, goal.airLMin!, dt, RISE_S, FALL_S),
     pumpedMl: next("pumpedMl"), efPct: next("efPct"), upper: next("upper"), lower: next("lower"),
@@ -214,7 +213,7 @@ export function step(before: Session, dtSeconds: number, input: Input): Session 
     s.healthy = eachSex((sex) => {
       const demand = healthyDemand(body[sex], healthyKmh);
       return {
-        bpm: paced(now[sex].bpm, respond(body[sex].bpm, demand, now[sex].bpm, dt), dt),
+        bpm: respond(body[sex].bpm, demand, now[sex].bpm, dt),
         breathsMin: respond(body[sex].breathsMin, demand, now[sex].breathsMin, dt),
       };
     });

@@ -303,15 +303,24 @@ describe("exercise", () => {
     expect(at(71)).toBeCloseTo(68, 1);
   });
 
-  it("the healthy line's pulse also changes by under 5 a second", () => {
-    const quick = structuredClone(healthy);
-    for (const k of [3, 4]) quick.bpm.low[k] = quick.bpm.high[k] = 5;
-    let most = 0;
-    const watch = (now: Snapshot, before: Snapshot) => { most = Math.max(most, Math.abs(now.healthy!.bpm - before.healthy!.bpm) * 60); };
-    const s = run(start({ healthy: quick }), 60, { mode: "exercise", kmh: 14 }, watch);
-    run(s, 60, { mode: "rest" }, watch);
-    expect(most).toBeLessThan(5);
-    expect(most).toBeGreaterThan(4);
+  it.each([5, 45])("on a jump from 0 to 14 km/h the healthy line is exactly its equation at every step (rise %d s)", (riseS) => {
+    const set = structuredClone(healthy);
+    for (const net of [set.bpm, set.breathsMin]) net.low[3] = net.high[3] = riseS;
+    const each = responses(set, 55, 170, 70);
+    const begun = start({ healthy: set });
+    const equation = (signal: "bpm" | "breathsMin", t: number) => {
+      const of = (sex: "female" | "male") => {
+        const { rest, top, bend } = each[sex][signal];
+        const goal = rest + (top - rest) * healthyDemand(each[sex], 14) ** bend;
+        return goal + (rest - goal) * Math.exp(-t / riseS);
+      };
+      return (of("female") + of("male")) / 2;
+    };
+    let furthest = 0;
+    run(begun, 120, { mode: "exercise", kmh: 14 }, ({ t, healthy: shown }) => {
+      furthest = Math.max(furthest, Math.abs(shown!.bpm - equation("bpm", t)), Math.abs(shown!.breathsMin - equation("breathsMin", t)));
+    });
+    expect(furthest).toBeLessThan(1e-6);
   });
 
   it("typing a resting pulse at rest shows it at once, with no slow climb", () => {

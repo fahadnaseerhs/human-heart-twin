@@ -1,12 +1,86 @@
-# heart-twin
+<h1 align="center">Heart Twin</h1>
 
-Patient-specific beating heart twin built from ACDC cardiac cine MRI.
-The plan, decisions and module notes live in the Obsidian vault, not here.
+<p align="center">
+  A patient's own heart, outlined by a neural network from cardiac MRI, beating in a browser —
+  and a heart attack you can cause in it, solved live while you watch.
+</p>
 
-See the [M8 research runbook](docs/research.md) for the existing creator dashboard,
-MRI evidence explorer, frozen exercise forecasts, verification and optional atlas and circulation adapters.
-See the [personalized exercise MRI comparison](docs/physiology.md) for the optional 0D simulator,
-paired errors, reproduction commands and numerical limitations.
+<p align="center">
+  <strong>Research use only. Not a medical device. Not for diagnosis or advice.</strong>
+</p>
+
+<p align="center">
+  <img src="docs/images/the-heart.png" alt="A patient's heart from their MRI, beside a healthy one" width="90%">
+</p>
+
+---
+
+## What this is
+
+Five people's hearts, one for each diagnosis in the [ACDC](https://creatis.insa-lyon.fr/Challenge/acdc/databases.html)
+cardiac MRI dataset. For each of them the page shows the heart our network outlined, what the classifier decided and
+the measurements it decided from, every one of the 100 development patients with the 89 it got right and the 11 it got
+wrong, and a heart attack you can start yourself.
+
+The attack is not a recording. Six blood volumes, valve rules, chamber elastance and the autonomic reflexes are
+integrated at 1 ms steps **in your tab**, starting from that patient's measured MRI volumes. Shut the front artery and
+the pain answer drives the pulse up; shut the right one and you get the bradycardia and the falling pressure of an
+inferior attack. Wait and the muscle dies on a published timetable. Break the rhythm and nothing pumps: the pressure
+collapses, consciousness goes in seconds, the heart stops minutes later.
+
+| | |
+|---|---|
+| <img src="docs/images/what-the-ai-did.png" alt="What the AI decided, and from which measurements"> | <img src="docs/images/attack-vagal.png" alt="The right artery shut: pulse 47, pressure 99/45"> |
+| What the network decided, and from what | The right artery shut: pulse 47, pressure 99/45 |
+
+### The rules the page keeps
+
+- **Every number says where it comes from** — measured, learned, simulated or assumed. A number that does not exist
+  reads *not available*; it is never a zero and never a guess. A test fails the build if an untagged number appears.
+- **Measured beats assumed.** The ECG shapes are median beats from recordings made while a balloon blocked that very
+  artery ([STAFF III](https://physionet.org/content/staffiii/)); how fast muscle dies comes from
+  Reimer and Jennings 1977; the chaotic rhythm's rate, size and fading are measured
+  over [vfdb](https://physionet.org/content/vfdb/)'s fibrillation episodes; which way the nerves swing follows
+  [Webb 1972](https://pubmed.ncbi.nlm.nih.gov/4402759/). What is fitted or assumed says so, in one list, repeated word
+  for word in the report.
+- **Nothing is predicted that cannot be.** Whether the rhythm breaks is offered with its published chance, never as a
+  forecast for a person.
+- **Nulls are reported as nulls.** Pretraining the ECG arm on 345,754 exams produced no measurable improvement, and
+  the project says so in the same breath as its good results.
+
+## What it scored
+
+| | Result | Measured on |
+|---|---|---|
+| Heart outlining (2D U-Net, 5-fold) | Dice **0.913** out-of-fold | 100 patients, each scored by a model that never saw them |
+| Naming the disease from the MRI | **89 / 100** (logistic regression) | the same 100, nested cross-validation |
+| ECG arm, separate | macro AUC **0.914**, MI **0.929** | PTB-XL fold 10, opened once |
+| ECG pretraining (345,754 exams) | **no measurable gain** | all ten paired deltas span zero |
+
+The 50 held-out ACDC test patients have never been opened.
+
+**Read [`docs/VERSION_1.md`](docs/VERSION_1.md) before trusting anything here.** It lists every restriction: whose
+hearts these are, what the simulation leaves out, and what this version may not be used for.
+
+## The page
+
+```powershell
+cd web
+npm install
+$env:HEARTTWIN_BUNDLES = "<repo>\viewer\bundles"   # built patient files, never in git
+npm run dev
+```
+
+```powershell
+npm run check     # types, lint and unit tests
+npx playwright test --workers 1
+```
+
+It is a React 19 + TypeScript + Vite app in [`web/`](web/), drawn with three.js and uPlot. The first load is capped at
+**12 MB** per heart and the cap is enforced by a test. The equations behind the attack, with their sources, are in
+[`docs/LIVE_HEART.md`](docs/LIVE_HEART.md); none of them appears on the page itself.
+
+## The pipeline
 
 ## Setup (Windows, PowerShell)
 
@@ -144,4 +218,25 @@ mlflow ui --backend-store-uri sqlite:///mlruns/mlflow.db
 
 Every training run logs the resolved config, the seed, the git commit and a `git.dirty` tag before the first batch.
 
-See `docs/adr/` for recorded decisions.
+## Where to read what
+
+| | |
+|---|---|
+| [`docs/VERSION_1.md`](docs/VERSION_1.md) | What this version is, and **every restriction**. Read first. |
+| [`docs/LIVE_HEART.md`](docs/LIVE_HEART.md) | The heart-attack equations, their constants and their sources |
+| [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) | The page's own report: whose hearts, credits, every assumption word for word |
+| [`CHANGELOG.md`](CHANGELOG.md) | What landed in 1.0, including the gate it misses |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | The five rules that keep the claims honest, and how to check your work |
+| [`docs/adr/`](docs/adr/) | Recorded decisions, including ADR 0005 on the page and the live heart |
+| [`docs/research.md`](docs/research.md), [`docs/physiology.md`](docs/physiology.md) | The expert viewer and the exercise comparison |
+
+## Licence
+
+**Undecided, which means all rights reserved for now.** The data this rests on is non-commercial
+(ACDC; the Málaga treadmill tests), and that binds any use whatever the code licence turns out to be.
+
+## What it is not
+
+Not a medical device. Not a diagnosis, a prognosis, or advice to exercise or stop. It cannot say what will happen to
+the person whose scan is drawn. It is a research instrument that shows what the data supports, and says where that
+stops.

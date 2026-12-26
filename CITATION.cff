@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+title: "Heart Twin: a patient-specific beating heart from cardiac MRI, with a heart attack solved in the browser"
+message: "Research software. Not a medical device. If you use it, please cite it and the datasets it rests on."
+type: software
+authors:
+  - name: "The Heart Twin project"
+repository-code: "https://github.com/fahadnaseerhs/human-heart-twin"
+version: "1.0.0"
+date-released: "2026-12-26"
+keywords:
+  - cardiac MRI
+  - cardiac segmentation
+  - digital twin
+  - electrocardiography
+  - physiological simulation
+references:
+  - type: article
+    title: "Deep learning techniques for automatic MRI cardiac multi-structures segmentation and diagnosis: is the problem solved?"
+    authors:
+      - name: "Bernard, O. and others"
+    journal: "IEEE Transactions on Medical Imaging"
+    year: 2018
+    notes: "The ACDC dataset. Non-commercial use."
+  - type: database
+    title: "STAFF III database"
+    notes: "PhysioNet. ECGs recorded during balloon occlusion; the beat shapes on the page."
+  - type: database
+    title: "MIT-BIH Malignant Ventricular Arrhythmia Database (vfdb)"
+    notes: "PhysioNet. The chaotic rhythm's rate, size and fading."
+  - type: database
+    title: "PTB-XL"
+    notes: "PhysioNet. The ECG diagnosis arm."

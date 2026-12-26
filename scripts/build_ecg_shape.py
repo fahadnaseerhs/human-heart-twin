@@ -6,8 +6,10 @@ the change each artery makes to it, for `web/src/sim/ecgShape.ts`. No single pat
 median over patients. Run with the data in C:/data/staffiii (see docs/LIVE_HEART.md).
 """
 from __future__ import annotations
+
 import json
 from pathlib import Path
+
 import numpy as np
 import wfdb
 from wfdb.processing import xqrs_detect
@@ -94,22 +96,35 @@ def _write(rest, shift, people, beat_s, picked) -> None:
     j60 = BEFORE + 80
     best = {}
     for group in ("LAD", "RCA", "LCX", "LM"):
-        lifts = {lead: np.median([x[j60] for x in shift[f"{group}:{lead}"]]) for lead in ALL_LEADS if f"{group}:{lead}" in shift}
+        lifts = {
+            lead: np.median([x[j60] for x in shift[f"{group}:{lead}"]])
+            for lead in ALL_LEADS
+            if f"{group}:{lead}" in shift
+        }
         print(group, {k: round(v, 3) for k, v in lifts.items()})
         # The lead that rises most: a blocked artery lifts the line, and the mirror dip in other leads is its shadow.
-        lead = max(lifts, key=lambda k: lifts[k]) if max(lifts.values()) > 0 else min(lifts, key=lambda k: lifts[k])
+        rises = max(lifts.values()) > 0
+        lead = max(lifts, key=lambda k: lifts[k]) if rises else min(lifts, key=lambda k: lifts[k])
         rows = np.array(shift[f"{group}:{lead}"])
         change = np.median(rows, axis=0)
         change = np.interp(np.linspace(0, len(change) - 1, POINTS), np.arange(len(change)), change)
-        best[group] = dict(lead=lead, lift=float(lifts[lead]), people=len(people[group]), n=len(rows),
-                           spread=float(np.percentile([x[j60] for x in rows], 75) - np.percentile([x[j60] for x in rows], 25)),
-                           change=[round(float(x), 4) for x in change])
-    text = f'''// The average heartbeat on an ECG, and what each artery does to it. Written by scripts/build_ecg_shape.py; do not edit.
+        at60 = [x[j60] for x in rows]
+        best[group] = dict(
+            lead=lead,
+            lift=float(lifts[lead]),
+            people=len(people[group]),
+            n=len(rows),
+            spread=float(np.percentile(at60, 75) - np.percentile(at60, 25)),
+            change=[round(float(x), 4) for x in change],
+        )
+    whom = len(set().union(*people.values()))
+    text = f'''// The average heartbeat on an ECG, and what each artery does to it.
+// Written by scripts/build_ecg_shape.py; do not edit.
 //
 // From the STAFF III database (PhysioNet, Open Data Commons Attribution Licence v1.0): 12-lead ECGs recorded while a
-// balloon blocked one coronary artery during an angioplasty. Every number here is a median over {len(set().union(*people.values()))} people, so no one
-// person's ECG is kept. Not these patients: ACDC has no ECG.
-export const ECG_SOURCE = "STAFF III, {len(picked)} balloon inflations in {len(set().union(*people.values()))} people";
+// balloon blocked one coronary artery during an angioplasty. Every number here is a median over {whom} people, so
+// no one person's ECG is kept. Not these patients: ACDC has no ECG.
+export const ECG_SOURCE = "STAFF III, {len(picked)} balloon inflations in {whom} people";
 /** The beat runs from 300 ms before the tall wave to 500 ms after it, in mV. */
 export const ECG_FROM_MS = -{BEFORE};
 export const ECG_TO_MS = {AFTER};
@@ -121,11 +136,13 @@ export const ECG_REST_S = {round(float(np.nanmedian(beat_s)), 3)};
  * What a shut artery adds, in mV, measured on the last minute of the inflation. `lead` is the lead that moves most, and
  * `lift` is how far it has moved 80 ms after the tall wave, where doctors read it.
  */
-export const ECG_SHUT: Record<"front" | "right" | "side" | "main", {{ lead: string; lift: number; people: number; spread: number; change: readonly number[] }}> = {{
+type Change = {{ lead: string; lift: number; people: number; spread: number; change: readonly number[] }};
+export const ECG_SHUT: Record<"front" | "right" | "side" | "main", Change> = {{
 '''
     for key, group in (("front", "LAD"), ("right", "RCA"), ("side", "LCX"), ("main", "LM")):
         b = best[group]
-        text += (f'  {key}: {{ lead: "{b["lead"]}", lift: {b["lift"]:.4f}, people: {b["people"]}, spread: {b["spread"]:.4f},\n'
+        head = f'  {key}: {{ lead: "{b["lead"]}", lift: {b["lift"]:.4f}, '
+        text += (head + f'people: {b["people"]}, spread: {b["spread"]:.4f},\n'
                  f'    change: {json.dumps(b["change"])} }},\n')
     text += "};\n"
     OUT.write_text(text, encoding="utf8", newline="\n")

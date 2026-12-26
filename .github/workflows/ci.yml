@@ -31,3 +31,36 @@ jobs:
 
       - name: Tests
         run: pytest -q
+
+  web:
+    name: the page
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Types
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  # The browser tests need Chrome and the built patient bundles, which are not in the repository
+  # (no patient data in git). They run on a machine that has them; see docs/VERSION_1.md.

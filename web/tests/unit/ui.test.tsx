@@ -430,6 +430,8 @@ describe("the heart attack", () => {
     for (const name of [/^Adrenaline/, /^Vagal/, /^None/, /^Whichever this artery brings$/]) row.getByRole("button", { name });
     expect(row.getByRole("button", { name: /^Vagal/ }).textContent).toContain("55 in 100 people");
     expect(row.getByRole("button", { name: /^Whichever this artery brings$/ }).getAttribute("aria-pressed")).toBe("true");
+    // On a busy machine the first beat can be later than the first render, so wait for the resting pulse itself.
+    await waitFor(() => expect(Number(cells("Pulse")[0])).toBeGreaterThan(30), { timeout: 15_000 });
     const rest = Number(cells("Pulse")[0]);
     // The right artery brings the vagal answer: the pulse falls instead of rising.
     fireEvent.click(artery("Right"));

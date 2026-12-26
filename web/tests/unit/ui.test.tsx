@@ -1,0 +1,417 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Patient } from "../../src/data/types";
+import { useStore } from "../../src/state/store";
+import { App } from "../../src/ui/App";
+import { DoctorSlot } from "../../src/ui/DoctorSlot";
+import { outsideLearnedRange } from "../../src/ui/healthyRange";
+import { SourceTag } from "../../src/ui/SourceTag";
+import { columns, separate } from "../../src/ui/Trends";
+import { bodyOf, healthy, madeUpFiles } from "../made-up";
+
+// The drawing itself needs a real canvas: tests/e2e/page.spec.ts covers it.
+const drawn = vi.hoisted(() => [] as { series: unknown[] }[]);
+vi.mock("uplot", () => ({
+  default: class {
+    constructor(options: { series: unknown[] }) { drawn.push(options); }
+    setData() {} setSize() {} setCursor() {} destroy() {}
+  },
+}));
+
+let files: Record<string, unknown>;
+let frame: FrameRequestCallback | null;
+let now: number;
+/** Plays `seconds` of screen frames. */
+function play(seconds: number) {
+  act(() => {
+    for (let i = 0; i < seconds * 10 && frame; i++) {
+      const call = frame;
+      frame = null;
+      call((now += 100));
+    }
+  });
+}
+
+beforeEach(() => {
+  files = madeUpFiles();
+  frame = null;
+  now = 1000;
+  drawn.length = 0;
+  vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => ((frame = f), 1));
+  vi.stubGlobal("cancelAnimationFrame", () => (frame = null));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("fetch", async (url: string) => {
+    const file = files[String(url).split("bundles/")[1]!];
+    return file === undefined ? new Response("", { status: 404 }) : new Response(bodyOf(file));
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => {
+  cleanup();
+  act(() => useStore.getState().close());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const vital = (name: string) => screen.getByRole("group", { name });
+const mode = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+const choose = (label: string) =>
+  fireEvent.change(screen.getByRole("combobox", { name: "Patient" }), { target: { value: `patient${label}` } });
+async function opened() {
+  render(<App />);
+  await screen.findByText("This heart is at rest.");
+}
+async function openedWithoutTable() {
+  delete files["exercise/patient001.json"];
+  render(<App />);
+  await screen.findByText("Exercise simulation not available for this patient");
+}
+
+describe("numbers", () => {
+  it("every vital shows its source tag", async () => {
+    await opened();
+    for (const name of ["Pulse", "Pressure", "Breaths", "Blood", "Pumped"])
+      expect(within(vital(name)).getByRole("button", { name: /^(Measured|Learned|Simulated|Assumed)$/ })).toBeTruthy();
+    expect(vital("Pumped").textContent).toContain("26");
+    expect(within(vital("Pumped")).getByRole("button", { name: "Measured" })).toBeTruthy();
+    expect(within(vital("Pulse")).getByRole("button", { name: "Assumed" })).toBeTruthy();
+  });
+
+  it("in exercise every number is simulated", async () => {
+    await opened();
+    mode("Exercise");
+    play(60);
+    for (const name of ["Pulse", "Pressure", "Breaths", "Blood", "Pumped"])
+      expect(within(vital(name)).getByRole("button", { name: "Simulated" })).toBeTruthy();
+    expect(Number.parseInt(vital("Pulse").querySelector("dd")!.textContent!)).toBeGreaterThan(75);
+  });
+
+  it("in a heart attack, what no simulation gave is called assumed", async () => {
+    await opened();
+    mode("Heart attack");
+    play(5);
+    for (const [name, tag] of [["Pulse", "Assumed"], ["Breaths", "Assumed"], ["Pressure", "Simulated"], ["Pumped", "Simulated"]])
+      expect(within(vital(name!)).getByRole("button", { name: tag })).toBeTruthy();
+  });
+
+  it("without an exercise simulation there are dashes, and only the MRI's own number", async () => {
+    await openedWithoutTable();
+    for (const m of ["Rest", "Heart attack", "Worst case"]) {
+      mode(m);
+      play(20);
+      for (const name of ["Pulse", "Pressure", "Breaths", "Blood"]) expect(vital(name).querySelector("dd")!.textContent).toBe("—");
+      expect(vital("Pumped at rest").textContent).toContain("26");
+      expect(within(vital("Pumped at rest")).getByRole("button", { name: "Measured" })).toBeTruthy();
+    }
+    expect((screen.getByRole("radio", { name: "Exercise" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("made-up data says so on the page", async () => {
+    await opened();
+    expect(screen.getByText("Made-up test numbers")).toBeTruthy();
+  });
+});
+
+describe("source tag", () => {
+  it("opens and closes one sentence with the keyboard or a click, and closes on Escape or a click elsewhere", () => {
+    render(<SourceTag kind="measured">Read from the MRI.</SourceTag>);
+    const tag = screen.getByRole("button", { name: "Measured" });
+    expect(screen.queryByText("Read from the MRI.")).toBeNull();
+    fireEvent.click(tag);
+    expect(screen.getByText("Read from the MRI.")).toBeTruthy();
+    expect(tag.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(tag, { key: "Escape" });
+    expect(screen.queryByText("Read from the MRI.")).toBeNull();
+    fireEvent.click(tag);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText("Read from the MRI.")).toBeNull();
+  });
+  it("has a sentence of its own for each kind", () => {
+    for (const kind of ["measured", "learned", "simulated", "assumed"] as const) {
+      const { unmount } = render(<SourceTag kind={kind} />);
+      fireEvent.click(screen.getByRole("button"));
+      expect(screen.getByRole("status").textContent!.length).toBeGreaterThan(20);
+      unmount();
+    }
+  });
+});
+
+describe("the person", () => {
+  const type = (label: string, value: string) => {
+    const box = screen.getByRole("textbox", { name: label }) as HTMLInputElement;
+    fireEvent.change(box, { target: { value } });
+    fireEvent.blur(box);
+    return box;
+  };
+
+  it('age accepts 18–90 and otherwise keeps the last value and says "Enter an age from 18 to 90"', async () => {
+    await opened();
+    expect(type("Age", "40").value).toBe("40");
+    expect(useStore.getState().person.age).toBe(40);
+    for (const bad of ["", "0", "17", "91", "180", "200", "old", "40.5", "-20", "1e1"]) {
+      expect(type("Age", bad).value).toBe("40");
+      expect(useStore.getState().person.age).toBe(40);
+      expect(screen.getByText("Enter an age from 18 to 90")).toBeTruthy();
+      type("Age", "41");
+      type("Age", "40");
+      expect(screen.queryByText("Enter an age from 18 to 90")).toBeNull();
+    }
+    for (const good of ["18", "90"]) type("Age", good);
+    expect(useStore.getState().person.age).toBe(90);
+  });
+
+  it("resting pulse accepts 40–110", async () => {
+    await opened();
+    for (const good of [40, 110]) {
+      type("Resting pulse", String(good));
+      expect(useStore.getState().person.restBpm).toBe(good);
+    }
+    for (const bad of ["39", "111", ""]) {
+      type("Resting pulse", bad);
+      expect(useStore.getState().person.restBpm).toBe(110);
+      expect(screen.getByText("Enter a resting pulse from 40 to 110")).toBeTruthy();
+    }
+  });
+
+  it("a value is assumed until it is typed, and never follows to another patient", async () => {
+    await opened();
+    const person = screen.getByRole("group", { name: "This person" });
+    const assumed = () => within(person).getAllByRole("button", { name: "Assumed" }).length;
+    const before = assumed();
+    type("Age", "30");
+    expect(assumed()).toBe(before - 1);
+    choose("002");
+    await screen.findByText("Exercise simulation not available for this patient");
+    expect(useStore.getState().person.age).toBe(55);
+    choose("001");
+    await screen.findByText("This heart is at rest.");
+    expect((screen.getByRole("textbox", { name: "Age" }) as HTMLInputElement).value).toBe("55");
+  });
+
+  it('peak pulse is written as a range, such as "about 102–137", with its source', async () => {
+    await opened();
+    expect(screen.getByText("about 103–138")).toBeTruthy();
+    expect(screen.getByText(/MECKI 2022.*patients on beta-blockers/)).toBeTruthy();
+    type("Age", "35");
+    expect(screen.getByText("about 113–148")).toBeTruthy();
+  });
+
+  it("a stronger heart uses the equation from healthy adults", async () => {
+    await opened();
+    choose("002");
+    await screen.findByText("Exercise simulation not available for this patient");
+    expect(screen.getByText(/Tanaka 2001/)).toBeTruthy();
+    expect(screen.queryByText(/beta-blockers/)).toBeNull();
+  });
+});
+
+describe("words that must stay", () => {
+  it("the research line is visible in every mode", async () => {
+    await opened();
+    for (const m of ["Rest", "Exercise", "Heart attack", "Worst case"]) {
+      mode(m);
+      expect(screen.getByText("Research use only. Not for diagnosis or exercise advice.")).toBeTruthy();
+    }
+  });
+
+  it("the what-if line is visible in attack and worst", async () => {
+    await opened();
+    const line = "A what-if. It does not predict when this heart would fail.";
+    for (const m of ["Rest", "Exercise"]) {
+      mode(m);
+      expect(screen.queryByText(line)).toBeNull();
+    }
+    for (const m of ["Heart attack", "Worst case"]) {
+      mode(m);
+      expect(screen.getByText(line)).toBeTruthy();
+    }
+  });
+});
+
+describe("the sentence", () => {
+  const sentence = () => screen.getByTestId("sentence").textContent;
+
+  it("changes only when the state changes", async () => {
+    await opened();
+    mode("Exercise");
+    const seen: (string | null)[] = [];
+    for (let i = 0; i < 120; i++) {
+      play(1);
+      if (seen.at(-1) !== sentence()) seen.push(sentence());
+    }
+    expect(seen).toEqual(["This heart is working harder than at rest."]);
+  });
+
+  it("goes through the worst case in order and starts again at rest", async () => {
+    await opened();
+    mode("Worst case");
+    const seen: (string | null)[] = [];
+    for (let i = 0; i < 60; i++) {
+      play(1);
+      if (seen.at(-1) !== sentence()) seen.push(sentence());
+    }
+    expect(seen).toEqual([
+      "The front artery is shut. Part of the heart wall gets no blood.",
+      "The rhythm is chaos. The heart pumps no blood.",
+      "Breathing has stopped.",
+    ]);
+    mode("Rest");
+    play(1);
+    expect(sentence()).toBe("This heart is at rest.");
+  });
+
+  it('above the table it says "Above this simulation\'s range"', async () => {
+    await opened();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "14" } });
+    play(1);
+    expect(screen.getByText(/Above this simulation's range/)).toBeTruthy();
+  });
+
+  it("near the estimated peak it says close to its limit, and calls the peak an estimate", async () => {
+    await opened();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "7" } });
+    play(300);
+    expect(sentence()).toBe("This heart is close to its limit.");
+    expect(screen.getByText("Its pulse is inside the range estimated for its peak.")).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/fails? at/i);
+  });
+});
+
+describe("speed", () => {
+  it("moving the slider starts the exercise, in words a screen reader can say", async () => {
+    await opened();
+    const slider = screen.getByRole("slider", { name: "Speed" });
+    fireEvent.change(slider, { target: { value: "8" } });
+    expect(useStore.getState()).toMatchObject({ mode: "exercise", kmh: 8 });
+    expect((screen.getByRole("radio", { name: "Exercise" }) as HTMLInputElement).checked).toBe(true);
+    expect(slider.getAttribute("aria-valuetext")).toBe("8 km/h");
+  });
+  it("choosing Exercise first starts at a walk, and later returns to the last speed", async () => {
+    await opened();
+    mode("Exercise");
+    expect(useStore.getState().kmh).toBe(5);
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "7.5" } });
+    mode("Rest");
+    expect((screen.getByRole("slider") as HTMLInputElement).value).toBe("0");
+    mode("Exercise");
+    expect(useStore.getState().kmh).toBe(7.5);
+  });
+});
+
+describe("the healthy line", () => {
+  it('no healthy file: one line and the words "Healthy comparison not available"', async () => {
+    delete files["exercise/healthy.json"];
+    await opened();
+    expect(screen.getByText("Healthy comparison not available")).toBeTruthy();
+    expect(drawn).toHaveLength(3);
+    for (const chart of drawn) expect(chart.series).toHaveLength(2); // time and the patient
+    expect(screen.queryByText(/athletes/)).toBeNull();
+  });
+
+  it("is named by where it comes from, and the blood graph shows the patient only", async () => {
+    await opened();
+    expect(screen.getByText(/learned from athletes' treadmill tests/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/normal/i);
+    expect(drawn.map((c) => c.series.length)).toEqual([3, 3, 2]);
+  });
+
+  it("keeps its own speed in the attack", async () => {
+    await opened();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "8" } });
+    play(5);
+    mode("Heart attack");
+    expect(screen.getByText(/keeps going at 8 km\/h/)).toBeTruthy();
+  });
+
+  it("says when it is outside the data it was learned from", async () => {
+    await opened(); // 55 is outside the made-up women's ages
+    expect(screen.getByText("Outside the data this line was learned from")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Age" }), { target: { value: "35" } });
+    fireEvent.blur(screen.getByRole("textbox", { name: "Age" }));
+    expect(screen.queryByText("Outside the data this line was learned from")).toBeNull();
+  });
+
+  it("checks age, build, speed, time at one running speed and effort, for the person's sex", () => {
+    const at = (change: object) =>
+      outsideLearnedRange(healthy(), { age: 35, sex: null, heightCm: 170, weightKg: 70, kmh: 5, steadyS: 0, ...change });
+    expect(at({})).toBe(false);
+    expect(at({ age: 55 })).toBe(true); // outside the women's ages is enough when sex is not given
+    expect(at({ age: 55, sex: "male" })).toBe(false);
+    expect(at({ heightCm: 150 })).toBe(true);
+    expect(at({ weightKg: 95 })).toBe(true);
+    expect(at({ kmh: 18, sex: "female" })).toBe(true);
+    expect(at({ kmh: 9, steadyS: 119 })).toBe(false);
+    expect(at({ kmh: 9, steadyS: 121 })).toBe(true);
+    expect(at({ kmh: 6, steadyS: 1000 })).toBe(false); // a walk may be held
+    expect(outsideLearnedRange({ ...healthy(), range: undefined }, { age: 35, sex: null, heightCm: 170, weightKg: 70, kmh: 5, steadyS: 0 })).toBeNull();
+  });
+});
+
+describe("graphs", () => {
+  const patient = { bpm: 80, breathsMin: 15, airLMin: 9, litresMin: 5, efPct: 60, upper: 120, lower: 80 };
+  it("put a gap where there is no value, never a zero", () => {
+    const history = [{ t: 0, patient, healthy: null }, { t: 0.5, patient: null, healthy: { bpm: 70, breathsMin: 14 } }];
+    expect(columns(history, "bpm", true)).toEqual([[0, 0.5], [80, null], [null, 70]]);
+    expect(columns(history, "litresMin", false)).toEqual([[0, 0.5], [5, null]]);
+  });
+  it("keep end names apart and inside the graph", () => {
+    expect(separate([50, 52], 14, 0, 100)).toEqual([44, 58]);
+    expect(separate([52, 50], 14, 0, 100)).toEqual([58, 44]);
+    expect(separate([10, 80], 14, 0, 100)).toEqual([10, 80]);
+    expect(separate([99, 99], 14, 0, 100)).toEqual([86, 100]);
+    expect(separate([30], 14, 0, 100)).toEqual([30]);
+  });
+});
+
+describe("patients and files", () => {
+  it("a broken patient file is said in words, shows no numbers, and the others still open", async () => {
+    await opened();
+    choose("003");
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Patient 003/);
+    expect(vital("Pulse").querySelector("dd")!.textContent).toBe("—");
+    choose("001");
+    await screen.findByText("This heart is at rest.");
+  });
+  it("says why a damaged exercise table was not used", async () => {
+    files["exercise/patient001.json"] = '{"version": 1';
+    render(<App />);
+    expect(await screen.findByText(/The exercise table was not used/)).toBeTruthy();
+  });
+  it("says so when the list itself cannot be read", async () => {
+    delete files["real_heart/index.json"];
+    render(<App />);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+  });
+});
+
+describe("for doctors", () => {
+  const patient = { id: "patient001" } as Patient;
+  it("opens beside the page, gives the panel its patient, and Escape closes it", async () => {
+    const onClose = vi.fn(), onPickArea = vi.fn();
+    const load = () => Promise.resolve({
+      default: (p: { patientId: string; onPickArea(a: number): void }) => <button onClick={() => p.onPickArea(7)}>{p.patientId}</button>,
+    });
+    render(<DoctorSlot patientId={patient.id} onClose={onClose} onPickArea={onPickArea} load={load} />);
+    fireEvent.click(await screen.findByRole("button", { name: "patient001" }));
+    expect(onPickArea).toHaveBeenCalledWith(7);
+    fireEvent.keyDown(screen.getByRole("region", { name: "For doctors" }), { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
+  });
+  it("a panel that cannot be read says so", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<DoctorSlot patientId="patient001" onClose={vi.fn()} onPickArea={vi.fn()} load={() => Promise.reject(new Error("x"))} />);
+    expect(await screen.findByText("The doctor's panel could not be opened. Close it and try again.")).toBeTruthy();
+  });
+  it("the button opens it, keeps the numbers, and gets the focus back", async () => {
+    await opened();
+    const button = screen.getByRole("button", { name: "For doctors" });
+    fireEvent.click(button);
+    const region = await screen.findByRole("region", { name: "For doctors" });
+    expect(vital("Pulse")).toBeTruthy();
+    fireEvent.keyDown(region, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "For doctors" })).toBeNull());
+    expect(document.activeElement).toBe(button);
+  });
+});

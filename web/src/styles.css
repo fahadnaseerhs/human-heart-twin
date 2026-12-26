@@ -1,29 +1,143 @@
+/* Black, white words, thin lines. Colour belongs to the body, the heart and the patient's line only. */
 :root {
   color-scheme: dark;
+  --ink: #fff;
+  --quiet: #a3a3a3;
+  --rule: #2e2e2e;
+  --edge: clamp(1rem, 2.5vw, 2.5rem);
   background: #000;
-  color: #fff;
-  font-family: "Inter Variable", system-ui, sans-serif;
-  line-height: 1.5;
+  color: var(--ink);
+  font: 400 clamp(1rem, 0.6rem + 0.5vw, 1.25rem)/1.4 "Inter Variable", system-ui, sans-serif;
 }
-body {
-  margin: 0;
-  padding: 1.5rem;
+body { font-size: 0.875rem; }
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, p, dl, dd, figure { margin: 0; }
+h1 { font-size: 0.9375rem; font-weight: 600; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+button, input, select { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; padding: 0; }
+button, select, label, input[type="radio"], input[type="range"] { cursor: pointer; }
+:disabled, :disabled + span, :has(> :disabled) > output { cursor: not-allowed; color: #858585; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+option { background: #000; color: var(--ink); }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- One screen on a desk */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  grid-template: "top top" auto "numbers numbers" auto "main doctor" 1fr "foot foot" auto / minmax(0, 1fr) auto;
 }
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  border: 1px solid #555;
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem;
-  cursor: pointer;
+header { grid-area: top; display: flex; flex-wrap: wrap; white-space: nowrap; align-items: baseline; gap: 1.75rem; padding: 0.875rem var(--edge) 0.625rem; }
+header .quiet { margin-left: auto; }
+.quiet { padding: 0.25rem 0; border-bottom: 1px solid var(--quiet); }
+.quiet:hover:enabled { border-color: var(--ink); }
+.picker { padding: 0.25rem 0; }
+.made-up { font-weight: 600; border: 1px dashed var(--ink); padding: 0 0.5rem; }
+
+.vitals { grid-area: numbers; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; padding: 0 var(--edge) 0.5rem; }
+.vitals dt { color: var(--quiet); }
+.vitals dd { font-size: 1.875rem; font-weight: 350; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; }
+.vitals small { font-size: 0.8125rem; font-weight: 400; letter-spacing: 0; color: var(--quiet); }
+
+.tag { position: relative; display: inline-block; font-size: 0.8125rem; }
+.tag button { color: var(--quiet); padding: 0.125rem 0; text-decoration: underline dotted; text-underline-offset: 0.25em; }
+.tag button:hover, .tag button[aria-expanded="true"] { color: var(--ink); }
+.tag-note {
+  position: absolute; z-index: 10; top: 100%; left: 0; width: max-content; max-width: min(19rem, calc(100vw - 1.5rem));
+  padding: 0.5rem 0 0.625rem 0.75rem; border-left: 1px solid var(--ink); background: #000; box-shadow: 0 0 1rem 0.75rem #000;
+  color: var(--ink); white-space: normal;
 }
-button[aria-pressed="true"] {
-  border-color: #fff;
-  font-weight: 600;
+.tag-note.above { top: auto; bottom: 100%; }
+
+main {
+  grid-area: main; position: relative; min-width: 0; padding: 0 var(--edge);
+  display: grid; column-gap: 1.5rem;
+  grid-template: "words stage person" minmax(15rem, 1fr) "trends trends trends" auto "modes modes modes" auto / minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
 }
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.stage { grid-area: stage; min-width: 0; min-height: 0; }
+.words { grid-area: words; align-self: end; padding-bottom: 1.5rem; }
+.sentence p:first-child { font-size: clamp(1.375rem, 2.1vw, 2.5rem); font-weight: 300; line-height: 1.2; letter-spacing: -0.02em; max-width: 15ch; text-wrap: balance; }
+.failure { font-size: 1.125rem; max-width: 32ch; }
+.detail { color: var(--quiet); margin-top: 0.5rem; max-width: 34ch; }
+
+.person { grid-area: person; justify-self: end; align-self: end; padding-bottom: 1.5rem; width: 18.5rem; }
+.person legend { padding: 0 0 0.25rem; color: var(--quiet); }
+.field { display: grid; grid-template-columns: 1fr 5.75rem 4rem; align-items: baseline; column-gap: 0.75rem; }
+.field label { white-space: nowrap; }
+.field input, .field select { width: 100%; padding: 0.25rem 0; border-bottom: 1px solid #6b6b6b; }
+.field .tag, .typed { justify-self: end; font-size: 0.8125rem; }
+.typed { color: var(--quiet); }
+.wrong { grid-column: 1 / -1; padding: 0.25rem 0; font-weight: 500; }
+.peak { display: grid; grid-template-columns: 1fr auto; align-items: baseline; margin-top: 0.75rem; }
+.peak strong { font-weight: 600; }
+.peak .source { grid-column: 1 / -1; color: var(--quiet); font-size: 0.8125rem; }
+
+.trends { grid-area: trends; min-height: 9.5rem; }
+.line-notes { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.line-notes .tag { margin-left: 0.375rem; }
+.notice { font-weight: 600; }
+.key { display: inline-block; width: 1.25rem; height: 2px; margin-right: 0.5rem; vertical-align: middle; }
+.key.patient { background: #f0713f; }
+.key.healthy { background: #b9c4cf; }
+.graphs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 0.25rem; }
+.graph figcaption { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--quiet); font-size: 0.8125rem; white-space: nowrap; }
+.graph output { color: var(--ink); }
+.plot { height: clamp(5.75rem, 13vh, 9rem); overflow: hidden; }
+.plot .u-hz .u-cursor-x { border-right: 1px solid var(--quiet); }
+
+.modes { grid-area: modes; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 2.25rem; padding: 0.5rem 0; }
+.exercise { display: flex; align-items: center; gap: 1rem; }
+.mode { display: inline-flex; position: relative; }
+.mode input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.mode span { padding: 0.375rem 0; border-bottom: 2px solid transparent; color: #d0d0d0; }
+.mode input:disabled + span { color: #858585; }
+.mode input:checked + span { color: var(--ink); font-weight: 600; border-color: var(--ink); }
+.mode input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 3px; }
+.speed { display: flex; align-items: center; gap: 0.75rem; }
+.speed output { min-width: 4.25rem; font-variant-numeric: tabular-nums; }
+.speed input { appearance: none; width: clamp(9rem, 20vw, 20rem); height: 1.75rem; }
+.speed input::-webkit-slider-runnable-track { height: 1px; background: var(--quiet); }
+.speed input::-moz-range-track { height: 1px; background: var(--quiet); }
+.speed input::-webkit-slider-thumb { appearance: none; width: 1rem; height: 1rem; margin-top: -0.5rem; border-radius: 50%; background: var(--ink); }
+.speed input::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--ink); }
+.speed input:focus-visible { outline: none; }
+.speed input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--ink); }
+.speed input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--ink); }
+.speed input:disabled::-webkit-slider-thumb { background: #6b6b6b; }
+.speed input:disabled::-moz-range-thumb { background: #6b6b6b; }
+
+.doctor { grid-area: doctor; width: min(27rem, 38vw); border-left: 1px solid var(--rule); padding: 0 var(--edge) 1rem 1.5rem; overflow: auto; contain: size; }
+.doctor:focus { outline: none; }
+
+footer { grid-area: foot; display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0.5rem var(--edge) 0.625rem; border-top: 1px solid var(--rule); background: #000; }
+.what-if { font-weight: 600; }
+
+/* ---- Beside the open doctor's panel, and on a tablet, there is less width */
+.with-doctor .graphs { gap: 0.75rem; }
+
+@media (max-width: 60rem) {
+  .graphs { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .plot { height: 6.5rem; }
+  .doctor { position: fixed; inset: 0; z-index: 20; width: auto; padding: 1rem; border: 0; background: #000; contain: none; }
+}
+
+/* ---- A phone: numbers and the research line stay, the rest scrolls between them */
+@media (max-width: 45rem) {
+  :root { scroll-padding: 9.5rem 0 4.5rem; } /* nothing in focus hides behind them */
+  .page { grid-template: "top" auto "numbers" auto "main" 1fr "foot" auto / minmax(0, 1fr); }
+  header { gap: 1rem; padding-bottom: 0.25rem; }
+  .vitals { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, auto); gap: 0.25rem 1rem; padding-block: 0.375rem; background: #000; border-bottom: 1px solid var(--rule); }
+  .vitals dd { font-size: 1.375rem; }
+  .vitals small { font-size: 0.75rem; }
+  main { display: flex; flex-direction: column; gap: 1rem; }
+  .stage { flex: none; height: 50vh; }
+  .stage:empty { height: 0; }
+  .words { align-self: auto; padding: 0.5rem 0 0; order: 0; }
+  .modes { order: 1; gap: 0.25rem 1.125rem; }
+  .exercise { display: contents; }
+  .speed { order: 1; flex: 1 0 100%; }
+  .speed input { flex: 1; width: 100%; }
+  .trends { order: 2; min-height: 0; }
+  .person { order: 3; align-self: stretch; width: auto; max-width: 22rem; }
+  footer { position: sticky; bottom: 0; z-index: 5; font-size: 0.8125rem; }
 }

@@ -1,13 +1,14 @@
 // The one word under a number that says where it comes from. Opening it gives one sentence more.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-export type SourceKind = "measured" | "learned" | "simulated" | "assumed";
+export type SourceKind = "measured" | "learned" | "simulated" | "assumed" | "none";
 
 const WORDS: Record<SourceKind, [name: string, sentence: string]> = {
   measured: ["Measured", "Measured on this patient's MRI, taken at rest."],
   learned: ["Learned", "Learned from athletes' treadmill tests, not from this patient."],
   simulated: ["Simulated", "Computed by a heart and lung model fitted to this patient's MRI, not measured during exercise."],
   assumed: ["Assumed", "Nobody measured this for this patient, so the page uses a fixed value."],
+  none: ["Why?", "There is no number to show."],
 };
 const EDGE = 12;
 

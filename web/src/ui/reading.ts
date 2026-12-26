@@ -6,6 +6,7 @@ import type { Person, Snapshot } from "../sim/types";
 import type { SourceKind } from "./SourceTag";
 
 export const NO_SIMULATION = "Exercise simulation not available for this patient";
+export const NOT_AVAILABLE = "not available";
 export const ABOVE_RANGE = "Above this simulation's range";
 
 /** Which of the person's values someone has typed. */
@@ -16,8 +17,9 @@ export interface Typed {
 
 export interface VitalValue {
   name: string;
-  /** Null shows a dash. */
+  /** Null shows `missing`. */
   value: string | null;
+  missing?: string;
   unit: string;
   kind: SourceKind;
   why: string;
@@ -42,7 +44,9 @@ export function vitals(s: Snapshot | null, card: Card | null, person: Person, ty
   const units = { Pulse: "a minute", Pressure: "mmHg", Breaths: "a minute", Blood: "L/min" };
   if (!s || !p) {
     const why = s ? NOTHING : "No patient is open yet.";
-    const empty = Object.entries(units).map(([name, unit]): VitalValue => ({ name, value: null, unit, kind: "simulated", why }));
+    const empty = Object.entries(units).map(([name, unit]): VitalValue => ({
+      name, value: null, missing: s ? NOT_AVAILABLE : "—", unit, kind: "none", why,
+    }));
     return [...empty, { name: "Pumped at rest", ...mri }];
   }
 
@@ -84,7 +88,10 @@ export function sentence(s: Snapshot, panel: Panel, person: Person): { text: str
   if (s.stage === "starved") return { text: "The front artery is shut. Part of the heart wall gets no blood." };
   if (s.stage === "chaos") return { text: "The rhythm is chaos. The heart pumps no blood." };
   if (s.stage === "stopped") return { text: "Breathing has stopped." };
-  if (!s.patient) return { text: NO_SIMULATION };
+  if (!s.patient) {
+    const body = s.healthy ? "The body shows a healthy person at the chosen speed. " : "";
+    return { text: NO_SIMULATION, detail: `${body}The heart shows this patient at rest.` };
+  }
   if (s.limit === "range") return { text: `${ABOVE_RANGE}.`, detail: "The numbers stay at the hardest effort that was simulated." };
   if (s.mode === "rest") return { text: atRest(s, person) ? "This heart is at rest." : "This heart is slowing down again." };
   if (s.kmh === 0) return { text: "Standing still. Set a speed." };
@@ -93,6 +100,3 @@ export function sentence(s: Snapshot, panel: Panel, person: Person): { text: str
     return { text: "This heart is close to its limit.", detail: "Its pulse is inside the range estimated for its peak." };
   return { text: "This heart is working harder than at rest." };
 }
-
-/** Pulse as a share of the estimated peak pulse. */
-export const effort = (s: Snapshot | null, panel: Panel | null) => (s?.patient && panel ? s.patient.bpm / panel.peak.centre : null);

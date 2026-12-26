@@ -31,10 +31,10 @@ export function LineNotes({ healthy, snapshot, panel }: LineNotesProps) {
   return (
     <div className="line-notes">
       <p>
-        <i className="key patient" />Patient{" "}
-        <SourceTag kind="simulated">
+        <i className="key patient" />Patient{snapshot.patient ? " " : ": not available "}
+        {!snapshot.patient ? <SourceTag kind="none">No exercise simulation has been built for this patient, so their line is empty.</SourceTag> : <SourceTag kind="simulated">
           {whatIf ? "Simulated up to the attack; from then on, the word under each number above says which values are assumed." : undefined}
-        </SourceTag>
+        </SourceTag>}
       </p>
       {healthy ? (
         <>

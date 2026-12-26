@@ -145,10 +145,18 @@ function Graph({ spec, healthy, history }: { spec: GraphSpec; healthy: boolean; 
   );
 }
 
-export function Trends({ history, healthy }: { history: readonly Sample[]; healthy: boolean }) {
+interface TrendsProps {
+  history: readonly Sample[];
+  healthy: boolean;
+  /** False: this patient has no exercise simulation, so a graph of the patient alone has nothing to draw. */
+  patient: boolean;
+}
+
+export function Trends({ history, healthy, patient }: TrendsProps) {
   return (
     <div className="graphs">
-      {GRAPHS.map((g) => <Graph key={g.key} spec={g} healthy={healthy} history={history} />)}
+      {GRAPHS.filter((g) => patient || g.healthy).map((g) => <Graph key={g.key} spec={g} healthy={healthy} history={history} />)}
+      {!patient && <p className="detail">Blood pumped: not available. The healthy tests did not record it.</p>}
     </div>
   );
 }

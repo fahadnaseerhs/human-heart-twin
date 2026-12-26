@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LoadError } from "../../src/data/load";
 import type { Patient } from "../../src/data/types";
+import type { Snapshot } from "../../src/sim/types";
 import { useStore } from "../../src/state/store";
 import { App } from "../../src/ui/App";
 import { DoctorSlot } from "../../src/ui/DoctorSlot";
@@ -19,6 +21,42 @@ vi.mock("uplot", () => ({
     setData() {} setSize() {} setCursor() {} destroy() {}
   },
 }));
+
+// The body and the heart need real 3D drawing; here they only show what the page hands them.
+type BodyProps = { snapshot: () => Snapshot; effort: number | null; visible: boolean };
+type HeartProps = {
+  heart: { info: { name: string } } | null; snapshot: () => Snapshot | null; area: number; visible: boolean;
+  onZoomedOut(): void; onHandle(h: unknown): void;
+};
+const parts = vi.hoisted(() => ({
+  body: null as unknown, heart: null as unknown, calls: [] as string[],
+  state: { heart: "patient001", motion: "beating", heldStill: false, shape: { exact: true, note: null as string | null },
+    sources: [{ part: "Pulse", origin: "simulated", text: "As shown on the page." }] },
+}));
+vi.mock("../../src/body/Body", () => ({ Body: (p: unknown) => { parts.body = p; return <i data-testid="body" />; } }));
+vi.mock("../../src/heart/HeartView", async () => {
+  const { useEffect } = await import("react");
+  return {
+    HeartView: (p: { onHandle(h: unknown): void }) => {
+      parts.heart = p;
+      useEffect(() => {
+        const say = (word: string) => (x?: unknown) => void parts.calls.push(x === undefined ? word : `${word} ${String(x)}`);
+        p.onHandle({ get state() { return parts.state; }, goHome: say("home"), zoomBy: say("zoom"), allowMotion: say("motion") });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- once, like the real view
+      }, []);
+      return <div className="heart-view" tabIndex={0} />;
+    },
+  };
+});
+vi.mock("../../src/data/load", async (real) => ({
+  ...(await real<typeof import("../../src/data/load")>()),
+  loadHeart: async (id: string, which: string) => {
+    if (brokenHeart) throw new LoadError("The heart file for Patient 001 is missing.");
+    return { info: { name: which === "attack" ? `${id}-attack` : id } };
+  },
+}));
+const body = () => parts.body as BodyProps, heart = () => parts.heart as HeartProps;
+let brokenHeart = false;
 
 let files: Record<string, unknown>;
 let frame: FrameRequestCallback | null;
@@ -39,6 +77,9 @@ beforeEach(() => {
   frame = null;
   now = 1000;
   drawn.length = 0;
+  brokenHeart = false;
+  parts.calls.length = 0;
+  Object.assign(parts.state, { heldStill: false, shape: { exact: true, note: null } });
   vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => ((frame = f), 1));
   vi.stubGlobal("cancelAnimationFrame", () => (frame = null));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
@@ -96,22 +137,174 @@ describe("numbers", () => {
       expect(within(vital(name!)).getByRole("button", { name: tag })).toBeTruthy();
   });
 
-  it("without an exercise simulation there are dashes, and only the MRI's own number", async () => {
-    await openedWithoutTable();
-    for (const m of ["Rest", "Heart attack", "Worst case"]) {
-      mode(m);
-      play(20);
-      for (const name of ["Pulse", "Pressure", "Breaths", "Blood"]) expect(vital(name).querySelector("dd")!.textContent).toBe("—");
-      expect(vital("Pumped at rest").textContent).toContain("26");
-      expect(within(vital("Pumped at rest")).getByRole("button", { name: "Measured" })).toBeTruthy();
-    }
-    expect((screen.getByRole("radio", { name: "Exercise" }) as HTMLInputElement).disabled).toBe(true);
-    expect((screen.getByRole("slider") as HTMLInputElement).disabled).toBe(true);
-  });
-
   it("made-up data says so on the page", async () => {
     await opened();
     expect(screen.getByText("Made-up test numbers")).toBeTruthy();
+  });
+});
+
+describe("a patient without an exercise simulation", () => {
+  const label = () => screen.getByTestId("stage-label").textContent;
+  const toHeart = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Go to the heart" }));
+    await waitFor(() => expect(heart().heart).not.toBeNull());
+    play(1);
+  };
+
+  it('reads "not available" in every mode, and shows only the MRI\'s own number', async () => {
+    await openedWithoutTable();
+    for (const m of ["Rest", "Exercise", "Heart attack"]) {
+      mode(m);
+      play(20);
+      for (const name of ["Pulse", "Pressure", "Breaths", "Blood"]) {
+        expect(vital(name).querySelector("dd")!.textContent).toBe("not available");
+        expect(within(vital(name)).getByRole("button", { name: "Why?" })).toBeTruthy();
+      }
+      expect(vital("Pumped at rest").textContent).toContain("26");
+      expect(within(vital("Pumped at rest")).getByRole("button", { name: "Measured" })).toBeTruthy();
+    }
+    expect(screen.getByText(/^Patient: not available/)).toBeTruthy();
+  });
+
+  it("the body follows the healthy line at the chosen speed, says so, and keeps its chest still", async () => {
+    await openedWithoutTable();
+    await waitFor(() => expect(body()).toBeTruthy());
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "8" } });
+    play(120);
+    const now = useStore.getState().read()!, shown = body().snapshot();
+    expect(now.patient).toBeNull();
+    expect(shown.kmh).toBe(8);
+    expect(shown.patient).toMatchObject({ bpm: now.healthy!.bpm, breathsMin: now.healthy!.breathsMin, airLMin: null });
+    expect(shown.beatPhase).toBe(now.healthyBeatPhase);
+    expect(body().effort).toBeCloseTo(now.healthy!.bpm / (208 - 0.7 * 55), 1);
+    expect(label()).toBe("A healthy person at this speed, not this patient");
+    mode("Heart attack"); // the healthy person keeps going, at the speed the slider still shows
+    play(5);
+    expect(body().snapshot()).toMatchObject({ kmh: 8, stage: "steady" });
+    expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toBe("8 km/h");
+    expect(label()).toBe("A healthy person at this speed, not this patient");
+  });
+
+  it("the heart beats at this patient's rest and does not follow the speed", async () => {
+    await openedWithoutTable();
+    await toHeart();
+    expect(label()).toBe("This patient at rest");
+    const { work } = useStore.getState().patientId === "patient001" ? (files["real_heart/patient001.json"] as { story: { work: { ef_pct: number; upper: number }[] } }).story : { work: [] };
+    const rest = heart().snapshot()!.patient!;
+    expect(rest).toMatchObject({ bpm: 67, efPct: work[0]!.ef_pct, upper: work[0]!.upper });
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "12" } });
+    play(120);
+    expect(heart().snapshot()!.patient).toEqual(rest);
+    mode("Heart attack");
+    play(5);
+    expect(label()).toBe("This patient at rest, with the front artery shut");
+    await waitFor(() => expect(heart().heart!.info.name).toBe("patient001-attack"));
+  });
+
+  it("the worst case is off, and says why", async () => {
+    await openedWithoutTable();
+    const worst = screen.getByRole("radio", { name: "Worst case" }) as HTMLInputElement;
+    expect(worst.disabled).toBe(true);
+    expect(document.getElementById(worst.getAttribute("aria-describedby")!)!.textContent).toMatch(/not available/);
+    act(() => useStore.getState().setMode("worst"));
+    expect(useStore.getState().mode).toBe("rest");
+  });
+
+  it("draws the healthy line, and no graph that would stay empty", async () => {
+    await openedWithoutTable();
+    expect(drawn.map((c) => c.series.length)).toEqual([3, 3]);
+    expect(screen.getByText(/^Blood pumped: not available/)).toBeTruthy();
+  });
+
+  it("with no healthy line either, exercise is off and the body stands still", async () => {
+    delete files["exercise/healthy.json"];
+    await openedWithoutTable();
+    expect((screen.getByRole("radio", { name: "Exercise" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider") as HTMLInputElement).disabled).toBe(true);
+    expect(label()).toMatch(/^The body stands still/);
+    expect(drawn).toHaveLength(0);
+  });
+
+  it("switches by itself when a simulation is there", async () => {
+    await opened();
+    expect(screen.queryByTestId("stage-label")).toBeNull();
+    expect((screen.getByRole("radio", { name: "Worst case" }) as HTMLInputElement).disabled).toBe(false);
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "8" } });
+    play(60);
+    const now = useStore.getState().read()!;
+    expect(body().snapshot().patient).toEqual(now.patient);
+    await toHeart();
+    expect(heart().snapshot()!.patient).toEqual(useStore.getState().read()!.patient);
+    expect(screen.queryByText(/not available/)).toBeNull();
+  });
+});
+
+describe("body and heart", () => {
+  const stage = () => document.querySelector<HTMLElement>(".stage")!;
+  const wheel = (deltaY: number) => fireEvent.wheel(stage(), { deltaY });
+
+  it("zooming past the body opens the heart, and zooming fully out returns", async () => {
+    await opened();
+    await waitFor(() => expect(heart()?.heart).toBeTruthy());
+    wheel(-240);
+    expect(stage().dataset.view).toBe("body");
+    wheel(-240);
+    expect(stage().dataset.view).toBe("heart");
+    expect(parts.calls).toEqual(["home"]);
+    expect(vital("Pulse")).toBeTruthy();
+    await waitFor(() => expect(body().visible).toBe(false), { timeout: 2000 }); // drawn until its fade has ended
+    act(() => heart().onZoomedOut());
+    expect(stage().dataset.view).toBe("body");
+    expect(body().visible).toBe(true);
+  });
+
+  it("has a button for each zoom, for the start, and for the beat only when it is held back", async () => {
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Go to the heart" }));
+    await waitFor(() => expect(heart().heart).toBeTruthy());
+    parts.calls.length = 0;
+    for (const name of ["Zoom in", "Zoom out", "Back to start"]) fireEvent.click(screen.getByRole("button", { name }));
+    expect(parts.calls).toEqual(["zoom 0.8", "zoom 1.25", "home"]);
+    expect(screen.queryByRole("button", { name: "Show the beat" })).toBeNull();
+    parts.state.heldStill = true;
+    play(1);
+    fireEvent.click(screen.getByRole("button", { name: "Show the beat" }));
+    parts.state.heldStill = false;
+    play(1);
+    fireEvent.click(screen.getByRole("button", { name: "Hold still" }));
+    expect(parts.calls.slice(3)).toEqual(["motion true", "motion false"]);
+    fireEvent.click(screen.getByRole("button", { name: "Whole body" }));
+    expect(stage().dataset.view).toBe("body");
+  });
+
+  it("says how each is drawn, and when the drawn size is not the number's", async () => {
+    await opened();
+    expect(screen.getByText("Lines on the ground are 1 metre apart.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Go to the heart" }));
+    parts.state.shape.note = "The picture stops there.";
+    play(1);
+    expect(screen.getByText("The picture stops there.")).toBeTruthy();
+    expect(screen.getByText("Pulse (simulated): As shown on the page.")).toBeTruthy();
+  });
+
+  it("a heart that cannot be read is said in words, and the way back stays", async () => {
+    brokenHeart = true;
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "Go to the heart" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The heart file for Patient 001 is missing.");
+    fireEvent.click(screen.getByRole("button", { name: "Whole body" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a wall area picked in the doctor's panel is lit on the heart, which comes into view", async () => {
+    await opened();
+    fireEvent.click(screen.getByRole("button", { name: "For doctors" }));
+    await screen.findByRole("group", { name: "16 wall areas" });
+    fireEvent.click(document.querySelectorAll(".dd-wall [role=button]")[6]!); // drawn in the order of their numbers
+    expect(heart().area).toBe(7);
+    expect(stage().dataset.view).toBe("heart");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(heart().area).toBe(0);
   });
 });
 

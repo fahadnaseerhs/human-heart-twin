@@ -12,12 +12,14 @@ export interface BodyProps {
   snapshot: () => Snapshot;
   /** Pulse as a share of the estimated peak pulse; null when either is not known. */
   effort: number | null;
+  /** False stops the drawing while nobody can see it. */
+  visible?: boolean;
 }
 
 /** Fills its parent. Needs a `Suspense` around it: the body file is read first. */
-export function Body(props: BodyProps) {
+export function Body({ visible = true, ...props }: BodyProps) {
   return (
-    <Canvas flat dpr={[1, 1.5]} camera={{ fov: 27, near: 0.5, far: 20, position: [2.75, 1.45, 3.55] }}>
+    <Canvas flat frameloop={visible ? "always" : "never"} dpr={[1, 1.5]} camera={{ fov: 27, near: 0.5, far: 20, position: [2.75, 1.45, 3.55] }}>
       <Moving {...props} />
     </Canvas>
   );
@@ -31,7 +33,7 @@ const watchCalm = (changed: () => void) => {
 };
 const isCalm = () => window.matchMedia(CALM).matches;
 
-function Moving({ snapshot, effort }: BodyProps) {
+function Moving({ snapshot, effort }: Omit<BodyProps, "visible">) {
   const file = useLoader(GLTFLoader, FILE);
   const figure = useMemo(() => new Figure(file), [file]);
   const calm = useSyncExternalStore(watchCalm, isCalm);

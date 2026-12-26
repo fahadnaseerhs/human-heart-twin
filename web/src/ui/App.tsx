@@ -8,9 +8,10 @@ import { LineNotes } from "./LineNotes";
 import { ModeBar } from "./ModeBar";
 import { PatientPicker } from "./PatientPicker";
 import { PersonForm } from "./PersonForm";
-import { effort, sentence, vitals, type Typed } from "./reading";
+import { effort } from "./drawing";
+import { sentence, vitals, type Typed } from "./reading";
 import { Sentence } from "./Sentence";
-import { Stage } from "./Stage";
+import { Stage, type View } from "./Stage";
 import { Trends } from "./Trends";
 import { usePatient } from "./usePatient";
 import { Vitals } from "./Vitals";
@@ -21,6 +22,7 @@ export function App() {
   const [typed, setTyped] = useState<Typed>({});
   const [doctor, setDoctor] = useState(false);
   const [area, setArea] = useState(0);
+  const [view, setView] = useState<View>("body");
   const doctorButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -48,8 +50,13 @@ export function App() {
     : patients?.length === 0 ? { text: "No patients have been built yet." }
     : snapshot && panel && patient ? sentence(snapshot, panel, person)
     : { text: chosen ? `Reading ${patientLabel(chosen)}…` : "Reading the patient list…" };
+  /** A picked area is lit on the heart, so the heart comes into view. */
+  const pickArea = (id: number) => {
+    setArea(id);
+    if (id) setView("heart");
+  };
   const about = (part: RegExp) => patient?.problems.find((p) => part.test(p));
-  const problem = !patient?.exercise ? about(/exercise table was not used/i) : mode === "worst" ? about(/rhythm/i) : undefined;
+  const problem = !patient?.exercise ? about(/exercise table was not used/i) ?? about(/height and weight/i) : mode === "worst" ? about(/rhythm/i) : undefined;
   const madeUp = patient?.card.source === "made-up" || patient?.exercise?.engine === "made-up" || healthy?.model === "made-up";
 
   return (
@@ -63,7 +70,9 @@ export function App() {
       </header>
       <Vitals values={vitals(snapshot, patient?.card ?? null, person, typed)} />
       <main>
-        <Stage effort={effort(snapshot, panel)} area={area} />
+        {snapshot && patient
+          ? <Stage patient={patient} snapshot={snapshot} effort={effort(snapshot, panel, person)} area={area} view={view} onView={setView} />
+          : <div className="stage" />}
         {/* Tasks 16 and 17: the list of body regions goes first in "left", the control that narrows an artery first in "right". */}
         <div className="left">
           {error && <p className="failure" role="alert">{error}</p>}
@@ -73,17 +82,17 @@ export function App() {
         <div className="right">
           {panel && patient && <PersonForm key={patient.id} person={person} typed={typed} peak={panel.peak} onChange={change} />}
         </div>
-        <ModeBar ready={!!patient} canExercise={!!patient?.exercise} />
+        <ModeBar ready={!!patient} simulated={!!patient?.exercise} />
         <section className="trends" aria-label="Last 5 minutes">
-          {snapshot && panel && patient?.exercise && (
+          {snapshot && panel && patient && (
             <>
               <LineNotes healthy={snapshot.healthy ? healthy : null} snapshot={snapshot} panel={panel} />
-              <Trends history={history} healthy={snapshot.healthy !== null} />
+              {(snapshot.patient || snapshot.healthy) && <Trends history={history} healthy={snapshot.healthy !== null} patient={snapshot.patient !== null} />}
             </>
           )}
         </section>
       </main>
-      {doctor && patient && <DoctorSlot patientId={patient.id} onPickArea={setArea} onClose={closeDoctor} />}
+      {doctor && patient && <DoctorSlot patientId={patient.id} onPickArea={pickArea} onClose={closeDoctor} />}
       <footer>
         {(mode === "attack" || mode === "worst") && <p className="what-if">A what-if. It does not predict when this heart would fail.</p>}
         <p>Research use only. Not for diagnosis or exercise advice.</p>

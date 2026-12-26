@@ -143,6 +143,77 @@ the leads that look from below, the side artery barely shows itself, and the lef
 it came out of the recordings. The page draws whichever lead the shut artery moves most and says which it is. When each beat
 comes is still calculated by the heart itself, and the line is flat once the heart has stopped.
 
+## The pain, and what the body does with it
+
+An attack hurts, and the pain reaches the heart through the nerves before any of the slower changes do. Webb, Adgey and
+Pantridge went out to 74 people within half an hour of the onset (BMJ 1972;3:89-92): 68 of them (92%) had their nerves
+out of balance, too much vagus in 41 (55%), too much adrenaline in 27 (36%), neither in 6 (8%). Which answer comes tends
+to follow the artery: the front wall gives the adrenaline answer, the lower wall the right artery feeds gives the vagal
+one (a 2023 meta-analysis of anterior against inferior attacks, PMC10725181).
+
+Each answer has a strength `a` between 0 and 1, which rises while the attack is fresh and fades after:
+
+```
+da/dt = (want - a) / rise      while want > a   (rise = 20 s)
+da/dt = (0 - a) / fade         otherwise        (fade = 900 s)
+want  = 1 while an artery is shut and less than hold = 600 s have passed
+```
+
+The two can be on together, as they are in a person, and they pull against each other. The strength acts on the same
+three places the baroreflex does, so nothing new was added to the circulation:
+
+| Channel | Adrenaline | Vagus |
+|---|---|---|
+| Squeeze `s` in the chamber stiffness | `+1.1 a` | - |
+| Vessel tone added to `s0` | `+1.6 a` | `-1.2 a` |
+| Beat length | `-0.14 a` s | `+0.3 a` s |
+
+Those four numbers are **fitted, not published**. They were set so that the model shows what is seen at the bedside:
+the adrenaline answer about 20 beats a minute faster with the pressure up, the vagal answer about 20 beats slower with
+the pressure down, which is the bradycardia-hypotension picture of an inferior attack. On the page's own patient the
+front artery gives 82 beats and 136 systolic, the right artery 47 beats and 97 systolic. The page can be told which
+answer this body gives, because a person may give either, and the share of people who gave each is shown beside it.
+
+## If the rhythm breaks
+
+Most people who die in the first hour of a heart attack die of ventricular fibrillation: the muscle quivers instead of
+squeezing and pumps nothing. **Nothing here predicts it.** For one person it is chance, and no equation in this model
+can say. The page offers it as a possibility, with the published chance so far beside the button.
+
+The chance comes from two cohorts. GISSI-2 followed 9,720 people: primary VF in 3.7%, of which 3.1% of everyone within
+the first 4 hours and 0.6% from 4 to 48 hours (Volpi and others, Am J Cardiol 1998). An earlier series of 301 people in
+Florence gives the shape inside those first hours: of the episodes that happen, 30% are within the first hour of the
+pain and 47.4% within two. So
+
+```
+chance(t) = 0.037 x share(t),  share at 1 h = 0.30, 2 h = 0.474, 4 h = 3.1/3.7, 48 h = 1
+```
+
+taken along a straight line against the logarithm of the time between those points, and evenly below the first hour,
+where no measured shape exists. Both cohorts are people who reached a hospital alive, so the true early risk is higher:
+more than half of the deaths from a heart attack happen outside hospital, most within the first hour. The page says
+"about 1 in 90 so far", never a forecast for this person.
+
+While the rhythm is broken, the squeeze `e(t)` is zero: the chambers keep only their passive stiffness, so the pressure
+falls to what the blood's own volume gives, the pulse is reported as none, and the flow is near nothing. Everything that
+follows comes from the rest of the model with no extra rule: the brain's oxygen falls and consciousness goes within 10
+to 20 s, the heart's own muscle starves, and after 20 s below 10 mmHg the heart stops for good.
+
+The chaotic line on the ECG is built from measured numbers. `scripts/build_vf_shape.py` reads the MIT-BIH Malignant
+Ventricular Arrhythmia Database (PhysioNet `vfdb`, Open Data Commons Attribution Licence), finds every fibrillation
+episode marked in six recordings, and measures each 4-second window of them: 39 windows over 4 episodes gave a median
+quiver of **3.5 a second** (interquartile spread 0.75), **2.24 mV** from trough to peak at the start, and a size that
+falls away with a time constant of **96 s**. No patient's rows are kept, only those four numbers. The line is then
+
+```
+hz(t)   = 3.5 + (0.75 / 2) sin(0.11 t) cos(0.037 t)
+phase  += 2 pi hz(t) dt
+mv(t)   = (2.24 / 2 / 1.65) exp(-t / 96) x [ sin(p) + 0.45 sin(2p + 0.9 s) + 0.2 sin(3p + 2.7 s) ],  s = sin(0.23 t)
+```
+
+where the wandering of the rate inside its measured spread, and the two harmonics that make the quiver coarse rather
+than a clean wave, are ours: no two cycles of a fibrillating heart match, and a single sine would read as a machine.
+
 ## Letting time pass
 
 Muscle dies over hours, and a page cannot run hours of a heart in a browser. "Let an hour pass" moves the clock and the

@@ -22,7 +22,7 @@ interface Spec {
 }
 const GRAPHS: Spec[] = [
   { title: "ECG, mV", of: "fast", row: 1, width: 6, low: -0.5, high: 1.5, step: 0.5, kind: "simulated", lead: true,
-    why: "Not this patient's ECG: none was recorded with the scan. When each beat comes is calculated live. The shape of the beat, and what each shut artery does to it, are median beats from real recordings made while a balloon blocked that very artery (STAFF III, PhysioNet)." },
+    why: "Not this patient's ECG: none was recorded with the scan. When each beat comes is calculated live. The shape of the beat, and what each shut artery does to it, are median beats from real recordings made while a balloon blocked that very artery (STAFF III, PhysioNet). If the rhythm breaks, the line quivers instead at the rate, the size and the fading measured in recordings of people in ventricular fibrillation (vfdb, PhysioNet)." },
   { title: "Blood pressure, mmHg", of: "fast", row: 2, width: 6, low: 0, high: 150, step: 50, kind: "simulated",
     why: "Calculated live, a thousand times for each second of the heart's life. It starts from 120/80, which is assumed." },
   { title: "Pulse, beats a minute", of: "slow", row: 1, width: 120, low: 40, high: 140, step: 20, kind: "simulated",

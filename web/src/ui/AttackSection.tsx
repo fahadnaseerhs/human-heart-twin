@@ -2,7 +2,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { Patient } from "../data/types";
 import type { HeartHandle } from "../heart/engine";
-import type { Artery } from "../sim/live";
+import { ANSWER_SHARE, type Answer, type Artery } from "../sim/live";
 import { Catch } from "./Catch";
 import { answerOf, Chances } from "./doctor/Chances";
 import { disease, percent } from "./doctor/words";
@@ -21,6 +21,11 @@ const ARTERIES: [Artery, string][] = [
 const OPEN: Record<Artery, boolean> = { main: false, front: false, side: false, right: false };
 const FASTER = 5;
 const HOUR = 3600;
+/** The three ways a body answers the pain of an attack, with how many of 74 people gave each [Webb 1972]. */
+const ANSWERS: [Answer | null, string][] = [
+  [null, "Whichever this artery brings"], ["sympathetic", "Adrenaline"], ["vagal", "Vagal"], ["none", "None"],
+];
+const ANSWER_WHY = "Of 74 people seen within half an hour of the onset, 68 had their nerves out of balance: too much vagus in 41, too much adrenaline in 27, neither in 6 [Webb, Adgey and Pantridge, BMJ 1972]. Which one tends to follow the artery, but a person may give either.";
 
 const CALCULATED = "Calculated live in this browser, from the volumes measured on the MRI.";
 const ROWS: { name: string; unit: string; kind: "simulated" | "assumed"; why: string; read: (n: Now) => string }[] = [
@@ -45,6 +50,8 @@ const length = (s: number) => (s < 90 ? `${Math.round(s)} seconds` : `${(s / 60)
 
 /** What is happening, in one or two sentences. */
 function story(first: Now, now: Now) {
+  if (now.chaosFor !== null && now.stoppedFor === null)
+    return `The rhythm has broken. The muscle is quivering and pumping nothing${now.awake ? "; the person is about to lose consciousness." : "; the person is unconscious."}`;
   if (now.stoppedFor !== null)
     return now.breathsMin >= 1
       ? `The heart has stopped ${length(now.stoppedFor)} ago. There is no pulse and no blood pressure; the last gasps go on for a few minutes.`
@@ -73,6 +80,7 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
   const [inside, setInside] = useState(false);
   const [shut, setShut] = useState(OPEN);
   const [fast, setFast] = useState(false);
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const { heart, error } = useHeart(near, patient.id);
   const { run, error: broken } = useLiveRun(heart, patient);
   const [seen, setSeen] = useState<{ first: Now; now: Now } | null>(null);
@@ -119,18 +127,24 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
     run!.turn(artery, !shut[artery]);
     setShut({ ...shut, [artery]: !shut[artery] });
   };
+  const answerIs = (which: Answer | null) => {
+    run!.setAnswer(which);
+    setAnswer(which);
+  };
   const later = (seconds: number) => {
     run!.jump(seconds);
     setSeen((old) => (old ? { ...old, now: run!.now() } : old));
   };
   const again = () => {
     run!.restart();
+    run!.setAnswer(answer); // starting again keeps the answer the page is showing
     setShut(OPEN);
     setSeen(null);
   };
+  const chaos = seen?.now.chaosFor != null;
   const words = error || broken, note = anyShut ? handle?.state.shape.note : null;
   return (
-    <div className="attack-grid" data-live={seen ? Math.floor(seen.now.t) : ""} data-state={seen?.now.stoppedFor != null ? "stopped" : seen?.now.shock ? "shock" : undefined} ref={area}>
+    <div className="attack-grid" data-live={seen ? Math.floor(seen.now.t) : ""} data-state={seen?.now.stoppedFor != null ? "stopped" : seen?.now.chaosFor != null || seen?.now.shock ? "shock" : undefined} ref={area}>
       <div className="attack-words">
         <p className="lead">Shut an artery and watch. The wall it feeds stops squeezing, and the body fights to hold the blood pressure.</p>
         <div className="arteries" role="group" aria-label="Arteries of the heart">
@@ -148,6 +162,22 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
           <button type="button" className="quiet" disabled={!run} aria-pressed={fast} onClick={() => setFast(!fast)}>{FASTER} times faster</button>
           <button type="button" className="quiet" disabled={!run || !anyShut} onClick={() => later(HOUR)}>Let an hour pass</button>
           {seen?.now.shutFor != null && <span>Time since it was shut: {clock(seen.now.shutFor)}</span>}
+        </div>
+        <div className="arteries pain" role="group" aria-label="What the body does with the pain">
+          <p className="detail">
+            The attack hurts, and the body answers. <SourceTag kind="simulated">{ANSWER_WHY}</SourceTag>
+          </p>
+          {ANSWERS.map(([key, name]) => (
+            <button key={name} type="button" className="artery quiet" aria-pressed={answer === key} disabled={!run} onClick={() => answerIs(key)}>
+              {name}{key ? <small>{Math.round(100 * ANSWER_SHARE[key])} in 100 people</small> : null}
+            </button>
+          ))}
+        </div>
+        <div className="attack-clock">
+          <button type="button" className="quiet" disabled={!run || !anyShut || chaos} onClick={() => run!.breakRhythm()}>Break the rhythm</button>
+          {seen?.now.shutFor != null && <span>Chance the rhythm has broken by now: {seen.now.chaosOdds}
+            <SourceTag kind="simulated">Not a prediction. Whether it happens to one person is chance, and nothing here can say. The figures are from 9,720 people (GISSI-2) and an earlier series of 301: 3.7% meet it in two days, most in the first hours. More than half of the deaths from a heart attack happen outside hospital, so the true early risk is higher.</SourceTag>
+          </span>}
         </div>
         <p className="story" role="status">{seen ? story(seen.first, seen.now) : words ? "" : "Getting the live heart ready…"}</p>
         <table className="before-after">

@@ -2,6 +2,7 @@
 // beat, and what each shut artery does to it, are measured, not assumed: median beats from the STAFF III recordings,
 // made while a balloon blocked that very artery (see ecgShape.ts). They are other people's hearts, because the scans
 // this page is built on have no ECG with them.
+import { VF_MEASURED } from "./vfShape";
 import { ECG_FROM_MS, ECG_REST, ECG_REST_S, ECG_SHUT, ECG_TO_MS } from "./ecgShape";
 
 export type Shut = keyof typeof ECG_SHUT;
@@ -23,20 +24,45 @@ export const leadFor = (starved: Partial<Record<Shut, number>>) => {
 /** How far that artery lifts the line where a doctor reads it, mV. */
 export const liftOf = (key: Shut) => ECG_SHUT[key].lift;
 
+/**
+ * The line in chaos: no beats, only a coarse quiver. Its rate, its size and how fast it fades were measured over every
+ * fibrillation episode in the vfdb recordings (see vfShape.ts): about 3.5 times a second, a little over 2 mV from
+ * trough to peak at the start, fading with a time constant near 96 s. The quiver is drawn as that rate with two
+ * harmonics on top, the rate wandering inside its measured spread, since no two cycles of a fibrillating heart match.
+ */
+const HARMONICS = [
+  [1, 1], [2, 0.45], [3, 0.2],
+] as const;
+const CHAOS_PEAK = HARMONICS.reduce((sum, [, size]) => sum + size, 0);
+
 export class EcgLine {
   mv = 0;
+  private chaosT = 0;
+  private chaosPhase = 0;
   /** The lead being drawn, which follows whichever artery is shut. */
   lead = "II";
   /**
    * `inBeat` runs 0 to 1 from the start of the squeeze; `starved` is how much of each artery's wall has no blood.
    * With the heart stopped the line is flat.
    */
-  step(_dt: number, inBeat: number, period: number, starved: Partial<Record<Shut, number>>, stopped = false) {
+  step(dt: number, inBeat: number, period: number, starved: Partial<Record<Shut, number>>, stopped = false, chaos = false) {
     this.lead = leadFor(starved);
     if (stopped) {
       this.mv = 0;
       return;
     }
+    if (chaos) {
+      const t = (this.chaosT += dt);
+      const hz = VF_MEASURED.hz + (VF_MEASURED.hzSpread / 2) * Math.sin(0.11 * t) * Math.cos(0.037 * t);
+      const size = (VF_MEASURED.mv / 2 / CHAOS_PEAK) * Math.exp(-t / VF_MEASURED.fadeS);
+      this.chaosPhase += 2 * Math.PI * hz * dt;
+      let mv = 0;
+      for (const [times, part] of HARMONICS) mv += part * Math.sin(times * this.chaosPhase + times * 0.9 * Math.sin(0.23 * t));
+      this.mv = size * mv;
+      return;
+    }
+    this.chaosT = 0;
+    this.chaosPhase = 0;
     // Only the rest between beats stretches when the pulse is slow; the waves keep their own length.
     const waves = Math.min(1, ECG_REST_S / period);
     const since = inBeat < 1 - R_AT * waves ? inBeat * period : (inBeat - 1) * period;

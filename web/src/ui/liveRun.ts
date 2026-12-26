@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import type { HeartData, Patient } from "../data/types";
 import { wallShares } from "../heart/shares";
 import { EcgLine } from "../sim/ecg";
-import { LiveHeart, STEP_S, TERRITORIES, type Artery, type Beat, type LiveInput } from "../sim/live";
+import { LiveHeart, STEP_S, TERRITORIES, type Answer, type Artery, type Beat, type LiveInput } from "../sim/live";
+import { oddsBy } from "../sim/rhythmRisk";
 import type { Snapshot } from "../sim/types";
 import { restingBeat } from "./restingBeat";
 
@@ -23,6 +24,10 @@ export interface Now {
   awake: boolean;
   /** Seconds since the heart stopped beating; null while it beats. */
   stoppedFor: number | null;
+  /** Seconds since the rhythm broke into chaos; null while it holds. */
+  chaosFor: number | null;
+  /** The chance that the rhythm has broken by now, in words, from the published figures. */
+  chaosOdds: string;
   /** The largest share of one artery's wall that has died for good, 0 to 1. */
   dead: number;
   /** Which of the twelve leads the ECG shows. */
@@ -44,6 +49,14 @@ export class LiveRun {
 
   constructor(input: LiveInput) {
     this.heart = new LiveHeart(input);
+  }
+  /** Breaks the rhythm into chaos, which the page offers as a possibility. */
+  breakRhythm() {
+    this.heart.breakRhythm();
+  }
+  /** Which answer this body gives to the pain: null for the one the shut artery tends to bring. */
+  setAnswer(answer: Answer | null) {
+    this.heart.painAnswer = answer;
   }
   turn(artery: Artery, shut: boolean) {
     const { heart } = this;
@@ -72,7 +85,7 @@ export class LiveRun {
         : Object.fromEntries(TERRITORIES.map((k) => [k, heart.stopped[k]]));
       for (let k = 1; k <= steps; k++) {
         heart.step();
-        if (k % 2 === 0) ecg.step(2 * STEP_S, heart.inBeat / heart.period, heart.period, starved, heart.stoppedAt !== null);
+        if (k % 2 === 0) ecg.step(2 * STEP_S, heart.inBeat / heart.period, heart.period, starved, heart.stoppedAt !== null, heart.fibrillatingAt !== null);
       }
       fast[0].push(heart.t); fast[1].push(ecg.mv); fast[2].push(heart.pressure);
       if (!slow[0].length || heart.t - slow[0].at(-1)! >= 1) {
@@ -91,6 +104,8 @@ export class LiveRun {
       saturation: heart.beat.litresMin < 0.3 ? null : heart.beat.air.saturation,
       shock: heart.shock, awake: heart.awake,
       stoppedFor: heart.stoppedAt === null ? null : heart.t - heart.stoppedAt,
+      chaosFor: heart.fibrillatingAt === null ? null : heart.t - heart.fibrillatingAt,
+      chaosOdds: oddsBy(shutAt === null ? 0 : heart.t - shutAt),
       dead: Math.max(...TERRITORIES.map((k) => heart.dead[k])),
       lead: this.ecg.lead,
       shutFor: shutAt === null ? null : heart.t - shutAt,

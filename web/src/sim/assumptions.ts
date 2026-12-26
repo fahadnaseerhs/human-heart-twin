@@ -159,4 +159,26 @@ export const ASSUMPTIONS: readonly Assumption[] = [
     id: "live-jump",
     text: "Letting an hour pass moves the clock and the dying on at once and then runs the equations properly for 30 s; it is used only while the heart is settled, and it lands where running every step lands.",
   },
+  {
+    id: "live-pain",
+    text:
+      "The pain of an attack pulls the nerves out of balance: of 74 people seen within half an hour of the onset, 68 " +
+      "had signs of it, too much vagus in 41 and too much adrenaline in 27 [Webb, Adgey and Pantridge, BMJ 1972]. Which " +
+      "one tends to follow the artery, the front wall bringing the adrenaline answer and the lower wall the vagal one. " +
+      "How hard each pulls is fitted to what is seen at the bedside, about 20 beats a minute and 20 mmHg either way, " +
+      "and not taken from a paper. It is assumed to come up over 20 seconds, hold for 10 minutes and fade over 15.",
+  },
+  {
+    id: "live-rhythm",
+    text:
+      "Whether the rhythm breaks into chaos is not predicted here, because for one person it is chance. The page offers " +
+      "it as a possibility and shows the published chance so far: 3.7% of 9,720 people met it within two days, 3.1% " +
+      "within the first four hours [GISSI-2], and of the episodes that happen an earlier series of 301 people found 30% " +
+      "in the first hour and 47% in the first two. Those are people who reached a hospital alive, so the true early " +
+      "risk is higher. While the rhythm is broken the muscle quivers and pumps nothing. The chaotic line is drawn from " +
+      "measured numbers: the rate of the quiver, its size and how fast it fades were taken over 39 four-second windows " +
+      "of every fibrillation episode in six recordings of people in it (vfdb, PhysioNet), about 3.5 quivers a second " +
+      "and 2.2 mV from trough to peak, fading with a time constant near 96 s. The wandering of the rate inside its " +
+      "measured spread, and the two harmonics that make the quiver coarse, are drawn by us.",
+  },
 ];

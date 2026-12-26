@@ -424,6 +424,43 @@ describe("the heart attack", () => {
     expect(Number(cells("Muscle lost for good")[0])).toBe(0);
   }, 60_000);
 
+  it("lets the body's answer to the pain be chosen, and says how many people give each", async () => {
+    await running();
+    const row = within(screen.getByRole("group", { name: "What the body does with the pain" }));
+    for (const name of [/^Adrenaline/, /^Vagal/, /^None/, /^Whichever this artery brings$/]) row.getByRole("button", { name });
+    expect(row.getByRole("button", { name: /^Vagal/ }).textContent).toContain("55 in 100 people");
+    expect(row.getByRole("button", { name: /^Whichever this artery brings$/ }).getAttribute("aria-pressed")).toBe("true");
+    const rest = Number(cells("Pulse")[0]);
+    // The right artery brings the vagal answer: the pulse falls instead of rising.
+    fireEvent.click(artery("Right"));
+    play(60);
+    expect(Number(cells("Pulse")[1])).toBeLessThan(rest);
+    // Told instead that this body answers with adrenaline, the same attack speeds the pulse up.
+    fireEvent.click(within(document.getElementById("attack")!).getByRole("button", { name: "Start again" }));
+    fireEvent.click(row.getByRole("button", { name: /^Adrenaline/ }));
+    expect(row.getByRole("button", { name: /^Adrenaline/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(artery("Right"));
+    play(60);
+    expect(Number(cells("Pulse")[1])).toBeGreaterThan(rest);
+  }, 90_000);
+
+  it("offers the rhythm breaking as a chance, not a prediction", async () => {
+    await running();
+    const section = within(document.getElementById("attack")!);
+    expect(section.queryByText(/Chance the rhythm has broken/)).toBeNull();
+    const breakIt = section.getByRole("button", { name: "Break the rhythm" });
+    expect(breakIt.hasAttribute("disabled")).toBe(true); // nothing to break while every artery is open
+    fireEvent.click(artery("Front"));
+    play(10);
+    expect(section.getByText(/Chance the rhythm has broken by now/).textContent).toMatch(/so far/);
+    fireEvent.click(breakIt);
+    play(10);
+    expect(document.querySelector(".story")!.textContent).toContain("pumping nothing");
+    expect(cells("Pulse")[1]).toBe("0");
+    expect(document.querySelector(".attack-grid")!.getAttribute("data-state")).toBe("shock");
+    expect(section.getByRole("button", { name: "Break the rhythm" }).hasAttribute("disabled")).toBe(true);
+  }, 90_000);
+
   it("gives the AI's saved answer only for the front artery alone, and says it is not live", async () => {
     await running();
     expect(screen.queryByTestId("attack-answer")).toBeNull();

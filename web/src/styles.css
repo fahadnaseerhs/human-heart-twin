@@ -288,3 +288,8 @@ h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
   .attack-grid[data-state="shock"] { animation: shock-pulse 2s ease-in-out infinite; }
 }
 @keyframes shock-pulse { 0%, 100% { background-color: transparent; } 50% { background-color: #220505; } }
+
+/* The body's answer to the pain of the attack: four quiet choices, wider than the artery buttons. */
+.arteries.pain { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.arteries.pain .detail { grid-column: 1 / -1; margin: 0; }
+.arteries.pain .artery small { display: block; opacity: 0.7; }

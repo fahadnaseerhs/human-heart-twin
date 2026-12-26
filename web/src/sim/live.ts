@@ -32,6 +32,31 @@ export interface LiveInput {
   share: Record<Territory, number>;
 }
 
+/**
+ * The first minutes of a heart attack are not quiet: it hurts, and the body answers. Of 74 people seen within half an
+ * hour of the onset, 68 (92%) had their nerves out of balance: too much vagus in 41 (55%), too much sympathetic in 27
+ * (36%) [Webb, Adgey and Pantridge, BMJ 1972;3:89-92]. Which one follows the artery: the front wall tends to the
+ * sympathetic answer, the lower wall the right artery feeds tends to the vagal one [meta-analysis, PMC10725181].
+ *
+ * The strengths below are fitted to what is seen at the bedside, not taken from a paper: a sympathetic start adds about
+ * 20 beats a minute and 20 mmHg, a vagal start takes about as much away. How long it lasts is assumed.
+ */
+const SURGE = {
+  /** Seconds to come up, how long the pain keeps it up, and seconds to fade once it lets go. */
+  riseS: 20, holdS: 600, fadeS: 900,
+  /** Sympathetic: a shorter beat, a harder squeeze and tighter vessels. */
+  pulseS: 0.3, squeeze: 2.5, vessels: 4,
+  /** Vagal: a longer beat and looser vessels. */
+  vagalPulseS: 0.75, vagalVessels: 3,
+};
+/** Which answer each artery tends to bring. */
+const SURGE_OF: Record<Artery, Answer> = { front: "sympathetic", main: "sympathetic", side: "sympathetic", right: "vagal" };
+/** Which answer the body gives: the one this artery tends to bring, one of the two, or none. */
+export type Answer = "sympathetic" | "vagal" | "none";
+/** How many of 74 people seen within half an hour of the onset showed each answer [Webb 1972]. */
+export const ANSWER_SHARE: Record<Answer, number> = { vagal: 0.55, sympathetic: 0.36, none: 0.08 };
+export { SURGE };
+
 export const STEP_S = 0.001;
 /** Shock is called below either of these: a published bedside rule, not something we chose. */
 export const SHOCK_MEAN_MMHG = 65, SHOCK_UPPER_MMHG = 90;
@@ -49,6 +74,8 @@ export const LIVE_ASSUMED = {
   bodyVein: 5, lungVein: 10,
   /** The fastest a heart is driven is about 220 less the person's age; this age stands in when none is known. */
   age: 60,
+  /** The pain of the attack and the body's answer to it. */
+  surge: SURGE,
   /** The heart stops once its own muscle has been this short of oxygen for this long. */
   stopS: 20,
   /** The pump is said to have failed after `failS` seconds with a mean pressure under this. */
@@ -67,6 +94,7 @@ const BEDS = [[2.49, 0.695], [1.655, 1.94], [5.27, 2.47], [3.51, 4.47]] as const
 const bedResistance = (s: number) => 1 / BEDS.reduce((sum, [r, g]) => sum + 1 / (r + g * s), 0);
 const VEIN_SQUEEZE = 28.29 + 74.21 + 28.29 + 265.4;
 const PULSE_FAST = 0.13, PULSE_SLOW = 0.09;
+
 /** Seconds of delay and time constant of each answer. */
 const ANSWER = { squeeze: [2, 8], vessels: [2, 2], veins: [5, 20], fast: [2, 2], slow: [0.2, 1.5] } as const;
 const SAMPLE = 10; // the nerve signals are kept every 10 steps
@@ -113,6 +141,11 @@ export class LiveHeart {
   dead: Record<Territory, number> = { front: 0, side: 0, right: 0 };
   /** True once the heart has stopped beating, with the second it happened. */
   stoppedAt: number | null = null;
+  /**
+   * The second the rhythm broke into chaos, if it has. Nothing here predicts that: it is partly chance, and the page
+   * offers it as a possibility with its published chance. While it lasts the muscle quivers and pumps nothing.
+   */
+  fibrillatingAt: number | null = null;
   /**
    * True while the blood pressure is too low to keep the body going: a mean under 65 mmHg or an upper number under 90,
    * which is how shock is called at the bedside.
@@ -215,11 +248,19 @@ export class LiveHeart {
   turn(artery: Artery, shut: boolean) {
     this.shut[artery] = shut;
   }
+
+  /** Breaks the rhythm into chaos. The muscle quivers, pumps nothing, and starves itself in the ordinary way. */
+  breakRhythm() {
+    if (this.stoppedAt === null) this.fibrillatingAt ??= this.t;
+  }
   /** Back to this heart at rest, with every artery open. */
   restart() {
     Object.assign(this, structuredClone({ ...this.start, start: null }), { start: this.start, oxygen: new Oxygen() });
     this.awake = true;
+    this.surge = { sympathetic: 0, vagal: 0 };
+    this.hurtFor = 0;
     this.stoppedAt = null;
+    this.fibrillatingAt = null;
     this.outOfAir = 0;
   }
   private rightFull = 0; private rightLeft = 0; private signals = { s: 0, v: 0 };
@@ -263,6 +304,15 @@ export class LiveHeart {
 
   /** The fastest this heart can be driven, beats a minute. */
   readonly mostBpm: number;
+  /** How strong the sympathetic and the vagal answer to the pain are now, 0 to 1. */
+  surge = { sympathetic: 0, vagal: 0 };
+  /**
+   * Which answer this body gives to the pain. Null means the one the shut artery tends to bring, which is the usual
+   * case; a person may give either, or none, so the page can be told to use one.
+   */
+  painAnswer: Answer | null = null;
+  /** Seconds since the attack began, for the pain. */
+  private hurtFor = 0;
   private outOfAir = 0;
   private count = 0;
   /** One thousandth of a second. */
@@ -293,15 +343,18 @@ export class LiveHeart {
     const muscle = this.oxygen.breath.heartMmhg;
     this.outOfAir = muscle < HEART_STOP_MMHG ? this.outOfAir + dt : 0;
     if (this.outOfAir >= A.stopS) this.stoppedAt ??= this.t;
-    const e = this.stoppedAt === null ? effort(this.inBeat, this.period) : 0;
-    const El = fit.El * this.strength * (1 + (0.475 * this.squeeze) / (1.4 + 0.475 * rest.s0));
-    const Er = fit.Er * this.strength * (1 + (0.282 * this.squeeze) / (0.7 + 0.282 * rest.s0));
+    this.pain(dt);
+    const e = this.stoppedAt === null && this.fibrillatingAt === null ? effort(this.inBeat, this.period) : 0;
+    const drive = this.squeeze + A.surge.squeeze * this.surge.sympathetic;
+    const El = fit.El * this.strength * (1 + (0.475 * drive) / (1.4 + 0.475 * rest.s0));
+    const Er = fit.Er * this.strength * (1 + (0.282 * drive) / (0.7 + 0.282 * rest.s0));
     const Pl = e * El * (live - V0) + (1 - e) * passive(live, input.fullMl, fit.Pl);
     // How fast this pressure rises with volume. The valves use it so that a stiff chamber does not overshoot in one step.
     const stiff = (dt * (e * El + (1 - e) * passiveSlope(live, input.fullMl, fit.Pl))) / (1 - f);
     const Pr = e * Er * (this.vr - V0) + (1 - e) * passive(this.vr, input.rightFullMl, fit.Pr);
     const Pa = this.va / fit.Ca, Pv = (this.vv + VEIN_SQUEEZE * this.veins) / VEINS, Pq = this.pa / LUNG_ARTERIES, Pw = this.pv / LUNG_VEINS;
-    const R = (fit.Rs * bedResistance(Math.max(0, rest.s0 + this.tight))) / bedResistance(rest.s0);
+    const squeezed = this.tight + A.surge.vessels * this.surge.sympathetic - A.surge.vagalVessels * this.surge.vagal;
+    const R = (fit.Rs * bedResistance(Math.max(0, rest.s0 + squeezed))) / bedResistance(rest.s0);
 
     const out = Math.max(0, (Pl - Pa) / (VALVE + stiff)), body = (Pa - Pv) / R, back = Math.max(0, (Pv - Pr) / R_VEINS);
     const lung = Math.max(0, (Pr - Pq) / VALVE), through = (Pq - Pw) / R_LUNG, fill = Math.max(0, (Pw - Pl) / (R_LUNG_VEINS + stiff));
@@ -342,7 +395,7 @@ export class LiveHeart {
   private endBeat() {
     const { now, period } = this, pumped = now.full - now.tight;
     this.beat = {
-      bpm: this.stoppedAt === null ? 60 / period : 0, fullMl: now.full, leftMl: now.tight, pumpedMl: pumped, efPct: (100 * pumped) / now.full, litresMin: (pumped * 60) / period / 1000,
+      bpm: this.stoppedAt === null && this.fibrillatingAt === null ? 60 / period : 0, fullMl: now.full, leftMl: now.tight, pumpedMl: pumped, efPct: (100 * pumped) / now.full, litresMin: (pumped * 60) / period / 1000,
       upper: now.upper, lower: now.lower, mean: now.sum / now.steps, lungMmhg: now.lung / now.steps,
       air: this.oxygen.breath,
     };
@@ -353,7 +406,8 @@ export class LiveHeart {
     this.now = { full: 0, tight: Infinity, upper: 0, lower: Infinity, sum: 0, lung: 0, s: 0, v: 0, steps: 0, samples: 0 };
     this.inBeat -= period;
     this.beats++;
-    this.period = Math.min(2, Math.max(60 / this.mostBpm, this.period0 - PULSE_FAST * this.fast + PULSE_SLOW * this.slow));
+    const pain = -LIVE_ASSUMED.surge.pulseS * this.surge.sympathetic + LIVE_ASSUMED.surge.vagalPulseS * this.surge.vagal;
+    this.period = Math.min(2, Math.max(60 / this.mostBpm, this.period0 - PULSE_FAST * this.fast + PULSE_SLOW * this.slow + pain));
   }
 
   /**
@@ -363,11 +417,32 @@ export class LiveHeart {
    * Nothing is skipped while the heart is still settling, within a minute of a change, or once it has stopped.
    */
   jump(seconds: number) {
-    if (this.stoppedAt !== null) return this.run(Math.min(seconds, 60));
+    if (this.stoppedAt !== null || this.fibrillatingAt !== null) return this.run(Math.min(seconds, 60));
     const settle = Math.min(30, seconds), skipped = seconds - settle;
     for (const k of TERRITORIES) if (this.shut[k] || (k !== "right" && this.shut.main)) this.starvedFor[k] += skipped;
+    // The pain is not quick, so it is carried through the skipped time a second at a time instead of being lost.
+    for (let left = skipped; left > 0; left -= 1) this.pain(Math.min(1, left));
     this.t += skipped;
     this.run(settle);
+  }
+
+  /**
+   * The pain of the attack, and the body's answer to it. It comes up in seconds, holds while the attack is fresh, and
+   * fades after that; both answers can be on at once, pulling against each other, as they do in a person.
+   */
+  private pain(dt: number) {
+    const A = LIVE_ASSUMED, shutNow = (Object.keys(this.shut) as Artery[]).filter((k) => this.shut[k]);
+    if (!this.nerves) {
+      this.surge = { sympathetic: 0, vagal: 0 }; // the answer to pain is a nerve answer too
+      return;
+    }
+    this.hurtFor = shutNow.length ? this.hurtFor + dt : 0;
+    for (const which of ["sympathetic", "vagal"] as const) {
+      const gives = this.painAnswer === null ? shutNow.some((k) => SURGE_OF[k] === which) : this.painAnswer === which;
+      const want = shutNow.length && gives && this.hurtFor < A.surge.holdS ? 1 : 0;
+      const now = this.surge[which];
+      this.surge[which] = now + (dt * (want - now)) / (want > now ? A.surge.riseS : A.surge.fadeS);
+    }
   }
 
   /** Runs the equations on by `seconds`. */

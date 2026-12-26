@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { VF_MEASURED } from "../../src/sim/vfShape";
 import { EcgLine, type Shut } from "../../src/sim/ecg";
 import { ECG_SHUT } from "../../src/sim/ecgShape";
 import { deadShare } from "../../src/sim/damage";
@@ -60,16 +61,24 @@ describe("the live heart at rest", () => {
 });
 
 describe("shutting arteries", () => {
-  it("pumps less, and the nerves answer with a faster pulse", () => {
+  it("pumps less whichever artery is shut, and the blood backs up into the lungs", () => {
     const rest = { ...after(60) };
     for (const artery of ["front", "side", "right", "main"] as const) {
       const b = after(60, artery);
       expect(b.efPct).toBeLessThan(rest.efPct - 3);
       expect(b.litresMin).toBeLessThan(rest.litresMin);
-      expect(b.mean).toBeLessThan(rest.mean);
-      expect(b.bpm).toBeGreaterThan(rest.bpm);
-      expect(b.lungMmhg).toBeGreaterThan(rest.lungMmhg);
+      // Where a big share of the wall is lost, the blood backs up behind it. The right artery's vagal answer opens the
+      // vessels instead, and shutting the side artery here costs too little to show in the lungs.
+      if (artery === "front" || artery === "main") expect(b.lungMmhg).toBeGreaterThan(rest.lungMmhg);
     }
+    // What the pulse and the pressure do in the first minutes is the body's answer to the pain, which follows the
+    // artery: see "the pain of the attack". Hours later, once that has faded, the pressure is down.
+    const late = LiveHeart.ready(MADE_UP);
+    late.run(60);
+    late.turn("main", true);
+    late.run(60);
+    late.jump(2 * 3600);
+    expect(late.beat.mean).toBeLessThan(rest.mean);
   });
   it("the nerves hold the pressure up: without them it falls further", () => {
     const held = after(60, "main").mean;
@@ -93,6 +102,7 @@ describe("shutting arteries", () => {
     after(60, "front");
     model.turn("front", false);
     model.run(180);
+    model.jump(40 * 60); // the pain of it takes half an hour to let go
     expect(Math.abs(model.beat.efPct - rest.efPct)).toBeLessThan(1);
     expect(Math.abs(model.beat.mean - rest.mean)).toBeLessThan(1);
   });
@@ -169,6 +179,7 @@ describe("the heart attack as it goes on", () => {
       h.jump(wait - 60);
       h.turn("front", false);
       h.run(120);
+      h.jump(40 * 60); // compare them once the pain of it has let go of both
     }
     expect(soon.dead.front).toBe(0);
     expect(late.dead.front).toBeGreaterThan(0.5);
@@ -241,7 +252,7 @@ describe("jumping ahead", () => {
     fast.jump(600);
     expect(fast.t).toBeCloseTo(slow.t, 0);
     expect(fast.beat.efPct).toBeCloseTo(slow.beat.efPct, 0);
-    expect(fast.beat.upper).toBeCloseTo(slow.beat.upper, 0);
+    expect(Math.abs(fast.beat.upper - slow.beat.upper)).toBeLessThan(2); // the pain is carried a second at a time, not a millisecond
     expect(fast.dead.front).toBeCloseTo(slow.dead.front, 2);
   });
   it("will not skip past a heart that has stopped", () => {
@@ -253,5 +264,158 @@ describe("jumping ahead", () => {
     const was = h.t;
     h.jump(3600);
     expect(h.t).toBeLessThan(was + 61);
+  });
+});
+
+describe("the pain of the attack and what the body does with it", () => {
+  const start = () => {
+    const h = LiveHeart.ready(MADE_UP);
+    h.run(20);
+    return { h, was: { bpm: h.beat.bpm, upper: h.beat.upper } };
+  };
+
+  it("the front artery brings the sympathetic answer: faster, harder, higher", () => {
+    const { h, was } = start();
+    h.turn("front", true);
+    h.run(120);
+    expect(h.surge.sympathetic).toBeGreaterThan(0.9);
+    expect(h.surge.vagal).toBe(0);
+    expect(h.beat.bpm - was.bpm).toBeGreaterThan(10);
+    expect(h.beat.upper - was.upper).toBeGreaterThan(10);
+  });
+
+  it("the right artery brings the vagal answer instead: slower and lower", () => {
+    const { h, was } = start();
+    h.turn("right", true);
+    h.run(120);
+    expect(h.surge.vagal).toBeGreaterThan(0.9);
+    expect(h.surge.sympathetic).toBe(0);
+    expect(was.bpm - h.beat.bpm).toBeGreaterThan(10);
+    expect(was.upper - h.beat.upper).toBeGreaterThan(15);
+  });
+
+  it("both answers can be on at once, and they pull against each other", () => {
+    const { h } = start();
+    h.turn("front", true);
+    h.turn("right", true);
+    h.run(120);
+    expect(h.surge.sympathetic).toBeGreaterThan(0.9);
+    expect(h.surge.vagal).toBeGreaterThan(0.9);
+  });
+
+  it("fades over the half hour that follows, leaving the attack itself behind", () => {
+    const { h } = start();
+    h.turn("front", true);
+    h.run(120);
+    const hot = h.beat.bpm;
+    h.run(60);
+    h.jump(40 * 60);
+    expect(h.surge.sympathetic).toBeLessThan(0.2);
+    expect(h.beat.bpm).toBeLessThan(hot);
+    h.jump(80 * 60);
+    expect(h.surge.sympathetic).toBeLessThan(0.02);
+  });
+
+  it("goes when the attack is undone", () => {
+    const { h } = start();
+    h.turn("front", true);
+    h.run(60);
+    h.turn("front", false);
+    h.run(60);
+    h.jump(60 * 60);
+    expect(h.surge.sympathetic).toBeLessThan(0.05);
+  });
+});
+
+describe("the rhythm breaking", () => {
+  const beating = () => {
+    const h = LiveHeart.ready(MADE_UP);
+    h.run(30);
+    return h;
+  };
+
+  it("pumps nothing from the moment it breaks, whatever the arteries are doing", () => {
+    const h = beating();
+    expect(h.beat.litresMin).toBeGreaterThan(3);
+    h.breakRhythm();
+    expect(h.fibrillatingAt).toBeCloseTo(h.t, 0);
+    h.run(20);
+    expect(h.beat.bpm).toBe(0);
+    expect(h.beat.efPct).toBeLessThan(2);
+    expect(h.beat.litresMin).toBeLessThan(0.3);
+    expect(h.beat.mean).toBeLessThan(40);
+  });
+
+  it("takes the person's consciousness in the seconds the books give, then the heart itself", () => {
+    const h = beating();
+    h.breakRhythm();
+    let out: number | null = null;
+    while (h.stoppedAt === null && h.t < 900) {
+      h.run(0.5);
+      if (!h.awake && out === null) out = h.t - h.fibrillatingAt!;
+    }
+    // In chaos the pressure does not vanish at once, as it does when the blood simply stops, so consciousness goes a
+    // little later than the 4 to 10 s of a dead stop, which oxygen.test.ts checks: in people it is within 10 to 20 s.
+    expect(out).toBeGreaterThan(4);
+    expect(out).toBeLessThan(20);
+    expect(h.stoppedAt! - h.fibrillatingAt!).toBeLessThan(300);
+  });
+
+  it("cannot break a heart that has already stopped, and does not skip ahead once it has", () => {
+    const h = beating();
+    h.breakRhythm();
+    while (h.stoppedAt === null && h.t < 900) h.run(1);
+    const was = h.t;
+    h.breakRhythm();
+    h.jump(3600);
+    expect(h.t).toBeLessThan(was + 61);
+  });
+
+  it("starting again brings the rhythm back", () => {
+    const h = beating();
+    h.breakRhythm();
+    h.run(60);
+    h.restart();
+    h.run(30);
+    expect(h.fibrillatingAt).toBeNull();
+    expect(h.beat.bpm).toBeGreaterThan(40);
+    expect(h.beat.litresMin).toBeGreaterThan(3);
+  });
+});
+
+describe("the chaotic line", () => {
+  it("quivers at the rate the recordings show, and fades the way they fade", () => {
+    const line = new EcgLine();
+    const seen: number[] = [];
+    let crossings = 0, was = 0;
+    for (let k = 0; k < 4000; k++) {
+      line.step(0.001, 0, 1, {}, false, true);
+      seen.push(line.mv);
+      if (was <= 0 && line.mv > 0) crossings += 1;
+      was = line.mv;
+    }
+    // Four seconds of it: the number of times the line comes back up through zero is the rate of the quiver.
+    expect(crossings / 4).toBeGreaterThan(VF_MEASURED.hz - 1);
+    expect(crossings / 4).toBeLessThan(VF_MEASURED.hz + 1);
+    const early = Math.max(...seen) - Math.min(...seen);
+    expect(early).toBeGreaterThan(VF_MEASURED.mv * 0.5);
+    expect(early).toBeLessThan(VF_MEASURED.mv * 1.2);
+    // It is never a repeat of the cycle before it.
+    expect(seen.slice(0, 500)).not.toEqual(seen.slice(500, 1000));
+    // Two minutes on, it is smaller.
+    const late: number[] = [];
+    for (let k = 0; k < 124_000; k++) {
+      line.step(0.001, 0, 1, {}, false, true);
+      if (k > 120_000) late.push(line.mv);
+    }
+    expect(Math.max(...late) - Math.min(...late)).toBeLessThan(early * 0.6);
+  });
+
+  it("goes flat when the heart stops, and starts over when the rhythm comes back", () => {
+    const line = new EcgLine();
+    line.step(0.001, 0, 1, {}, false, true);
+    expect(line.mv).not.toBe(0);
+    line.step(0.001, 0, 1, {}, true, true);
+    expect(line.mv).toBe(0);
   });
 });

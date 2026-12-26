@@ -91,7 +91,8 @@ export default function WallMap({ card, attackAreas, attacked, onPickArea }: Pro
     <>
       <p>
         The wall of the left ventricle in 16 areas, in three rings: top outside, tip in the middle. Thickness is when
-        the heart is full; thickening is how much the wall grows as it squeezes.
+        the heart is full; thickening is how much the wall grows as it squeezes. Both are measured from the MRI, using
+        the AI's outline.{attacked && " The areas with no blood are simulated."}
       </p>
       <svg
         className="dd-wall"

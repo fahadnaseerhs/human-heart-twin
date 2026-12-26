@@ -1,7 +1,7 @@
 // How every number on the page is made, what is assumed, what is borrowed and who to credit.
 import type { ReactNode } from "react";
 import type { ExerciseTable, HealthyModel } from "../../data/types";
-import { ASSUMPTIONS } from "../../sim/assumptions";
+import { ASSUMPTIONS, RISE_S } from "../../sim/assumptions";
 import type { Panel } from "../../sim/session";
 import { SCAN_BPM } from "./Scan";
 
@@ -87,14 +87,22 @@ function ErrorTable({ validation, test }: ReturnType<typeof healthyErrors>) {
           )}
         </tbody>
       </table>
-      {SIGNALS.map((s) => (
-        <p key={s.key}>
-          {s.name}:{" "}
-          {(test ?? validation)[s.key].beats_averaged_curve
-            ? "clearly better than the simple averaged curve."
-            : "no better than the simple averaged curve, beyond chance."}
-        </p>
-      ))}
+      {/* A verdict for each group, so a good result in one never hides a poor result in the other. */}
+      {[
+        { errors: validation, who: "the people used to choose the model" },
+        { errors: test, who: "unseen people" },
+      ].map(
+        ({ errors, who }) =>
+          errors &&
+          SIGNALS.map((s) => (
+            <p key={`${who} ${s.key}`}>
+              {s.name}, on {who}:{" "}
+              {errors[s.key].beats_averaged_curve
+                ? "clearly better than the simple averaged curve."
+                : "no better than the simple averaged curve, beyond chance."}
+            </p>
+          )),
+      )}
       {female && older && (
         <p>
           Women and people over 45 are few in that data: of {total} people used to choose the model, women were{" "}
@@ -221,6 +229,10 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function Method({ exercise, peak, healthy, healthyProblem }: Props) {
+  // The file's own words on how far its rise time can be trusted, and its list of what was not learned.
+  const riseNote = record(record(healthy).meaning).rise_s;
+  const assumed = record(healthy).assumed;
+  const riseAssumed = Array.isArray(assumed) && assumed.includes("rise_s");
   return (
     <div data-testid="method">
       <Part title="Exercise simulation (simulated)">
@@ -241,7 +253,10 @@ export default function Method({ exercise, peak, healthy, healthyProblem }: Prop
             <PeakCompare table={exercise} peak={peak} />
           </>
         ) : (
-          <p>Exercise simulation not available for this patient.</p>
+          <p>
+            Exercise simulation not available for this patient. No exercise value is shown for this patient: no pulse,
+            breathing, blood flow or blood pressure during exercise.
+          </p>
         )}
       </Part>
 
@@ -250,6 +265,8 @@ export default function Method({ exercise, peak, healthy, healthyProblem }: Prop
           <>
             <p>Model: {healthy.model}.</p>
             <ErrorTable {...healthyErrors(healthy)} />
+            {riseAssumed && <p>The healthy line's rise time is assumed, not measured.</p>}
+            {typeof riseNote === "string" && <p>{riseNote}</p>}
             <p>
               Its "rest" is standing on the treadmill, not a resting pulse. The tests raise the speed every minute or so,
               so what the line does during a long run at one speed was not seen in the data.
@@ -274,6 +291,7 @@ export default function Method({ exercise, peak, healthy, healthyProblem }: Prop
               {a.text}
             </li>
           ))}
+          <li>The patient's {RISE_S} s rise time is assumed, not measured.</li>
           <li>The MRI is played at {SCAN_BPM} beats a minute; the scan does not record the pulse.</li>
         </ul>
       </Part>

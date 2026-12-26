@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ASSUMPTIONS } from "../../src/sim/assumptions";
 import { loadBundle, loadCine } from "../../src/ui/doctor/files";
-import { healthyErrors } from "../../src/ui/doctor/Method";
+import Method, { healthyErrors } from "../../src/ui/doctor/Method";
 import WallMap, { readout } from "../../src/ui/doctor/WallMap";
 import { percent, place, reason } from "../../src/ui/doctor/words";
 
@@ -104,6 +104,40 @@ describe("healthy errors", () => {
     expect(healthyErrors({ errors: { validation: { bpm: signal, breaths_min: signal }, test: null } })).toMatchObject({ test: null });
     expect(healthyErrors({ errors: { validation: { bpm: {} } } }).validation).toBeNull();
     expect(healthyErrors({})).toEqual({ validation: null, test: null });
+  });
+});
+
+describe("method", () => {
+  const signal = (beats: boolean) => ({ people: 40, mean_abs_error: 7, averaged_curve_error: 9, beats_averaged_curve: beats, by_group: {} });
+  const note = "45 s: assumed, not learned (made-up wording for this test).";
+  const healthy = {
+    version: 1 as const,
+    model: "made-up",
+    peak_spread_bpm: 10,
+    assumed: ["rise_s"],
+    meaning: { rise_s: note },
+    errors: { validation: { bpm: signal(true), breaths_min: signal(false) }, test: { bpm: signal(true), breaths_min: signal(true) } },
+  };
+  const peak = { centre: 170, spread: 10, low: 160, high: 180, source: "Tanaka 2001" as const, spreadSource: "published" as const };
+  const show = () => render(<Method exercise={null} peak={peak} healthy={healthy} healthyProblem="" />);
+
+  it("says the rise time is assumed and shows the file's note as given", () => {
+    show();
+    expect(screen.getByText(note)).toBeTruthy();
+    expect(screen.getByTestId("method").textContent).toContain("The healthy line's rise time is assumed, not measured.");
+    expect(screen.getByTestId("method").textContent).toContain("The patient's 45 s rise time is assumed, not measured.");
+  });
+  it("says where breathing is no better than the average, even if another group disagrees", () => {
+    show();
+    expect(screen.getByTestId("method").textContent).toContain(
+      "Breathing, on the people used to choose the model: no better than the simple averaged curve",
+    );
+  });
+  it("without an exercise table gives no exercise value for the patient", () => {
+    show();
+    expect(screen.getByTestId("method").textContent).toContain("No exercise value is shown for this patient");
+    expect(screen.queryByTestId("peak-compare")).toBeNull();
+    expect(screen.getByTestId("method").textContent).not.toContain("160–180");
   });
 });
 

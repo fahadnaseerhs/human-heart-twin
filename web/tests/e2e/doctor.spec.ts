@@ -133,7 +133,8 @@ test("Method lists engine, fit error, healthy model error, and every assumed val
   const healthy = {
     ...json(join(fixtures, "exercise/healthy-response.json")),
     model: "made-up equation",
-    errors: { validation: { bpm: signal(7.25), breaths_min: signal(9.75) }, test: { bpm: signal(8.5), breaths_min: signal(4.5) } },
+    meaning: { rise_s: "Made-up note: the rise time is assumed." },
+    errors: { validation: { bpm: signal(7.25), breaths_min: signal(9.75) }, test: { bpm: signal(8.5), breaths_min: signal(9.25) } },
   };
   await page.route("**/bundles/exercise/patient001.json", (route) => route.fulfill({ json: table }));
   await page.route("**/bundles/exercise/healthy.json", (route) => route.fulfill({ json: healthy }));
@@ -143,10 +144,11 @@ test("Method lists engine, fit error, healthy model error, and every assumed val
   await expect(method).toContainText(`${table.fit.full_error_pct}%`);
   await expect(method).toContainText(`${table.fit.ef_error_points} points`);
   const errorsTable = method.getByTestId("healthy-errors");
-  for (const text of ["7.25", "9.75", "8.5", "4.5", "9.5"]) await expect(errorsTable).toContainText(text);
+  for (const text of ["7.25", "9.75", "8.5", "9.25", "9.5"]) await expect(errorsTable).toContainText(text);
   await expect(method).toContainText("made-up equation");
+  await expect(method).toContainText(healthy.meaning.rise_s);
   await expect(method).toContainText("6 of 40");
-  await expect(method).toContainText("no better than");
+  await expect(method).toContainText("Breathing, on unseen people: no better than");
   await expect(method.getByTestId("peak-compare")).toContainText("published");
   await expect(method.locator("[data-assumption]")).toHaveCount(ASSUMPTIONS.length);
   for (const a of ASSUMPTIONS) await expect(method).toContainText(a.text);
@@ -165,6 +167,27 @@ test("without an exercise table it says so, and never shows a dead link to the o
   await expect(drawer.getByTestId("advanced")).toContainText("node viewer/serve.mjs");
 });
 
+test("with the built healthy.json: its errors and notes as written, and no patient exercise value", async ({ page }) => {
+  const file = join(bundles, "exercise/healthy.json");
+  test.skip(!existsSync(file) || existsSync(join(bundles, "exercise/patient001.json")), "needs healthy.json and no exercise table");
+  const healthy = json(file);
+  const drawer = await open(page);
+  const method = drawer.getByTestId("method");
+  await expect(method).toContainText("Exercise simulation not available for this patient");
+  await expect(method).toContainText("No exercise value is shown for this patient");
+  await expect(method.getByTestId("peak-compare")).toHaveCount(0);
+  await expect(method).toContainText(healthy.meaning.rise_s);
+  await expect(method).toContainText("The healthy line's rise time is assumed, not measured.");
+  const errorsTable = method.getByTestId("healthy-errors");
+  for (const signal of ["bpm", "breaths_min"] as const) {
+    await expect(errorsTable).toContainText(String(healthy.errors.validation[signal].mean_abs_error));
+    const name = signal === "bpm" ? "Pulse" : "Breathing";
+    const verdict = healthy.errors.validation[signal].beats_averaged_curve ? "clearly better than" : "no better than";
+    await expect(method).toContainText(`${name}, on the people used to choose the model: ${verdict}`);
+  }
+  if (!healthy.errors.test) await expect(errorsTable).toContainText("not run yet");
+});
+
 test("links to the old page when it answers", async ({ page }) => {
   await page.route(OLD_PAGE, (route) => route.fulfill({ body: "old page", contentType: "text/html" }));
   const drawer = await open(page);
@@ -178,9 +201,9 @@ test("keyboard: focus moves in, Escape closes, focus returns", async ({ page }) 
   await opener.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog");
-  await expect(drawer.locator(":focus")).toHaveCount(1);
+  await expect(drawer).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(drawer.locator(":focus")).toHaveCount(1);
+  await expect(drawer.getByRole("button", { name: "Close" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await expect(opener).toBeFocused();

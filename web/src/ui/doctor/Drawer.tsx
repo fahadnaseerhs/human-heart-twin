@@ -76,7 +76,7 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
   return (
     <>
       <section aria-labelledby="dd-ai">
-        <h3 id="dd-ai">AI result</h3>
+        <h3 id="dd-ai">AI result (learned)</h3>
         {typeof patient === "string" && <p role="alert">{patient}</p>}
         {typeof result === "string" && <p role="alert">{result}</p>}
         {loaded && typeof result !== "string" && (
@@ -84,7 +84,7 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
         )}
       </section>
       <section aria-labelledby="dd-mri">
-        <h3 id="dd-mri">MRI scan</h3>
+        <h3 id="dd-mri">MRI scan (measured)</h3>
         {typeof result === "string" ? (
           <p>The scan is not shown without its result file.</p>
         ) : (
@@ -92,7 +92,7 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
         )}
       </section>
       <section aria-labelledby="dd-wall">
-        <h3 id="dd-wall">Wall areas</h3>
+        <h3 id="dd-wall">Wall areas (measured)</h3>
         {loaded ? (
           <WallMap
             card={loaded.card}

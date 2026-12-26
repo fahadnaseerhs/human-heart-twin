@@ -115,6 +115,17 @@ result and is not being moved afterwards. An earlier reading of 18.7 s was taken
 running on the same machine and is not the page's number.
 
 
+## 3.7 One test that does not pass every time
+
+On the final full browser run the suite gave **36 passed, 1 failed, 1 skipped**. The failure is
+`heart.spec.ts › a rhythm lights the muscle where the file says`: it samples how bright the right side of the heart
+is while the electrical rhythm plays, and read zero, which means it sampled a frame before the light arrived. Run on
+its own it passes **3 times out of 3**, and two earlier full runs of the same code gave 37 passed, 1 skipped. It is
+timing-sensitive under a long sequential run on a loaded laptop, and it is written down here rather than called a
+pass. Two other frame-timing tests in the same file have behaved the same way before
+(`the drawn dots carry the patient's blood`, `nothing moves unless the session moves`).
+
+
 ## 4. What this version is not
 
 It is not a diagnosis, not a prognosis, not a treatment plan, not advice to exercise or to stop exercising, and not a

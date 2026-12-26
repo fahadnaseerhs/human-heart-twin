@@ -41,4 +41,7 @@ What it draws from measurements rather than invention:
 - The first heart is **drawn at 5.08 s against a 5 s gate**. A miss, recorded as a miss.
 - No treatment of any kind is simulated; vital signs do not wobble; the fibrillation statistics rest on four
   episodes in six recordings.
+- One browser test, `a rhythm lights the muscle where the file says`, fails under a full sequential run on a
+  loaded machine and passes 3 of 3 on its own. It samples a frame before the light arrives. Not fixed, written
+  down: see `docs/VERSION_1.md`.
 - Nothing is pushed, so there is no backup and CI has never run. No code licence has been chosen.

@@ -1,0 +1,55 @@
+Heart Twin
+Copyright 2026 the Heart Twin project
+
+This product includes software and writing developed by the Heart Twin project,
+licensed as stated in LICENSE. That licence covers only what this project wrote.
+It grants no rights over the data below, or over anything drawn from it.
+
+RESEARCH USE ONLY. THIS IS NOT A MEDICAL DEVICE. It must not be used for
+diagnosis, treatment, prognosis, or exercise advice for any person. See
+docs/VERSION_1.md for what it may and may not claim.
+
+Data and third-party work this project rests on
+-----------------------------------------------
+
+ACDC (Automated Cardiac Diagnosis Challenge) — Bernard, O. et al., IEEE
+  Transactions on Medical Imaging, 2018. The cardiac MRI, the expert outlines
+  and the recorded diagnoses behind every heart shown here. The official
+  distribution states no licence and asks that the paper be cited; a public
+  mirror states CC BY-NC-SA 4.0. This project treats the data as
+  NON-COMMERCIAL and shares no scan and no patient's rows.
+
+Treadmill maximal exercise tests, University of Malaga (Mongin, Garcia Romero,
+  Alvero Cruz, 2021; PhysioNet, doi:10.13026/7ezk-j442). The healthy pulse and
+  breathing lines. The download states CC BY-NC-SA 4.0 and the web page states
+  the PhysioNet Contributor Review Health Data Licence 1.5.0; this project
+  follows the stricter of the two. NON-COMMERCIAL. No rows are shared.
+
+STAFF III database (PhysioNet). The ECG beat shapes and what each blocked
+  artery does to them, as medians over 26 people. Open Data Commons Attribution
+  Licence 1.0 — credit required. No recording is shared.
+
+MIT-BIH Malignant Ventricular Arrhythmia Database, vfdb (Greenwald; PhysioNet).
+  The rate, size and fading of the chaotic rhythm, as statistics over four
+  episodes. Open Data Commons Attribution Licence 1.0 — credit required. No
+  recording is shared.
+
+PTB-XL (PhysioNet) and CODE-15% (Ribeiro et al., Zenodo). The separate ECG
+  diagnosis arm. CC BY 4.0 and open access respectively; cite the authors.
+
+OpenCRS (Sheng-Ya) — MIT. The published constants for the nerve reflexes in the
+  live heart were read from its source and are credited here. No exercise value
+  shown by this project comes from it.
+
+Rodero et al., whole-heart CT meshes (Zenodo) — CC BY 4.0, changed.
+Riebel et al., wiring network (Zenodo) — CC BY 4.0, changed.
+Bransby and Paulsen, ImageCAS-X (Zenodo) — CC BY 4.0, changed.
+Quaternius, Universal Animation Library — CC0. The 3D body and its movement.
+Inter typeface (rsms) — SIL Open Font Licence 1.1. Shipped with the built page.
+
+Figures
+-------
+
+Any figure in this repository that shows a patient's heart is drawn from ACDC
+data and is not this project's to relicense. It is included for description
+only, under the same non-commercial understanding as the data.

@@ -1,5 +1,5 @@
 // How the AI reached its answer, in the order it happened. Every number is copied from the saved files.
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { LoadError } from "../data/load";
 import type { Card } from "../data/types";
 import { Catch } from "./Catch";
@@ -15,7 +15,8 @@ const AllPatients = lazy(() => import("./AllPatients"));
 const differs = (card: Card, r: Result) =>
   card.top !== r.top || Object.entries(r.probabilities).some(([group, p]) => card.probabilities[group] !== p);
 
-export function Diagnosis({ card, healthy, near }: { card: Card; healthy: Card | null; near: boolean }) {
+/** Kept as it is while the page's clock runs: nothing here changes with it. */
+export const Diagnosis = memo(function Diagnosis({ card, healthy, near }: { card: Card; healthy: Card | null; near: boolean }) {
   const [result, setResult] = useState<Result | string | null>(null);
   useEffect(() => {
     if (!near) return;
@@ -81,4 +82,4 @@ export function Diagnosis({ card, healthy, near }: { card: Card; healthy: Card |
       </section>
     </>
   );
-}
+});

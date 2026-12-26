@@ -49,6 +49,7 @@ export function HeartSection({ patient, healthy }: { patient: Patient; healthy: 
 
   return (
     <div className={beside ? "heart-grid two" : "heart-grid"} ref={box} data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}
+      data-near={state && Math.round(state.near)}
       data-turned={state?.turned?.map((x) => x.toFixed(2)).join(" ")} data-healthy-turned={beside ? other?.state.turned?.map((x) => x.toFixed(2)).join(" ") : undefined}>
       <div className="heart-words">
         <h2>{disease(card.doctors)}</h2>

@@ -198,6 +198,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     if (!el.clientWidth || !el.clientHeight) return;
     ren.setSize(el.clientWidth, el.clientHeight, false);
     eye.resize(el.clientWidth, el.clientHeight);
+    if (model) ren.render(scene, eye.cam); // a new size wipes the canvas; never show it empty
   }
   const watcher = new ResizeObserver(resize);
   watcher.observe(el);

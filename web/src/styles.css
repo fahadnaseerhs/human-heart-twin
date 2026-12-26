@@ -230,8 +230,9 @@ h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
 @media (max-width: 60rem) {
   .heart-grid, .heart-grid.two { grid-template: "own" auto "tools" auto "words" auto "more" auto / minmax(0, 1fr); min-height: 0; row-gap: 1rem; }
   .heart-grid.two { grid-template: "own other" auto "tools tools" auto "words words" auto "more more" auto / minmax(0, 1fr) minmax(0, 1fr); }
-  .heart-own, .heart-other { height: min(52vh, 32rem); min-height: 0; }
-  .heart-own .heart-box, .heart-other .heart-box { min-height: 0; }
+  .heart-own, .heart-other { min-height: 0; }
+  /* The drawing has the height, not the figure: a caption on two lines must not change the scale of one heart. */
+  .heart-own .heart-box, .heart-other .heart-box { flex: none; height: min(48vh, 30rem); min-height: 0; }
   .attack-grid, .shadow { grid-template-columns: minmax(0, 1fr); }
   .attack-heart .heart-box { height: 50vh; }
   .groups li { grid-template-columns: minmax(0, 1fr); }
@@ -245,7 +246,7 @@ h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
   html { scroll-padding-top: 4.8rem; }
   nav { order: 5; width: 100%; margin: 0; gap: 1.25rem; }
   #root > header > .quiet { margin-left: auto; }
-  .heart-own, .heart-other { height: 16rem; }
+  .heart-own .heart-box, .heart-other .heart-box { height: 14rem; }
   .heart-grid.two { column-gap: 0.25rem; }
   .heart-grid.two .heart-tag { display: none; }
   .steps, .split { grid-template-columns: minmax(0, 1fr); }

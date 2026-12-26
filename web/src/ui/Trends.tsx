@@ -131,7 +131,8 @@ function Graph({ spec, healthy, history }: { spec: GraphSpec; healthy: boolean; 
     if (e.key !== "Escape" && (!step || last < 0)) return;
     e.preventDefault();
     const i = step ? Math.min(Math.max((at ?? last) + step, 0), last) : null;
-    plot.current?.setCursor(i === null ? { left: -10, top: -10 } : { left: plot.current.valToPos(time[i]!, "x"), top: 10 });
+    // All the graphs in the group read the same moment.
+    for (const u of uPlot.sync("trends").plots) u.setCursor(i === null ? { left: -10, top: -10 } : { left: u.valToPos(time[i]!, "x"), top: 10 });
   };
   return (
     <figure className="graph">

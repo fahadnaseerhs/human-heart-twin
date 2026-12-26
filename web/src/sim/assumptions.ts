@@ -3,10 +3,10 @@ import { RUN_FROM_KMH, WALK_UP_TO_KMH } from "./energy";
 import type { Person } from "./types";
 
 export const DEFAULT_PERSON: Person = { age: 55, restBpm: 67, sex: null };
-/** Rise and fall times of the patient's values when there is no healthy model to borrow them from. */
+/** How quickly the patient's values follow effort. */
 export const RISE_S = 45;
 export const FALL_S = 60;
-/** The patient's pulse never leaves these limits while the heart beats. Neither line's pulse changes faster than this. */
+/** The patient's pulse never leaves these limits while the heart beats, and never changes faster than this. */
 export const PULSE_LIMITS = [30, 220] as const;
 export const PULSE_CHANGE_PER_S = 4.9;
 /** How quickly pulse, volume per beat, pressure and share pumped reach the heart file's attack values. */
@@ -39,8 +39,8 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   {
     id: "patient-timing",
     text:
-      "The patient's pulse and blood values rise and recover as quickly as a healthy pulse does, and the patient's breathing " +
-      `as quickly as healthy breathing; without the healthy model they take about ${RISE_S} s to rise and ${FALL_S} s to recover.`,
+      `The patient's pulse, blood values and breathing take about ${RISE_S} s to rise and ${FALL_S} s to recover; these times are ` +
+      "typical values, because the treadmill tests raise the speed too gradually to show how quickly a body responds.",
   },
   {
     id: "typed-pulse",
@@ -60,8 +60,8 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   {
     id: "pulse-limits",
     text:
-      `While the heart beats, the patient's pulse stays between ${PULSE_LIMITS[0]} and ${PULSE_LIMITS[1]} beats a minute; ` +
-      `the patient's and the healthy pulse change by at most ${PULSE_CHANGE_PER_S} beats a minute each second.`,
+      `While the heart beats, the patient's pulse stays between ${PULSE_LIMITS[0]} and ${PULSE_LIMITS[1]} beats a minute ` +
+      `and changes by at most ${PULSE_CHANGE_PER_S} beats a minute each second.`,
   },
   { id: "above-range", text: "Above the hardest simulated effort, the last simulated values are held and nothing is guessed beyond them." },
   {
@@ -78,6 +78,10 @@ export const ASSUMPTIONS: readonly Assumption[] = [
     text: "In the heart attack and the worst case, the healthy person keeps going at the last speed before it began.",
   },
   { id: "starved", text: `In the worst case the heart muscle goes ${STARVED_S} s without blood before the rhythm turns to chaos.` },
+  {
+    id: "slowing",
+    text: `In the worst case the patient slows evenly to a stop over those ${STARVED_S} s, and breathing follows the falling speed.`,
+  },
   { id: "no-pumping", text: "From the moment the rhythm is chaotic, the heart pumps no blood, so pulse, blood flow and share pumped out are zero." },
   {
     id: "pressure-fall",

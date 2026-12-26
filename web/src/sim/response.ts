@@ -5,7 +5,7 @@
 //   dy/dt  = (goal - y) / (rise_s if goal > y else fall_s), solved exactly over each step
 import { LoadError } from "../data/load";
 import type { HealthyModel } from "../data/types";
-import { oxygenNeed, REST_ML_KG_MIN } from "./energy";
+import { oxygenNeed, REST_ML_KG_MIN, RUN_FROM_KMH } from "./energy";
 import type { Person } from "./types";
 
 const FEATURES = ["age", "female", "height_cm", "weight_kg"];
@@ -18,6 +18,16 @@ interface Net {
   high: number[];
 }
 
+type Span = [low: number, high: number];
+
+/** How far the tests reach for one sex. */
+interface Reach {
+  age: Span;
+  heightCm: Span;
+  weightKg: Span;
+  maxKmh: number;
+}
+
 export interface Healthy {
   mean: number[];
   sd: number[];
@@ -25,6 +35,10 @@ export interface Healthy {
   bpm: Net;
   breathsMin: Net;
   peakSpreadBpm: number;
+  /** Null for a sex with too few people to say. */
+  reach: BySex<Reach | null>;
+  /** The longest one running speed was held in the tests, seconds. */
+  steadyRunningS: number;
 }
 
 /** How one signal follows demand (0 standing, 1 this person's expected top speed). */
@@ -70,11 +84,25 @@ function parseNet(v: unknown, outputs: number): Net {
   return { layers, low: numbers(raw.low, outputs), high: numbers(raw.high, outputs) };
 }
 
-/** Checks the file's weights. Throws a LoadError, whose message can be shown on the page as it is. */
+function parseReach(v: unknown): Reach | null {
+  if (v === null) return null;
+  need(typeof v === "object");
+  const raw = v as Record<string, unknown>;
+  const span = (name: string) => {
+    const [low, high] = numbers(raw[name], 2) as Span;
+    need(low <= high);
+    return [low, high] as Span;
+  };
+  need(Number.isFinite(raw.max_kmh));
+  return { age: span("age"), heightCm: span("height_cm"), weightKg: span("weight_kg"), maxKmh: raw.max_kmh as number };
+}
+
+/** Checks the file's weights and range. Throws a LoadError, whose message can be shown on the page as it is. */
 export function parseHealthy(file: HealthyModel): Healthy {
   const raw = (file ?? {}) as unknown as {
     features?: { order?: unknown; mean?: unknown; sd?: unknown };
     peak_need?: { net?: unknown };
+    range?: { female?: unknown; male?: unknown; steady_running_s?: unknown };
     signals?: Record<string, { outputs?: unknown; net?: unknown } | undefined>;
   };
   const same = (a: unknown, b: string[]) => Array.isArray(a) && a.join() === b.join();
@@ -87,6 +115,8 @@ export function parseHealthy(file: HealthyModel): Healthy {
   need(sd.every((v) => v > 0));
   const spread = file.peak_spread_bpm;
   need(Number.isFinite(spread) && spread >= 0);
+  const steadyRunningS = raw.range?.steady_running_s;
+  need(Number.isFinite(steadyRunningS));
   const healthy: Healthy = {
     mean: numbers(raw.features!.mean, FEATURES.length),
     sd,
@@ -94,6 +124,8 @@ export function parseHealthy(file: HealthyModel): Healthy {
     bpm: signal("bpm"),
     breathsMin: signal("breaths_min"),
     peakSpreadBpm: spread,
+    reach: { female: parseReach(raw.range!.female), male: parseReach(raw.range!.male) },
+    steadyRunningS: steadyRunningS as number,
   };
   // The clips keep every later division and power safe, whatever body is typed.
   need(healthy.peakNeed.low[0]! > REST_ML_KG_MIN);
@@ -123,10 +155,58 @@ export function responses(model: Healthy, age: number, heightCm: number, weightK
   return { female: of(1), male: of(0) };
 }
 
-/** Effort from 0 (standing) to 1. Body weight cancels, so this works per kilogram. */
-export function healthyDemand(r: Responses, kmh: number): number {
-  const raw = (1000 * oxygenNeed(kmh, 1) - REST_ML_KG_MIN) / (r.peakNeed - REST_ML_KG_MIN);
-  return Math.min(Math.max(raw, 0), 1);
+/** Effort from 0 (standing); above 1 is beyond this person's expected top speed. Body weight cancels. */
+const rawDemand = (r: Responses, kmh: number) => (1000 * oxygenNeed(kmh, 1) - REST_ML_KG_MIN) / (r.peakNeed - REST_ML_KG_MIN);
+
+export const healthyDemand = (r: Responses, kmh: number) => Math.min(Math.max(rawDemand(r, kmh), 0), 1);
+
+/** The latest stretch of running at one speed, as the speeds held and for how long, oldest first. */
+export type Held = readonly { kmh: number; s: number }[];
+
+/** Speeds this close together count as one speed: a quarter of a km/h either way, as in healthy.py. */
+const ONE_SPEED_KMH = 0.5;
+
+/** Adds `dt` seconds at `kmh`, and drops the oldest part until what is left counts as one running speed. */
+export function hold(held: Held, kmh: number, dt: number): Held {
+  if (kmh < RUN_FROM_KMH) return held.length ? [] : held;
+  const last = held.at(-1);
+  if (last?.kmh === kmh) return [...held.slice(0, -1), { kmh, s: last.s + dt }];
+  const next = [...held, { kmh, s: dt }];
+  const from = next.findLastIndex((_, i) => {
+    const speeds = next.slice(i).map((h) => h.kmh);
+    return Math.max(...speeds) - Math.min(...speeds) > ONE_SPEED_KMH + 1e-9;
+  });
+  return next.slice(from + 1);
+}
+
+/** Why the healthy line is a guess here rather than something the tests show: plain sentences, none when it is not. */
+export function outsideData(
+  model: Healthy, body: BySex<Responses>, sex: Person["sex"], who: { age: number; heightCm: number; weightKg: number }, kmh: number, held: Held,
+): string[] {
+  const reasons: string[] = [];
+  // With no sex given both lines are averaged, so either one being outside counts.
+  const sexes = sex ? [sex] : (["female", "male"] as const);
+  const many = { female: "women", male: "men" }, one = { female: "a woman", male: "a man" };
+  const unknown = sexes.filter((x) => !model.reach[x]);
+  if (unknown.length) reasons.push(`The data has too few ${unknown.map((x) => many[x]).join(" and too few ")} to say what it covers.`);
+  const known = sexes.flatMap((x) => (model.reach[x] ? [{ name: many[x], reach: model.reach[x] }] : []));
+  const check = (what: string, value: number, key: "age" | "heightCm" | "weightKg") => {
+    const missed = known.filter(({ reach }) => value < reach[key][0] || value > reach[key][1]);
+    if (missed.length)
+      reasons.push(`${what} is outside the data (${missed.map(({ name, reach }) => `${reach[key][0]} to ${reach[key][1]} for ${name}`).join(", ")}).`);
+  };
+  check(`Age ${who.age}`, who.age, "age");
+  check(`Height ${who.heightCm} cm`, who.heightCm, "heightCm");
+  check(`Weight ${who.weightKg} kg`, who.weightKg, "weightKg");
+  const speed = `${Math.round(kmh * 10) / 10} km/h`;
+  const slower = known.filter(({ reach }) => kmh > reach.maxKmh);
+  if (slower.length)
+    reasons.push(`${speed} is faster than the tests cover (up to ${slower.map(({ name, reach }) => `${reach.maxKmh} for ${name}`).join(", ")}).`);
+  const beyond = sexes.filter((x) => rawDemand(body[x], kmh) > 1);
+  if (beyond.length) reasons.push(`${speed} is above the top speed expected for ${beyond.map((x) => one[x]).join(" or ")} of this age and build.`);
+  if (held.reduce((sum, h) => sum + h.s, 0) > model.steadyRunningS)
+    reasons.push(`This running speed has been held for longer than the tests cover (${model.steadyRunningS} s).`);
+  return reasons;
 }
 
 export const responseGoal = (p: Response, demand: number) => p.rest + (p.top - p.rest) * demand ** p.bend;

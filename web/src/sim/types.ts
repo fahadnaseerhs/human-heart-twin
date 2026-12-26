@@ -24,6 +24,7 @@ export interface Snapshot {
   /** Seconds since the session began. */
   t: number;
   mode: Mode;
+  /** The patient's own speed: chosen in exercise, falling to 0 before the chaos in the worst case, 0 otherwise. */
   kmh: number;
   /** Null when this patient has no exercise simulation. */
   patient: Reading | null;

@@ -2,13 +2,14 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { bundlesFolder } from "./scripts/bundle-files.mjs";
+import { reportFiles } from "./scripts/report-files.mjs";
 import { serveBundles } from "./scripts/serve-bundles.mjs";
 
 const web = fileURLToPath(new URL(".", import.meta.url));
 const bundles = bundlesFolder().replaceAll("\\", "/");
 
 export default defineConfig({
-  plugins: [react(), serveBundles()],
+  plugins: [react(), serveBundles(), reportFiles()],
   server: {
     host: "127.0.0.1",
     port: 5180,

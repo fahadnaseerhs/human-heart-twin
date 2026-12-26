@@ -3,7 +3,7 @@ import * as T from "three";
 import type { HeartData, RhythmData } from "../data/types";
 import type { Snapshot } from "../sim/types";
 import type { Squeeze } from "./blood";
-import { Eye } from "./eye";
+import { Eye, type Pair } from "./eye";
 import {
   BEAT, clamp, ease, FULL_SHAPE, hasStopped, heartTime, isAttack, kickAt, mix, shapeFor, squeezeAt, squeezeStart,
   starvedShare, STOPPED_SHAPE, wrap, type Shape,
@@ -38,6 +38,8 @@ export interface HeartState {
   readonly squeeze: number;
   /** 400 outside, 45 deepest. */
   readonly near: number;
+  /** Turned from the heart's own front, in radians: around, and over. */
+  readonly turned: readonly [around: number, over: number];
   /** 0 outside, 1 deepest. */
   readonly depth: number;
   readonly open: number;
@@ -82,7 +84,7 @@ interface Pose extends Squeeze {
   shape: Shape;
 }
 
-export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZoomedOut(): void; pageScrolls?: boolean }): HeartHandle {
+export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZoomedOut(): void; pageScrolls?: boolean; pair?: Pair }): HeartHandle {
   const ren = new T.WebGLRenderer({ antialias: true, stencil: true, alpha: true });
   ren.setClearColor(0, 0);
   ren.localClippingEnabled = true;
@@ -93,7 +95,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
   el.prepend(ren.domElement);
 
   const scene = new T.Scene(), plane = new T.Plane(new T.Vector3(0, 0, -1), 1e4);
-  const U = makeUniforms(), M = makeMaterials(U, plane), eye = new Eye(el, ren.domElement, o.onZoomedOut, o.pageScrolls);
+  const U = makeUniforms(), M = makeMaterials(U, plane), eye = new Eye(el, ren.domElement, o.onZoomedOut, o.pageScrolls, o.pair);
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   lights(scene, eye.cam);
 
@@ -306,7 +308,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
         leftMl: model?.blood.leftMl(pose) ?? 0,
         rhythm: fits() ? "simulated" : "none", rhythmFrame,
         sources: model ? heartSources(model.info, fits()) : [],
-        squeeze: pose.c, near: eye.near, depth: clamp(eye.depth), open: eye.open, deep: eye.deep, clear: eye.clear, focus: eye.focus,
+        squeeze: pose.c, near: eye.near, turned: eye.turned, depth: clamp(eye.depth), open: eye.open, deep: eye.deep, clear: eye.clear, focus: eye.focus,
         passed: { ...model?.blood.passed },
         memory: { geometries: ren.info.memory.geometries, textures: ren.info.memory.textures },
       };

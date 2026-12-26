@@ -1,14 +1,11 @@
-// The body in exercise. Until the reader switches the preview on, it stays in the shadow with its controls off.
+// The body in exercise. It stays in the shadow until this patient has an exercise simulation and it is switched on.
 import { lazy, Suspense, useRef, useState } from "react";
-import { DRAWING_NOTES } from "../body/gait";
 import type { HealthyModel, Patient } from "../data/types";
 import type { Panel } from "../sim/session";
 import type { Person, Snapshot } from "../sim/types";
 import { useStore } from "../state/store";
 import { Catch } from "./Catch";
 import { bodyLabel, effort, forBody } from "./drawing";
-import { DrawingNotes } from "./DrawingNotes";
-import { unfinished } from "./features";
 import { LineNotes } from "./LineNotes";
 import { ModeBar } from "./ModeBar";
 import { PersonForm } from "./PersonForm";
@@ -20,18 +17,17 @@ import { Vitals } from "./Vitals";
 
 const Body = lazy(() => import("../body/Body").then((m) => ({ default: m.Body })));
 
+/** The part that is not finished, in the shadow: what it will be, and no numbers. */
 export function BodyShadow({ simulated, onSettings }: { simulated: boolean; onSettings(): void }) {
   return (
     <div className="shadow">
       <img src={`${import.meta.env.BASE_URL}body/still.webp`} alt="" loading="lazy" />
       <div>
-        <p className="big">Not ready yet</p>
+        <p className="big">{simulated ? "Switched off" : "Not ready yet"}</p>
         <p>This part will show the body walking and running, and how this heart copes.</p>
-        <ul className="locked">
-          {[{ name: "Body and exercise", why: "Early preview. Switch it on in Settings." }, ...unfinished(simulated)].map(({ name, why }) => (
-            <li key={name}><button type="button" disabled>{name}</button><small>{why}</small></li>
-          ))}
-        </ul>
+        <div className="locked">
+          {["Exercise", "Worst case", "Arteries"].map((name) => <button key={name} type="button" disabled>{name}</button>)}
+        </div>
         <button type="button" className="quiet" onClick={onSettings}>Open Settings</button>
       </div>
     </div>
@@ -74,7 +70,6 @@ export function BodySection({ patient, healthy, snapshot, panel, person }: BodyS
             </Catch>
           </div>
           {label && <p className="stage-label" data-testid="stage-label">{label}</p>}
-          <div className="stage-foot"><DrawingNotes notes={DRAWING_NOTES} /></div>
         </div>
         <div className="left">
           <Sentence {...sentence(snapshot, panel, person)} />

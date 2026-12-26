@@ -14,6 +14,11 @@ interface Shown {
   tags: Tags;
 }
 
+/** Shared by hearts that turn and zoom together. The one touched last leads. */
+export interface Pair {
+  lead: Eye | null;
+}
+
 export class Eye {
   readonly cam = new T.PerspectiveCamera(30, 1, 2, 1500);
   /** 0 is the whole heart, 1 is cut open. */
@@ -37,7 +42,7 @@ export class Eye {
   private readonly dir = new T.Vector3();
 
   /** `pageScrolls`: a plain wheel or an upward swipe belongs to the page; Ctrl and the wheel, or a pinch, zooms. */
-  constructor(el: HTMLElement, canvas: HTMLCanvasElement, onZoomedOut: () => void, private readonly pageScrolls = false) {
+  constructor(el: HTMLElement, canvas: HTMLCanvasElement, onZoomedOut: () => void, private readonly pageScrolls = false, private readonly pair: Pair = { lead: null }) {
     this.el = el;
     this.onZoomedOut = onZoomedOut;
     this.orbit = new OrbitControls(this.cam, canvas);
@@ -67,8 +72,29 @@ export class Eye {
     return HOME * this.fit;
   }
 
+  /** How far the eye has turned from this heart's own front, in radians: around, and over. */
+  get turned(): readonly [around: number, over: number] {
+    const now = new T.Spherical().setFromVector3(this.cam.position.clone().sub(this.orbit.target)), front = this.front();
+    return [now.theta - front.theta, now.phi - front.phi];
+  }
+  private front() {
+    return new T.Spherical().setFromVector3(new T.Vector3(...(this.shown?.model.info.face ?? [0, 0.3, 1])));
+  }
+  /** Hearts lie differently in each chest, so the turn from the heart's own front is copied, not the place in the room. */
+  private followLead() {
+    const { lead } = this.pair;
+    if (!lead || lead === this || !this.shown || !lead.shown) return;
+    const zoom = lead.goal / lead.fit / (this.goal / this.fit);
+    if (Math.abs(zoom - 1) > 1e-3 && !(zoom > 1 && this.goal >= this.home - 1)) this.zoomBy(zoom);
+    const [around, over] = lead.turned, front = this.front();
+    front.set(this.dist, clamp(front.phi + over, 0.05, 3.09), front.theta + around);
+    this.cam.position.setFromSpherical(front).add(this.orbit.target);
+  }
+
   private listen(canvas: HTMLCanvasElement) {
     const { el } = this, { signal } = this.listeners;
+    for (const touch of ["pointerdown", "touchstart", "keydown", "wheel"] as const)
+      el.addEventListener(touch, () => { this.pair.lead = this; }, { signal, capture: true, passive: true });
     const place = (x: number, y: number) => {
       const r = el.getBoundingClientRect();
       return [x - r.left, y - r.top] as const;
@@ -113,6 +139,7 @@ export class Eye {
     this.cam.position.setFromSpherical(s).add(this.orbit.target);
   }
   goHome() {
+    this.pair.lead = null;
     this.goal = this.dist = this.home;
     this.aim.set(0, 0, 0);
     this.aimGoal.set(0, 0, 0);
@@ -185,6 +212,7 @@ export class Eye {
   move(ms: number, plane: T.Plane) {
     const { cam, aim, orbit, dir } = this, k = 1 - Math.exp(-clamp(ms, 0, 400) / 110);
     if (this.grip >= 0 && this.shown) this.shown.model.blood.node(this.grip, this.aimGoal);
+    this.followLead();
     const was = this.v.copy(aim).clone();
     this.dist += (this.goal - this.dist) * k;
     aim.lerp(this.aimGoal, this.grip >= 0 ? Math.max(k, 0.16) : k);
@@ -213,6 +241,7 @@ export class Eye {
     this.goal *= this.fit / old;
   }
   dispose() {
+    if (this.pair.lead === this) this.pair.lead = null;
     this.listeners.abort();
     this.orbit.dispose();
   }

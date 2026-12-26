@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { LoadError } from "../../data/load";
 import { loadCine, type Cine } from "./files";
 
-/** The scan does not record its heart rate; this is the resting rate the old page assumed. */
+/** The scan does not record its heart rate, so this playback speed is assumed. The project report says so. */
 export const SCAN_BPM = 67;
 const SCALE = 3;
 /** Each part has its own colour and its own kind of line, so colour is not the only sign. */
@@ -76,11 +76,6 @@ export default function Scan({ patientId, frames }: { patientId: string; frames:
   if (problems.scan) return <p role="alert">{problems.scan}</p>;
   return (
     <>
-      <p>
-        Magnetic resonance imaging (MRI) of this patient at rest: one cross-section
-        {cine && ` (slice ${cine.slice})`}, {frames} pictures of one beat. Playback speed is assumed: {SCAN_BPM} beats a
-        minute.
-      </p>
       <canvas
         ref={canvas}
         className="dd-scan"

@@ -24,8 +24,13 @@ function useFile<T>(id: string | null, read: (signal: AbortSignal) => Promise<T>
   return got;
 }
 
-export function useHeart(enabled: boolean, patient: Patient, attacked: boolean) {
-  const { id, rhythm: info } = patient;
+/** The healthy heart to compare with, once `enabled`; null when it is not there or cannot be used. */
+export function useHealthyHeart(enabled: boolean, id: string) {
+  const heart = useFile<HeartData>(enabled ? id : null, (signal) => loadHeart(id, "rest", signal));
+  return heart?.data ?? null;
+}
+
+export function useHeart(enabled: boolean, { id, rhythm: info }: Pick<Patient, "id" | "rhythm">, attacked: boolean) {
   const which = attacked ? "attack" : "rest";
   const heart = useFile<HeartData>(enabled ? `${id} ${which}` : null, (signal) => loadHeart(id, which, signal));
   const rhythm = useFile<RhythmData>(enabled && info && attacked ? id : null, (signal) => loadRhythm(id, info!, signal));

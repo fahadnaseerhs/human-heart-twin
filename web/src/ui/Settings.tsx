@@ -1,15 +1,15 @@
-// Switches for the parts that are not finished. A part that does not exist yet has a switch that cannot be turned on.
+// Switches for the parts still being built. One that is not ready cannot be turned on.
 import { useEffect, useRef } from "react";
-import { unfinished } from "./features";
 
 interface SettingsProps {
   body: boolean;
+  /** This patient has an exercise simulation. */
   simulated: boolean;
   onBody(on: boolean): void;
   onClose(): void;
 }
 
-function Switch({ name, why, on, disabled, onChange }: { name: string; why: string; on: boolean; disabled?: boolean; onChange?(on: boolean): void }) {
+function Switch({ name, why, on, disabled, onChange }: { name: string; why: string; on: boolean; disabled: boolean; onChange?(on: boolean): void }) {
   return (
     <label className="switch">
       <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => onChange?.(e.target.checked)} />
@@ -29,8 +29,9 @@ export function Settings({ body, simulated, onBody, onClose }: SettingsProps) {
         <button type="button" className="quiet" onClick={onClose}>Close</button>
       </div>
       <p className="detail">Parts still being built. Each can be switched on when it is ready.</p>
-      <Switch name="Body and exercise" why="Early preview. The body is a healthy person, not this patient." on={body} onChange={onBody} />
-      {unfinished(simulated).map(({ name, why, ready }) => <Switch key={name} name={name} why={why} on={ready && body} disabled />)}
+      <Switch name="Body, exercise and worst case" on={body && simulated} disabled={!simulated} onChange={onBody}
+        why={simulated ? "Ready for this heart." : "Not ready. The exercise model has not passed its test."} />
+      <Switch name="Arteries and blockages" on={false} disabled why="Not ready. It is being built." />
     </div>
   );
 }

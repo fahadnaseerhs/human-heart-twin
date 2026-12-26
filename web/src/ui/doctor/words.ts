@@ -9,6 +9,14 @@ export const DISEASE: Record<string, [plain: string, medical: string]> = {
   ARV: ["Right side problem", "abnormal right ventricle"],
 };
 
+/** The real patient whose heart shows each disease. The numbers appear only in the project report. */
+export const CASES = [
+  ["patient061", "NOR"], ["patient001", "DCM"], ["patient021", "HCM"], ["patient041", "MINF"], ["patient081", "ARV"],
+] as const;
+export const HEALTHY_CASE = "patient061";
+/** The page opens on a diseased heart. */
+export const FIRST_CASE = "patient001";
+
 /** One plain sentence on what each answer means. */
 export const MEANING: Record<string, string> = {
   NOR: "Its size and squeeze look like those of healthy hearts.",

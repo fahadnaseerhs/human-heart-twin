@@ -83,29 +83,6 @@ export function vitals(s: Snapshot | null, card: Card | null, person: Person, ty
   ];
 }
 
-/** The numbers beside the heart: what this heart does with each beat, now. */
-export function heartNumbers(s: Snapshot, card: Card): VitalValue[] {
-  const r = s.patient ?? s.resting;
-  const m = card.measured;
-  const scan = s.mode === "rest";
-  const from = (why: string): Pick<VitalValue, "kind" | "why"> => scan ? { kind: "measured", why } : { kind: "simulated", why: s.mode === "attack" || s.mode === "worst" ? ATTACK : SIMULATED };
-  const perBeat = scan ? m.lv_sv_ml : r && r.bpm > 0 ? (r.litresMin * 1000) / r.bpm : 0;
-  const value = (x: string) => (r ? x : null);
-  const all: VitalValue[] = [
-    { name: "Pumped out each beat", value: value(String(Math.round(scan ? m.lv_ef_pct : (r?.efPct ?? 0)))), unit: "% of its blood",
-      ...from("The share of its blood the left chamber pumps out with each beat, measured on this patient's MRI at rest.") },
-    { name: "Blood each beat", value: value(String(Math.round(perBeat))), unit: "mL",
-      ...from("What the left chamber holds when full, less what is left after the squeeze, measured on this patient's MRI.") },
-    { name: "Pulse", value: value((r?.bpm ?? 0).toFixed(0)), unit: "a minute", ...(s.patient && s.mode === "exercise"
-      ? { kind: "simulated" as const, why: SIMULATED }
-      : { kind: "assumed" as const, why: s.mode === "attack" ? "In the heart attack the pulse goes to a fixed 100, an input to the blood flow model."
-        : "The scan came without a pulse, so the heart is shown at an assumed resting pulse." }) },
-    { name: "Blood each minute", value: value((r?.litresMin ?? 0).toFixed(1)), unit: "L", kind: "simulated",
-      why: "The pulse times the blood of each beat. The pulse is assumed, so this is not a measurement." },
-  ];
-  return all.map((v) => (v.value === null ? { ...v, missing: NOT_AVAILABLE } : v));
-}
-
 /** One short sentence for the state the heart is in, and one line of detail when there is something to add. */
 export function sentence(s: Snapshot, panel: Panel, person: Person): { text: string; detail?: string } {
   if (s.stage === "starved") return { text: "The front artery is shut. Part of the heart wall gets no blood." };

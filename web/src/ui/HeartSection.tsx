@@ -1,112 +1,106 @@
-// The first thing on the page: this patient's heart, cut open and beating, with its blood moving.
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+// This heart: the patient's own beating heart beside a healthy one, at the same scale, turned together.
+import { lazy, Suspense, useRef, useState } from "react";
 import type { Patient } from "../data/types";
 import type { HeartHandle } from "../heart/engine";
-import type { Snapshot } from "../sim/types";
-import { useStore } from "../state/store";
+import type { Pair } from "../heart/eye";
 import { Catch } from "./Catch";
+import { Compare } from "./Compare";
 import WallMap from "./doctor/WallMap";
-import { forHeart, heartLabel, heartNotes } from "./drawing";
-import { DrawingNotes } from "./DrawingNotes";
-import { heartNumbers } from "./reading";
-import { useHeart } from "./useHeart";
+import { disease, MEANING, percent } from "./doctor/words";
+import { HeartButtons } from "./HeartButtons";
+import { restingBeat } from "./restingBeat";
+import { useHealthyHeart, useHeart } from "./useHeart";
 import { useOnScreen } from "./useOnScreen";
-import { Vitals } from "./Vitals";
 
 // Asked for at once, while the patient list is still being read.
 const heartModule = import("../heart/HeartView");
-const HeartView = lazy(() => heartModule.then((m) => ({ default: m.HeartView })));
+export const HeartView = lazy(() => heartModule.then((m) => ({ default: m.HeartView })));
+export const NO_DRAWING = <p className="stage-words">The heart could not be drawn in this browser.</p>;
 
-export function HeartSection({ patient, snapshot }: { patient: Patient; snapshot: Snapshot }) {
+export function HeartSection({ patient, healthy }: { patient: Patient; healthy: Patient | null }) {
   const box = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(box);
-  const [handle, setHandle] = useState<HeartHandle | null>(null);
+  const [pair] = useState<Pair>({ lead: null });
+  const [own, setOwn] = useState<HeartHandle | null>(null);
+  const [other, setOther] = useState<HeartHandle | null>(null);
+  const [drawn, setDrawn] = useState<string | null>(null);
   const [inside, setInside] = useState(true);
-  const [moving, setMoving] = useState(false);
   const [area, setArea] = useState(0);
-  const setMode = useStore((s) => s.setMode);
-  const attacked = snapshot.mode === "attack" || snapshot.mode === "worst";
-  const { heart, rhythm, error } = useHeart(true, patient, attacked);
-  const weak = !!patient.card.flags.LOW_THICKENING?.length;
-  const thick = !attacked && !!patient.card.flags.HYPERTROPHY?.length;
-  const shown = heart !== null && handle !== null && !error;
+  const { heart, error } = useHeart(true, patient, false);
+  const { card } = patient;
 
-  // A new patient's heart opens by itself. The same patient's heart attack keeps the reader's place.
-  const opened = useRef<string | null>(null);
-  const ready = () => {
-    if (opened.current === patient.id) return;
-    opened.current = patient.id;
-    handle?.goInside();
-  };
-  const look = (into: boolean) => {
-    setInside(into);
-    if (into) handle?.goInside();
-    else handle?.goHome();
-  };
-  const beatOn = (on: boolean) => {
-    handle?.allowMotion(on);
-    setMoving(on);
-  };
-  useEffect(() => () => handle?.pick(0), [handle]);
+  // The healthy heart waits until this patient's heart is on screen, so that the first picture comes soon.
+  const compared = healthy !== null && healthy.id !== patient.id;
+  const healthyHeart = useHealthyHeart(compared && drawn !== null, healthy?.id ?? "");
+  const beside = compared && healthyHeart !== null;
 
-  // Read about twice a second, with the page's numbers.
-  const state = shown ? handle.state : undefined;
-  const canBeat = snapshot.patient !== null || snapshot.resting !== null;
+  /** Each new heart opens at the start view, and so does the one beside it. */
+  const ready = (id: string) => {
+    if (id === patient.id) setDrawn(id);
+    setInside(true);
+    own?.goInside();
+    other?.goInside();
+  };
+
+  const state = own?.state;
+  const shown = heart !== null && own !== null && !error;
+  const now = () => performance.now() / 1000;
+  const weak = !!card.flags.LOW_THICKENING?.length, thick = !!card.flags.HYPERTROPHY?.length;
 
   return (
-    <div className="heart-grid" data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}>
-      <div className="heart-box" ref={box}>
-        <Catch instead={<p className="stage-words">The heart could not be drawn in this browser.</p>}>
-          <Suspense fallback={null}>
-            <HeartView heart={heart} rhythm={rhythm} area={area} visible={onScreen && heart !== null} pageScrolls
-              snapshot={() => { const s = useStore.getState().read(); return s && forHeart(s); }}
-              onReady={ready} onHandle={setHandle} />
-          </Suspense>
-        </Catch>
-        {error && <p className="stage-words" role="alert">{error}</p>}
-        {!heart && !error && <p className="stage-words">Reading the heart…</p>}
-      </div>
-
+    <div className={beside ? "heart-grid two" : "heart-grid"} ref={box} data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}
+      data-turned={state?.turned?.map((x) => x.toFixed(2)).join(" ")} data-healthy-turned={beside ? other?.state.turned?.map((x) => x.toFixed(2)).join(" ") : undefined}>
       <div className="heart-words">
-        <h2>{heartLabel(snapshot) ?? "This patient's heart"}</h2>
-        <p className="moment">{attacked ? "A what-if: the front artery is shut and part of the wall gets no blood." : "Blood fills the lower chambers, then they squeeze it out to the body and the lungs."}</p>
-        <div className="choice" role="group" aria-label="What to show">
-          <button type="button" aria-pressed={!attacked} onClick={() => setMode("rest")}>At rest</button>
-          <button type="button" aria-pressed={attacked} onClick={() => setMode("attack")}>Heart attack</button>
-        </div>
+        <h2>{disease(card.doctors)}</h2>
+        <p className="moment">{MEANING[card.doctors]}</p>
+        <Compare card={card} healthy={healthy?.card ?? null} />
+        <p>Our AI predicts: <a href="#diagnosis">{disease(card.top)}, {percent(card.probabilities[card.top]!)} chance</a></p>
         {(weak || thick) && (
           <ul className="colours">
-            {weak && <li><i className="weak" />Purple wall: thickens too little{attacked && ", before the attack"}</li>}
+            {weak && <li><i className="weak" />Purple wall: weak, thickens too little</li>}
             {thick && <li><i className="thick" />Yellow wall: too thick</li>}
           </ul>
         )}
-        {state?.shape.note && <p className="detail">{state.shape.note}</p>}
-        {snapshot.mode !== "worst" && <Vitals values={heartNumbers(snapshot, patient.card)} />}
       </div>
+
+      <figure className="heart-own">
+        <div className="heart-box">
+          <Catch instead={NO_DRAWING}>
+            <Suspense fallback={null}>
+              <HeartView heart={heart} rhythm={null} area={area} visible={onScreen && heart !== null} pageScrolls pair={pair} name="This heart"
+                snapshot={() => restingBeat(patient.story.work[0]!, now())} onReady={ready} onHandle={setOwn} />
+            </Suspense>
+          </Catch>
+          {error && <p className="stage-words" role="alert">{error}</p>}
+          {!heart && !error && <p className="stage-words">Reading the heart…</p>}
+        </div>
+        {beside && <figcaption>This heart</figcaption>}
+      </figure>
+      {beside && (
+        <figure className="heart-other">
+          <div className="heart-box">
+            <Catch instead={NO_DRAWING}>
+              <Suspense fallback={null}>
+                <HeartView heart={healthyHeart} rhythm={null} visible={onScreen} pageScrolls pair={pair} name="Healthy heart"
+                  snapshot={() => restingBeat(healthy.story.work[0]!, now())} onReady={ready} onHandle={setOther} />
+              </Suspense>
+            </Catch>
+          </div>
+          <figcaption>A healthy heart, same scale</figcaption>
+        </figure>
+      )}
 
       <div className="heart-tools">
-        {shown && (
-          <div className="stage-buttons">
-            <button type="button" className="quiet" onClick={() => look(!inside)}>{inside ? "See the outside" : "See the blood inside"}</button>
-            <button type="button" className="quiet" onClick={() => handle.zoomBy(0.8)}>Zoom in</button>
-            <button type="button" className="quiet" onClick={() => handle.zoomBy(1.25)}>Zoom out</button>
-            <button type="button" className="quiet" onClick={() => look(true)}>Back to start</button>
-            {canBeat && state?.heldStill && <button type="button" className="quiet" onClick={() => beatOn(true)}>Show the beat</button>}
-            {moving && !state?.heldStill && <button type="button" className="quiet" onClick={() => beatOn(false)}>Hold still</button>}
-          </div>
-        )}
-        <p className="detail">Drag to turn the heart.</p>
+        {shown && <HeartButtons hearts={[own, other]} inside={inside} startInside onInside={setInside} />}
+        <p className="detail">Drag to turn. Shown at an assumed resting pulse of {Math.round(patient.story.work[0]!.bpm)}.</p>
       </div>
 
-      <div className="heart-more">
-        <details className="fold" onToggle={(e) => { if (!e.currentTarget.open) setArea(0); }}>
-          <summary>Areas of the heart wall</summary>
-          <div className="dd dd-inline">
-            <WallMap key={patient.id} card={patient.card} attackAreas={patient.story.attack.areas} attacked={attacked} onPickArea={setArea} />
-          </div>
-        </details>
-        <DrawingNotes notes={state ? heartNotes(state) : []} />
-      </div>
+      <details className="fold heart-more" onToggle={(e) => { if (!e.currentTarget.open) setArea(0); }}>
+        <summary>Touch an area of the wall to find it on the heart</summary>
+        <div className="dd dd-inline">
+          <WallMap key={patient.id} card={card} attackAreas={[]} attacked={false} onPickArea={setArea} />
+        </div>
+      </details>
     </div>
   );
 }

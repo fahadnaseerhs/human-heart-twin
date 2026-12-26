@@ -1,7 +1,7 @@
-// Parts of the page that are not finished, and whether the reader has switched them on. Kept in this browser only.
+// The body and exercise part: switched on in Settings, and only once this patient has an exercise simulation.
 import { useState } from "react";
 
-const KEY = "heart-twin-body-preview";
+const KEY = "heart-twin-body";
 
 const saved = () => {
   try {
@@ -11,7 +11,7 @@ const saved = () => {
   }
 };
 
-export function useBodyPreview() {
+export function useBodySwitch() {
   const [on, setOn] = useState(saved);
   return [on, (next: boolean) => {
     setOn(next);
@@ -22,10 +22,3 @@ export function useBodyPreview() {
     }
   }] as const;
 }
-
-/** What is still being built. `simulated`: this patient has an exercise simulation. */
-export const unfinished = (simulated: boolean) => [
-  { name: "This patient's exercise numbers", ready: simulated, why: simulated ? "Ready. Shown in the body section." : "Not ready. The exercise model has not passed its test." },
-  { name: "Worst case", ready: simulated, why: simulated ? "Ready. Shown in the body section." : "Not ready. It needs this patient's exercise numbers." },
-  { name: "Arteries and blockages", ready: false, why: "Not ready. It is being built." },
-];

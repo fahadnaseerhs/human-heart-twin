@@ -1,56 +1,84 @@
-// Our prediction in plain words. Every number is copied from the saved result; the long version is folded away.
+// How the AI reached its answer, in the order it happened. Every number is copied from the saved files.
 import { lazy, Suspense, useEffect, useState } from "react";
+import { LoadError } from "../data/load";
 import type { Card } from "../data/types";
 import { Catch } from "./Catch";
-import { Chances } from "./doctor/AiResult";
-import { loadScores, type Scores } from "./doctor/files";
-import { disease, MEANING, percent, reason } from "./doctor/words";
+import { Compare } from "./Compare";
+import { Chances } from "./doctor/Chances";
+import { loadBundle, type Result } from "./doctor/files";
+import Scan from "./doctor/Scan";
+import { disease, percent, reason } from "./doctor/words";
 
-const Details = lazy(() => import("./doctor/Drawer").then((m) => ({ default: m.Details })));
+const AllPatients = lazy(() => import("./AllPatients"));
 
-export function Diagnosis({ card, bodyShown }: { card: Card; bodyShown: boolean }) {
-  const [scores, setScores] = useState<Scores | null>(null);
-  const [open, setOpen] = useState(false);
+/** The heart file's copy of the answer must be the result file's. */
+const differs = (card: Card, r: Result) =>
+  card.top !== r.top || Object.entries(r.probabilities).some(([group, p]) => card.probabilities[group] !== p);
+
+export function Diagnosis({ card, healthy, near }: { card: Card; healthy: Card | null; near: boolean }) {
+  const [result, setResult] = useState<Result | string | null>(null);
   useEffect(() => {
+    if (!near) return;
     const abort = new AbortController();
-    loadScores(abort.signal).then(setScores, () => {}); // without the scores that one sentence is left out
+    loadBundle(card.pid, abort.signal).then(setResult, (error: unknown) => {
+      if (abort.signal.aborted) return;
+      if (!(error instanceof LoadError)) console.error(error);
+      setResult(error instanceof LoadError ? error.message : "The result file could not be read.");
+    });
     return () => abort.abort();
-  }, []);
+  }, [card.pid, near]);
 
-  const [second] = Object.entries(card.probabilities).filter(([group]) => group !== card.top).sort((a, b) => b[1] - a[1]);
+  const saved = typeof result === "string" ? null : result;
   const chance = card.probabilities[card.top]!;
+  const [second] = Object.entries(card.probabilities).filter(([group]) => group !== card.top).sort((a, b) => b[1] - a[1]);
   const unsure = card.lowConfidence || chance < 0.75;
   return (
     <>
-      <div className="answer" data-testid="prediction" data-top={card.top}>
-        <p className="detail">From this patient's MRI, our AI predicts</p>
-        <p className="big">{disease(card.top)}</p>
-        <p className="meaning">{MEANING[card.top]}</p>
-        <p>
-          {unsure ? "It is not very sure" : "It is sure of this"}: {percent(chance)} chance.
-          {unsure && second && ` Its second answer is "${disease(second[0])}", ${percent(second[1])}.`}
-        </p>
-        <p>
-          The doctors recorded: {disease(card.doctors)}. {card.doctors === card.top ? "The AI agrees." : "The AI disagrees."}
-        </p>
-      </div>
-      <div className="why">
-        <h3>Chance of each answer</h3>
-        <div className="dd dd-inline"><Chances odds={card.probabilities} /></div>
-        <h3>What the AI looked at most</h3>
-        <ul>{card.reasons.map((r) => <li key={r.feature}>{reason(r)}</li>)}</ul>
-        {scores && <p className="detail">On {scores.diagnosis.patients} patients it had not trained on, the AI named the disease correctly {scores.diagnosis.correct} times.</p>}
-      </div>
-      <details className="fold full" onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>Full details: measurements, MRI scan and method</summary>
-        {open && (
-          <div className="dd dd-inline">
-            <Catch instead={<p>The details could not be opened.</p>}>
-              <Suspense fallback={<p>Opening…</p>}><Details patientId={card.pid} showBodyCredit={bodyShown} /></Suspense>
-            </Catch>
+      <ol className="steps">
+        <li>
+          <h3>The AI finds the heart</h3>
+          <p>This patient's real MRI. The coloured lines are drawn by our first AI.</p>
+          {typeof result === "string" && <p role="alert">{result}</p>}
+          {saved && <div className="dd dd-inline"><Scan patientId={card.pid} frames={saved.frames} /></div>}
+        </li>
+        <li>
+          <h3>The heart is measured</h3>
+          <p>From those lines we measure its size, its squeeze and its wall.</p>
+          <Compare card={card} healthy={healthy} />
+        </li>
+        <li className="wide" data-testid="prediction" data-top={card.top}>
+          <h3>A second AI predicts the disease</h3>
+          <p className="big">{disease(card.top)}</p>
+          <p className="lead">
+            {percent(chance)} chance. {unsure ? "It is not very sure." : "It is sure of this answer."}
+            {unsure && second && ` Its second answer is "${disease(second[0])}", ${percent(second[1])}.`}
+          </p>
+          {saved && differs(card, saved) && <p role="alert">The saved files disagree about this answer. Rebuild the heart file.</p>}
+          <div className="split">
+            <div>
+              <h4>Chance of each answer</h4>
+              <div className="dd dd-inline"><Chances odds={card.probabilities} /></div>
+            </div>
+            <div>
+              <h4>Its three main reasons</h4>
+              <ul>{card.reasons.slice(0, 3).map((r) => <li key={r.feature}>{reason(r)}</li>)}</ul>
+            </div>
           </div>
-        )}
-      </details>
+        </li>
+        <li className="wide" data-testid="recorded" data-group={card.doctors}>
+          <h3>Was it right?</h3>
+          <p className="lead">
+            {card.doctors === card.top ? "Yes." : "No."} The doctors recorded: {disease(card.doctors)}.
+            {saved?.unseen && " This AI had never seen this patient before."}
+          </p>
+        </li>
+      </ol>
+      <section className="everyone" aria-labelledby="everyone-title">
+        <h2 id="everyone-title">How often is it right?</h2>
+        <Catch instead={<p>The answers for all patients could not be opened.</p>}>
+          <Suspense fallback={<p>Opening…</p>}><AllPatients /></Suspense>
+        </Catch>
+      </section>
     </>
   );
 }

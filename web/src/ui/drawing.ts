@@ -1,8 +1,6 @@
 // What the body and the heart are given to draw. With an exercise simulation both follow the patient. Without one the body
 // follows the healthy line and the heart beats at rest: those readings are made here, for the drawing only, so that the
 // numbers on the page can never mistake them for the patient's.
-import type { HeartState } from "../heart/engine";
-import type { Origin } from "../heart/sources";
 import { peakBpm } from "../sim/peak";
 import type { Panel } from "../sim/session";
 import type { Person, Reading, Snapshot } from "../sim/types";
@@ -33,8 +31,3 @@ export function effort(s: Snapshot | null, panel: Panel | null, person: Person):
   const HEALTHY_EF = 60; // any value over 40 picks the equation from healthy adults
   return s.healthy && s.healthy.bpm / peakBpm(person.age, person.restBpm, HEALTHY_EF).centre;
 }
-
-const ORIGINS: Record<Origin, string> = {
-  patient: "this patient", learned: "learned", reference: "borrowed", simulated: "simulated", drawn: "drawn by choice",
-};
-export const heartNotes = (state: HeartState) => state.sources.map((s) => `${s.part} (${ORIGINS[s.origin]}): ${s.text}`);

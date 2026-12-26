@@ -4,6 +4,7 @@ import { LoadError, loadHealthy, loadPatient, loadPatients } from "../data/load"
 import type { HealthyModel, Patient, PatientRef } from "../data/types";
 import { DEFAULT_PERSON } from "../sim/assumptions";
 import { useStore } from "../state/store";
+import { FIRST_CASE } from "./doctor/words";
 
 const inWords = (error: unknown) => {
   if (error instanceof LoadError) return error.message;
@@ -24,7 +25,7 @@ export function usePatient() {
     loadPatients().then(
       (list) => {
         setPatients(list);
-        setChosen(list[0]?.id ?? null);
+        setChosen((list.find((p) => p.id === FIRST_CASE) ?? list[0])?.id ?? null);
       },
       (error: unknown) => setListError(inWords(error)),
     );

@@ -8,7 +8,7 @@ const FIRST_KMH = 5;
 const NAMES: [Mode, string][] = [["rest", "Rest"], ["exercise", "Exercise"], ["attack", "Heart attack"], ["worst", "Worst case"]];
 
 export function ModeBar({ ready, canExercise }: { ready: boolean; canExercise: boolean }) {
-  const { mode, kmh, setMode, setKmh } = useStore();
+  const { mode, kmh, snapshot, setMode, setKmh } = useStore();
   const choose = (next: Mode) => {
     if (next === "exercise" && kmh === 0) setKmh(FIRST_KMH);
     setMode(next);
@@ -32,7 +32,7 @@ export function ModeBar({ ready, canExercise }: { ready: boolean; canExercise: b
         return (
           <div key={id} className="exercise">
             {option}
-            <SpeedControl kmh={mode === "exercise" ? kmh : 0} disabled={off} onChange={setSpeed} />
+            <SpeedControl kmh={snapshot?.kmh ?? 0} disabled={off} onChange={setSpeed} />
           </div>
         );
       })}

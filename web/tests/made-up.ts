@@ -33,11 +33,8 @@ function weakTable(): ExerciseTable {
 
 export const healthy = (): HealthyModel => ({
   ...(read("exercise/healthy-response.json") as HealthyModel),
-  range: {
-    female: { age: [20, 50], height_cm: [155, 180], weight_kg: [48, 75], max_kmh: 17 },
-    male: { age: [18, 58], height_cm: [165, 190], weight_kg: [60, 90], max_kmh: 19 },
-    steady_running_s: 120,
-  },
+  meaning: { rise_s: "Only loosely fixed by these tests." },
+  errors: { validation: { breaths_min: { beats_averaged_curve: false } }, test: null },
 });
 
 /** patient001 has everything, patient002 has no exercise simulation, patient003's heart file is half-written. */

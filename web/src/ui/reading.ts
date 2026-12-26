@@ -66,7 +66,9 @@ export function vitals(s: Snapshot | null, card: Card | null, person: Person, ty
       ["assumed", "Once the heart stops pumping, pressure is assumed to fall within seconds."],
       ["assumed", "The scan came without a blood pressure, so the simulation is set to about 120/80 at rest."])),
     say("Breaths", p.breathsMin.toFixed(0), units.Breaths, pick(
-      ["assumed", "No simulation gives breathing in a heart attack, so it is assumed to go back to its resting rate."],
+      ["assumed", s.mode === "worst"
+        ? "No simulation gives breathing here, so it is assumed to follow the body as it slows to a stop."
+        : "No simulation gives breathing in a heart attack, so it is assumed to go back to its resting rate."],
       ["assumed", "Breathing is assumed to slow to a few gasps and then stop."], null)),
     say("Blood", p.litresMin.toFixed(1), units.Blood, pick(
       ["simulated", `${ATTACK} It is the pulse times the volume of each beat.`],

@@ -90,9 +90,9 @@ test("the keyboard alone reaches and works every control", async ({ page }) => {
   const tag = page.getByRole("group", { name: "Pulse", exact: true }).getByRole("button");
   await tag.focus();
   await press("Enter");
-  await expect(page.getByRole("status")).toContainText("heart and lung model");
+  await expect(page.locator(".tag-note")).toContainText("heart and lung model");
   await press("Escape");
-  await expect(page.getByRole("status")).toHaveCount(0);
+  await expect(page.locator(".tag-note")).toHaveCount(0);
 
   const graph = page.getByRole("group", { name: /^Pulse, beats a minute/ });
   await graph.focus();

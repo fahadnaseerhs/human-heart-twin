@@ -64,17 +64,20 @@ export function App() {
       <Vitals values={vitals(snapshot, patient?.card ?? null, person, typed)} />
       <main>
         <Stage effort={effort(snapshot, panel)} area={area} />
-        <div className="words">
+        {/* Tasks 16 and 17: the list of body regions goes first in "left", the control that narrows an artery first in "right". */}
+        <div className="left">
           {error && <p className="failure" role="alert">{error}</p>}
           {words && <Sentence {...words} />}
           {problem && <p className="detail">{problem}</p>}
         </div>
-        {panel && patient && <PersonForm key={patient.id} person={person} typed={typed} peak={panel.peak} onChange={change} />}
+        <div className="right">
+          {panel && patient && <PersonForm key={patient.id} person={person} typed={typed} peak={panel.peak} onChange={change} />}
+        </div>
         <ModeBar ready={!!patient} canExercise={!!patient?.exercise} />
         <section className="trends" aria-label="Last 5 minutes">
           {snapshot && panel && patient?.exercise && (
             <>
-              <LineNotes key={patient.id} healthy={snapshot.healthy ? healthy : null} table={patient.exercise} snapshot={snapshot} panel={panel} />
+              <LineNotes healthy={snapshot.healthy ? healthy : null} snapshot={snapshot} panel={panel} />
               <Trends history={history} healthy={snapshot.healthy !== null} />
             </>
           )}

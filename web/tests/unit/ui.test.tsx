@@ -5,7 +5,8 @@ import type { Patient } from "../../src/data/types";
 import { useStore } from "../../src/state/store";
 import { App } from "../../src/ui/App";
 import { DoctorSlot } from "../../src/ui/DoctorSlot";
-import { outsideLearnedRange } from "../../src/ui/healthyRange";
+import { DrawingNotes } from "../../src/ui/DrawingNotes";
+import { healthyLimits } from "../../src/ui/LineNotes";
 import { SourceTag } from "../../src/ui/SourceTag";
 import { columns, separate } from "../../src/ui/Trends";
 import { bodyOf, healthy, madeUpFiles } from "../made-up";
@@ -288,6 +289,16 @@ describe("speed", () => {
     expect((screen.getByRole("radio", { name: "Exercise" }) as HTMLInputElement).checked).toBe(true);
     expect(slider.getAttribute("aria-valuetext")).toBe("8 km/h");
   });
+  it("in the worst case the shown speed is the patient's own, slowing to a stop", async () => {
+    await opened();
+    const slider = screen.getByRole("slider") as HTMLInputElement;
+    fireEvent.change(slider, { target: { value: "8" } });
+    mode("Worst case");
+    play(6);
+    expect(Number.parseFloat(slider.getAttribute("aria-valuetext")!)).toBeCloseTo(4, 0);
+    play(7);
+    expect(slider.getAttribute("aria-valuetext")).toBe("0 km/h");
+  });
   it("choosing Exercise first starts at a walk, and later returns to the last speed", async () => {
     await opened();
     mode("Exercise");
@@ -325,27 +336,32 @@ describe("the healthy line", () => {
     expect(screen.getByText(/keeps going at 8 km\/h/)).toBeTruthy();
   });
 
-  it("says when it is outside the data it was learned from", async () => {
+  it("says when it is outside the data it was learned from, and why", async () => {
     await opened(); // 55 is outside the made-up women's ages
-    expect(screen.getByText("Outside the data this line was learned from")).toBeTruthy();
-    fireEvent.change(screen.getByRole("textbox", { name: "Age" }), { target: { value: "35" } });
-    fireEvent.blur(screen.getByRole("textbox", { name: "Age" }));
-    expect(screen.queryByText("Outside the data this line was learned from")).toBeNull();
+    expect(screen.getByText("Outside the data this line was learned from.")).toBeTruthy();
+    expect(screen.getByText(/Age 55 is outside the data \(22 to 42 for women\)/)).toBeTruthy();
+    const age = screen.getByRole("textbox", { name: "Age" });
+    fireEvent.change(age, { target: { value: "35" } });
+    fireEvent.blur(age);
+    expect(screen.queryByText("Outside the data this line was learned from.")).toBeNull();
   });
 
-  it("checks age, build, speed, time at one running speed and effort, for the person's sex", () => {
-    const at = (change: object) =>
-      outsideLearnedRange(healthy(), { age: 35, sex: null, heightCm: 170, weightKg: 70, kmh: 5, steadyS: 0, ...change });
-    expect(at({})).toBe(false);
-    expect(at({ age: 55 })).toBe(true); // outside the women's ages is enough when sex is not given
-    expect(at({ age: 55, sex: "male" })).toBe(false);
-    expect(at({ heightCm: 150 })).toBe(true);
-    expect(at({ weightKg: 95 })).toBe(true);
-    expect(at({ kmh: 18, sex: "female" })).toBe(true);
-    expect(at({ kmh: 9, steadyS: 119 })).toBe(false);
-    expect(at({ kmh: 9, steadyS: 121 })).toBe(true);
-    expect(at({ kmh: 6, steadyS: 1000 })).toBe(false); // a walk may be held
-    expect(outsideLearnedRange({ ...healthy(), range: undefined }, { age: 35, sex: null, heightCm: 170, weightKg: 70, kmh: 5, steadyS: 0 })).toBeNull();
+  it("carries the healthy file's own warnings, and only while the file gives them", async () => {
+    await opened();
+    expect(screen.getByText(/How quickly the healthy line rises is assumed/).textContent).toContain("no better than an average curve");
+    expect(healthyLimits({ ...healthy(), meaning: undefined, errors: undefined })).toEqual([]);
+    const better = { breaths_min: { beats_averaged_curve: true } };
+    expect(healthyLimits({ ...healthy(), meaning: undefined, errors: { validation: better, test: better } })).toEqual([]);
+  });
+});
+
+describe("how this is drawn", () => {
+  it("lists the drawing's own rules, and is not there without any", () => {
+    const { container, rerender } = render(<DrawingNotes notes={[]} />);
+    expect(container.textContent).toBe("");
+    rerender(<DrawingNotes notes={["Lines on the ground are 1 metre apart."]} />);
+    expect(screen.getByText("How this is drawn")).toBeTruthy();
+    expect(screen.getByText("Lines on the ground are 1 metre apart.")).toBeTruthy();
   });
 });
 

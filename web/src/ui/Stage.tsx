@@ -109,7 +109,7 @@ export function Stage({ patient, snapshot, effort, area, view, onView }: StagePr
   const label = inHeart ? heartLabel(snapshot) : bodyLabel(snapshot);
 
   return (
-    <div className="stage" ref={box} data-view={view} data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}>
+    <div className={state?.shape.note ? "stage noted" : "stage"} ref={box} data-view={view} data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}>
       <div className={inHeart ? "layer away" : "layer"} inert={inHeart} tabIndex={0} role="group" onKeyDown={keys}
         aria-label="Body in 3D. Plus zooms in, past the body, to the heart."
         style={{ transform: `scale(${inHeart ? INSIDE_BODY : near})` }}>
@@ -147,8 +147,8 @@ export function Stage({ patient, snapshot, effort, area, view, onView }: StagePr
               {moving && !state?.heldStill && <button type="button" className="quiet" onClick={() => beatOn(false)}>Hold still</button>}
             </>
           )}
+          <DrawingNotes key={view} notes={inHeart ? (state ? heartNotes(state) : []) : DRAWING_NOTES} />
         </div>
-        <DrawingNotes key={view} notes={inHeart ? (state ? heartNotes(state) : []) : DRAWING_NOTES} />
       </div>
     </div>
   );

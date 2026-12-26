@@ -45,10 +45,12 @@ export function LineNotes({ healthy, snapshot, panel }: LineNotesProps) {
             </SourceTag>
           </p>
           {whatIf && panel.healthyKmh > 0 && <p>The healthy person keeps going at {panel.healthyKmh} km/h</p>}
-          {panel.healthyOutside.length > 0 && (
-            <p className="notice"><strong>Outside the data this line was learned from.</strong> {panel.healthyOutside.join(" ")}</p>
-          )}
-          <p className="limits">{healthyLimits(healthy).join(" ")}</p>
+          <p className="limits">
+            {panel.healthyOutside.length > 0 && (
+              <span className="notice"><strong>Outside the data this line was learned from.</strong> <span>{panel.healthyOutside.join(" ")}</span> </span>
+            )}
+            <span>{healthyLimits(healthy).join(" ")}</span>
+          </p>
         </>
       ) : (
         <>

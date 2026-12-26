@@ -8,7 +8,7 @@ import { SpeedControl } from "./SpeedControl";
 const FIRST_KMH = 5;
 const NAMES: [Mode, string][] = [["rest", "Rest"], ["exercise", "Exercise"], ["attack", "Heart attack"], ["worst", "Worst case"]];
 
-const NO_WORST = "Worst case is off: it is worked out from this patient's exercise simulation, which is not available.";
+const NO_WORST = "Worst case is off: this patient has no exercise simulation to work it out from.";
 const NO_EXERCISE = "Exercise is off: there is neither an exercise simulation nor a healthy comparison.";
 
 interface ModeBarProps {

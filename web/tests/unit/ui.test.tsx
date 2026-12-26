@@ -205,7 +205,7 @@ describe("a patient without an exercise simulation", () => {
     await openedWithoutTable();
     const worst = screen.getByRole("radio", { name: "Worst case" }) as HTMLInputElement;
     expect(worst.disabled).toBe(true);
-    expect(document.getElementById(worst.getAttribute("aria-describedby")!)!.textContent).toMatch(/not available/);
+    expect(document.getElementById(worst.getAttribute("aria-describedby")!)!.textContent).toMatch(/no exercise simulation/);
     act(() => useStore.getState().setMode("worst"));
     expect(useStore.getState().mode).toBe("rest");
   });

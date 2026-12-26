@@ -55,6 +55,7 @@ export const ASSUMPTIONS: readonly Assumption[] = [
       "A typed resting pulse leaves the volume pumped per beat unchanged, because the MRI measured that volume, " +
       "so blood flow changes with the pulse.",
   },
+  { id: "resting-pressure", text: "Resting blood pressure is taken to be 120/80 mmHg; it was not measured in this patient." },
   { id: "no-anaemia", text: "The peak pulse estimate assumes no anaemia, because no blood test is available." },
   {
     id: "pulse-limits",

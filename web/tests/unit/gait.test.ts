@@ -4,7 +4,7 @@ import { Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  breathLitres, chestFill, gait, heartGlow, nextMotion, startMotion, strideM, warmth, type Motion,
+  breathLitres, CHEST_DRAWN, chestFill, DRAWING_NOTES, gait, heartGlow, nextMotion, startMotion, strideM, warmth, type Motion,
 } from "../../src/body/gait";
 import { chestArea, samplePoints } from "../../src/body/points";
 import { Walker } from "../../src/body/walker";
@@ -73,17 +73,27 @@ describe("motion", () => {
     const m = run(startMotion(snap({ patient: null })), 5, { patient: null });
     expect([m.kmh, m.groundM, m.strides]).toEqual([0, 0, 0]);
   });
-  it("slows when starved, then stands and dims within 4 s of chaos", () => {
-    const starved = run(startMotion(snap()), 4, { mode: "worst", stage: "starved" });
-    expect(starved.kmh).toBeCloseTo(4.5, 5);
-    expect(starved.light).toBe(1);
-    const early = run(startMotion(snap()), 1, { mode: "worst", stage: "chaos" });
-    expect(early.kmh).toBeGreaterThan(5);
-    expect(early.light).toBeLessThan(1);
-    for (const stage of ["chaos", "stopped"] as const) {
-      const m = run(startMotion(snap()), 4.05, { mode: "worst", stage });
-      expect(m.kmh).toBe(0);
-      expect(m.light).toBeCloseTo(0.3, 5);
+  it("follows the session's speed in every stage, with no slowing of its own", () => {
+    for (const stage of ["steady", "starved", "chaos", "stopped"] as const) {
+      expect(run(startMotion(snap()), 4, { mode: "worst", stage }).kmh).toBe(9);
+    }
+  });
+  it("dims over 4 s from chaos on, and not before", () => {
+    expect(run(startMotion(snap()), 10, { mode: "worst", stage: "starved" }).light).toBe(1);
+    const chaos = (seconds: number) => run(startMotion(snap()), seconds, { mode: "worst", stage: "chaos", kmh: 0 }).light;
+    expect(chaos(2)).toBeCloseTo(0.65, 5);
+    expect(chaos(3.9)).toBeGreaterThan(0.3);
+    expect(chaos(4.05)).toBeCloseTo(0.3, 5);
+  });
+  it("lets the chest sink back to rest when the air is not known or breathing stops", () => {
+    const full = startMotion(snap({ breathPhase: 0.4 }));
+    expect(full.chestL).toBe(2);
+    for (const patient of [{ ...reading, airLMin: null }, { ...reading, airLMin: 0, breathsMin: 0 }]) {
+      const soon = nextMotion(full, snap({ t: 0.05, breathPhase: 0.4, patient }));
+      expect(soon.chestL).toBeGreaterThan(1.5);
+      expect(soon.chestL).toBeLessThan(2);
+      const later = run(full, 2, { breathPhase: 0.4, patient });
+      expect(later.chestL).toBe(0);
     }
   });
   it("starts afresh when the session clock goes back", () => {
@@ -93,9 +103,9 @@ describe("motion", () => {
 });
 
 describe("breath, beat and warmth", () => {
-  it("follows the air in each breath, and a fixed small breath without it", () => {
+  it("follows the air in each breath, and claims none without it", () => {
     expect(breathLitres(reading)).toBe(2);
-    expect(breathLitres({ ...reading, airLMin: null })).toBe(0.5);
+    expect(breathLitres({ ...reading, airLMin: null })).toBe(0);
     expect(breathLitres({ ...reading, breathsMin: 0 })).toBe(0);
     expect(breathLitres(null)).toBe(0);
   });
@@ -111,6 +121,13 @@ describe("breath, beat and warmth", () => {
   it("warms from 40% of peak pulse to the peak, and not at all without a value", () => {
     expect([warmth(null), warmth(NaN), warmth(0.4), warmth(0.7), warmth(1), warmth(1.2)].map((x) => +x.toFixed(6))).toEqual([0, 0, 0, 0.5, 1, 1]);
   });
+});
+
+it("tells the viewer what is drawn and not measured", () => {
+  expect(CHEST_DRAWN).toBe(2);
+  expect(DRAWING_NOTES).toContain("Chest movement is drawn twice as deep as the air breathed.");
+  expect(DRAWING_NOTES).toContain("Lines on the ground are 1 metre apart.");
+  for (const note of DRAWING_NOTES) expect(note).toMatch(/^[A-Z].*\.$/);
 });
 
 describe("the real body file", () => {
@@ -156,10 +173,8 @@ describe("the real body file", () => {
         before = now;
       }
     }
-    speeds.sort((a, b) => a - b);
     return {
       mean: speeds.reduce((a, b) => a + b, 0) / speeds.length,
-      worst: speeds[Math.floor(speeds.length * 0.95)]!,
       contact: down / steps / 2,
       lowest,
     };
@@ -167,11 +182,10 @@ describe("the real body file", () => {
 
   it("keeps the foot on the ground from sliding", () => {
     const all = [1, 2, 4, 5, 6.5, 7.6, 7.3, 8.05, 9, 11.1, 14, 16, 20].map((kmh) => ({ kmh, ...slide(kmh) }));
-    for (const { kmh, ...s } of all) {
-      console.log(`${kmh} km/h: slide mean ${(s.mean * 100).toFixed(1)}%, 95th ${(s.worst * 100).toFixed(1)}%, contact ${(s.contact * 100).toFixed(0)}% of a stride, lowest ${(s.lowest * 1000).toFixed(1)} mm`);
-    }
     for (const s of all) {
-      expect(s.mean).toBeLessThan(0.06);
+      // 6% is a guard set from what was measured, not a target: most speeds slide 1.5 to 2.8% of the ground's speed,
+      // and the worst, 7.3 km/h where walking turns into running, 5.01%.
+      expect(s.mean, `mean slide at ${s.kmh} km/h`).toBeLessThan(0.06);
       expect(s.contact).toBeGreaterThan(0.2);
       expect(s.lowest).toBeGreaterThan(-0.01);
     }
@@ -196,7 +210,6 @@ describe("the real body file", () => {
   });
 
   it("finds a human-sized area of moving chest", () => {
-    console.log(`chest ${chestArea(mesh).toFixed(3)} m2: half a litre moves it ${(0.5 / chestArea(mesh)).toFixed(1)} mm`);
     expect(chestArea(mesh)).toBeGreaterThan(0.05);
     expect(chestArea(mesh)).toBeLessThan(0.3);
   });

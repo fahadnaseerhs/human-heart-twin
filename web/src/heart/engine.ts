@@ -150,6 +150,11 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     U.uT.value = pose.t;
     U.uC.value = eye.squeeze = pose.c;
     U.uK.value = pose.a;
+    // With part of the wall still, the rest of it moves as before; together they give the calculated volume.
+    const shut = motion === "beating" ? snap?.shut : undefined;
+    if (shut && shut.lost > 0) h.feed();
+    U.uShut.value.set(shut?.front ?? 0, shut?.right ?? 0, shut?.side ?? 0);
+    U.uWall.value = shut ? Math.min(1.1, pose.c / Math.max(0.05, 1 - shut.lost)) : pose.c;
     U.uAttack.value = isAttack(h.info) ? 1 : 0;
     U.uHurt.value = motion === "stopped" ? 1 : starvedShare(h.info, snap?.patient ?? null);
   }

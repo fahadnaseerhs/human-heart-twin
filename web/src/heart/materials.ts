@@ -17,6 +17,9 @@ export function makeUniforms() {
     cutN: { value: null as T.Data3DTexture | null },
     cutX: { value: null as T.Data3DTexture | null },
     uPick: { value: 0 },
+    uShut: { value: new T.Vector3() }, // how much of the front, right and side artery's wall has stopped
+    uWall: { value: 0 }, // squeeze of the wall that still moves
+    fedT: { value: null as T.Data3DTexture | null }, // which artery feeds each point
     uAttack: { value: 0 },
     uHurt: { value: 0 },
     uBeat: { value: 0 }, // 1 while the normal signal runs
@@ -29,7 +32,9 @@ export function makeUniforms() {
 export type Uniforms = ReturnType<typeof makeUniforms>;
 type Program = T.WebGLProgramParametersWithUniforms;
 
-const COMMON = `uniform float uC,uK,uT,uR,uOpen,uDeep,uClear,uAttack,uHurt,uBeat,uWave;
+const COMMON = `uniform float uC,uK,uT,uR,uOpen,uDeep,uClear,uAttack,uHurt,uBeat,uWave,uWall;uniform vec3 uShut;
+float squeeze(float shut){return uWall*(1.-.95*shut);}
+vec3 starved(vec3 b,float shut){return mix(b,vec3(.12,.085,.17),shut*.86);}
 vec3 tone(float k){vec3 q=k<.5?vec3(.40,.045,.038):k<1.5?vec3(.45,.13,.105):k<2.5?vec3(.47,.165,.135):k<3.5?vec3(.58,.21,.15):k<4.5?vec3(.20,.26,.43):k<5.5?vec3(.50,.18,.16):vec3(.18,.23,.39);
  float l=dot(q,vec3(.3,.5,.2));return mix(q,mix(vec3(l),q,.7)*.62,uOpen);}
 vec3 marked(vec3 b,vec2 m){b=mix(b,vec3(.17,.17,.40),m.x*.6);return uAttack>.5?mix(b,vec3(.12,.085,.17),m.y*uHurt*.86):mix(b,vec3(.80,.46,.09),m.y*.62);}
@@ -43,12 +48,12 @@ vec3 signal(float normal,vec3 rest,float part){return vec3(1.,.55,.12)*.28*(uWav
 function rig<M extends T.Material>(m: M, part: "wall" | "mask" | "valve", U: Uniforms): M {
   m.onBeforeCompile = (s: Program) => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = COMMON + "attribute vec3 dx,da,n1;attribute vec3 kind;attribute float at,area;uniform float uPick;varying float vAt,vK,vPick;varying vec2 vM;varying vec3 vRest;\n"
+    s.vertexShader = COMMON + "attribute vec3 dx,da,n1,fed;attribute vec3 kind;attribute float at,area;uniform float uPick;varying float vAt,vK,vPick,vShut;varying vec2 vM;varying vec3 vRest;\n"
       + s.vertexShader
-        .replace("#include <beginnormal_vertex>", "vec3 objectNormal=normalize(mix(normal,n1,uC));")
-        .replace("#include <begin_vertex>", "vPick=uPick>.5&&abs(area-uPick)<.5?1.:0.;vAt=at;vK=kind.x;vM=kind.yz;vRest=position;vec3 transformed=position+dx*uR*uC+da*uR*uK;");
-    s.fragmentShader = COMMON + "uniform vec3 lo,hi;varying float vAt,vK,vPick;varying vec2 vM;varying vec3 vRest;\n" + SIGNAL + s.fragmentShader
-      .replace("#include <color_fragment>", part === "valve" ? "diffuseColor.rgb=vec3(.74,.66,.52);" : "diffuseColor.rgb=mix(marked(tone(vK),vM),vec3(.16,.95,.72),vPick*.8);")
+        .replace("#include <beginnormal_vertex>", "vShut=min(1.,dot(fed,uShut));vec3 objectNormal=normalize(mix(normal,n1,min(1.,squeeze(vShut))));")
+        .replace("#include <begin_vertex>", "vPick=uPick>.5&&abs(area-uPick)<.5?1.:0.;vAt=at;vK=kind.x;vM=kind.yz;vShut=min(1.,dot(fed,uShut));vRest=position;vec3 transformed=position+dx*uR*squeeze(vShut)+da*uR*uK;");
+    s.fragmentShader = COMMON + "uniform vec3 lo,hi;varying float vAt,vK,vPick,vShut;varying vec2 vM;varying vec3 vRest;\n" + SIGNAL + s.fragmentShader
+      .replace("#include <color_fragment>", part === "valve" ? "diffuseColor.rgb=vec3(.74,.66,.52);" : "diffuseColor.rgb=mix(starved(marked(tone(vK),vM),vShut),vec3(.16,.95,.72),vPick*.8);")
       .replace("#include <emissivemap_fragment>", part === "wall" ? "totalEmissiveRadiance+=signal(passing(vAt),vRest,vK);" : "");
   };
   m.customProgramCacheKey = () => part;
@@ -73,13 +78,13 @@ function capMaterial(U: Uniforms) {
   m.onBeforeCompile = (s: Program) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = "varying vec3 wp;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xyz;");
-    s.fragmentShader = COMMON + "precision highp sampler3D;uniform sampler3D cutT,cutN,cutX;uniform vec3 lo,hi;varying vec3 wp;\n" + SIGNAL + s.fragmentShader
-      .replace("#include <color_fragment>", `vec3 q=wp;for(int i=0;i<5;i++)q=mix(q,wp-(texture(cutX,(q-lo)/(hi-lo)).rgb*255.-128.)/127.*uR*uC,.8);
+    s.fragmentShader = COMMON + "precision highp sampler3D;uniform sampler3D cutT,cutN,cutX,fedT;uniform vec3 lo,hi;varying vec3 wp;\n" + SIGNAL + s.fragmentShader
+      .replace("#include <color_fragment>", `bool shuts=dot(uShut,uShut)>0.;float shut=0.;vec3 q=wp;for(int i=0;i<5;i++){if(shuts)shut=min(1.,dot(texture(fedT,(q-lo)/(hi-lo)).rgb,uShut));q=mix(q,wp-(texture(cutX,(q-lo)/(hi-lo)).rgb*255.-128.)/127.*uR*squeeze(shut),.8);}
 vec3 uv=(q-lo)/(hi-lo);vec4 smoothT=texture(cutT,uv),nearT=texture(cutN,uv);
 vec3 g=uv*vec3(textureSize(cutN,0))-.5,f=fract(g),mixed=vec3(0.);ivec3 g0=ivec3(floor(g)),top=textureSize(cutN,0)-1;
 for(int e=0;e<8;e++){ivec3 c=ivec3(e&1,(e>>1)&1,e>>2);vec3 w=mix(1.-f,f,vec3(c));
 mixed+=w.x*w.y*w.z*tone(floor(texelFetch(cutN,clamp(g0+c,ivec3(0),top),0).a*255./30.+.5));}
-diffuseColor.rgb=marked(mixed*1.25+.012,smoothT.gb);`)
+diffuseColor.rgb=starved(marked(mixed*1.25+.012,smoothT.gb),shut*step(nearT.a*255./30.,.5));`)
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=signal(nearT.r>.997?0.:passing(smoothT.r*408.),q,floor(nearT.a*255./30.+.5));");
   };
   return m;
@@ -89,10 +94,10 @@ function arteryMaterial(U: Uniforms) {
   const m = new T.MeshStandardMaterial({ roughness: 0.35, transparent: true, side: T.FrontSide });
   m.onBeforeCompile = (s: Program) => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = COMMON + "attribute vec3 dx,da;attribute float narrow;varying float vN;\n" + s.vertexShader
-      .replace("#include <begin_vertex>", "vN=narrow;vec3 transformed=position+dx*60.*uC+da*60.*uK;");
-    s.fragmentShader = COMMON + "varying float vN;\n" + s.fragmentShader
-      .replace("#include <color_fragment>", "diffuseColor.rgb=uAttack>.5?mix(vec3(.70,.035,.02),vec3(.085,.03,.06),vN*uHurt):mix(vec3(.70,.035,.02),vec3(1.,.55,.08),vN*.85);diffuseColor.a=mix(1.,.26,uClear);");
+    s.vertexShader = COMMON + "attribute vec3 dx,da,fed;attribute float narrow;varying float vN,vShut;\n" + s.vertexShader
+      .replace("#include <begin_vertex>", "vN=narrow;vShut=min(1.,dot(fed,uShut));vec3 transformed=position+dx*60.*squeeze(vShut)+da*60.*uK;");
+    s.fragmentShader = COMMON + "varying float vN,vShut;\n" + s.fragmentShader
+      .replace("#include <color_fragment>", "diffuseColor.rgb=uAttack>.5?mix(vec3(.70,.035,.02),vec3(.085,.03,.06),vN*uHurt):mix(vec3(.70,.035,.02),vec3(1.,.55,.08),vN*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.03,.06),vShut*.9);diffuseColor.a=mix(1.,.26,uClear);");
   };
   return m;
 }

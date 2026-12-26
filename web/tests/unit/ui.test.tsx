@@ -66,28 +66,32 @@ vi.mock("../../src/data/load", async (real) => ({
     return { info: { name: which === "attack" ? `${id}-attack` : id } };
   },
 }));
+// The fake heart has no wall to measure.
+vi.mock("../../src/heart/shares", () => ({ wallShares: () => ({ front: 20, right: 18, side: 16 }) }));
 const body = () => parts.body as BodyProps;
 const heart = (name = "This heart") => parts.hearts[name] as HeartProps;
-const ATTACKED = "Heart in the heart attack";
 let brokenHeart = false;
 
 let files: Record<string, unknown>;
-let frame: FrameRequestCallback | null;
+/** What waits for the next frame of the screen: the session's clock and the live heart's. */
+const frames = new Map<number, FrameRequestCallback>();
+let frameId = 0;
 let now: number;
 /** Plays `seconds` of screen frames. */
 function play(seconds: number) {
   act(() => {
-    for (let i = 0; i < seconds * 10 && frame; i++) {
-      const call = frame;
-      frame = null;
-      call((now += 100));
+    for (let i = 0; i < seconds * 10 && frames.size; i++) {
+      const calls = [...frames.values()];
+      frames.clear();
+      now += 100;
+      calls.forEach((call) => call(now));
     }
   });
 }
 
 beforeEach(() => {
   files = madeUpFiles();
-  frame = null;
+  frames.clear();
   now = 1000;
   drawn.length = 0;
   brokenHeart = false;
@@ -95,8 +99,8 @@ beforeEach(() => {
   parts.hearts = {};
   localStorage.setItem("heart-twin-body", "on");
   Object.assign(parts.state, { heldStill: false, shape: { exact: true, note: null } });
-  vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => ((frame = f), 1));
-  vi.stubGlobal("cancelAnimationFrame", () => (frame = null));
+  vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => (frames.set(++frameId, f), frameId));
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   // Everything counts as being on screen.
   vi.stubGlobal("IntersectionObserver", class {
@@ -271,7 +275,7 @@ describe("this heart", () => {
     const { work } = (files["real_heart/patient001.json"] as { story: { work: { bpm: number; ef_pct: number; upper: number }[] } }).story;
     const rest = heart().snapshot()!;
     expect(rest).toMatchObject({ mode: "rest", patient: { bpm: work[0]!.bpm, efPct: work[0]!.ef_pct, upper: work[0]!.upper } });
-    fireEvent.click(screen.getByRole("button", { name: "Shut the front artery" }));
+    mode("Heart attack");
     play(10);
     expect(heart().snapshot()!.patient).toEqual(rest.patient);
     expect(heart().heart!.info.name).toBe("patient001");
@@ -311,25 +315,90 @@ describe("this heart", () => {
 });
 
 describe("the heart attack", () => {
-  it("one button shuts the artery: another heart, the numbers after, and the AI's saved answer", async () => {
+  const table = () => document.querySelector(".attack-words .before-after")!;
+  const cells = (name: string) => [...[...table().querySelectorAll("tbody tr")].find((r) => r.textContent!.startsWith(name))!.querySelectorAll("td")]
+    .slice(0, 2).map((d) => d.textContent!);
+  const artery = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) }) as HTMLButtonElement;
+  const live = () => parts.hearts["Live heart"] as HeartProps;
+  async function running() {
     await opened();
-    const table = () => document.querySelector(".before-after")!.textContent!;
-    expect(table()).not.toContain("92/61");
+    await waitFor(() => expect(artery("Left main").disabled).toBe(false), { timeout: 15_000 });
+    play(3);
+  }
+
+  it("offers all four arteries, and works out what follows when one shuts", async () => {
+    await running();
+    const { work } = (files["real_heart/patient001.json"] as { story: { work: { ef_pct: number }[] } }).story;
+    expect(cells("Pumped out each beat")).toEqual(Array(2).fill(String(Math.round(work[0]!.ef_pct))));
+    expect(cells("Blood pressure")).toEqual(["110/70", "110/70"]); // this made-up heart's own row
+    expect(screen.queryByText("A simulated what-if, not a prediction for this person.")).toBeNull();
+    for (const name of ["Left main", "Front", "Side", "Right"]) expect(artery(name).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(artery("Front"));
+    fireEvent.click(artery("Right"));
+    expect(artery("Front").getAttribute("aria-pressed")).toBe("true");
+    screen.getByText("A simulated what-if, not a prediction for this person.");
+    const seen = [];
+    for (let k = 0; k < 3; k++) {
+      play(10);
+      seen.push(Number(cells("Pumped out each beat")[1]));
+    }
+    expect(seen[0]!).toBeLessThan(Number(cells("Pumped out each beat")[0]));
+    expect(seen[2]!).toBeLessThan(seen[0]!);
+    expect(live().snapshot()!.shut!.front).toBeGreaterThan(0.9);
+    expect(live().snapshot()!.shut!.side).toBe(0);
+    expect(screen.getByText(/^Time since it was shut: 0:(29|30)$/)).toBeTruthy();
+    // The heart above is this heart at rest: it does not follow.
+    expect(heart().snapshot()!.shut).toBeUndefined();
+    fireEvent.click(within(document.getElementById("attack")!).getByRole("button", { name: "Start again" }));
+    play(1);
+    expect(cells("Blood pressure")).toEqual(["110/70", "110/70"]); // this made-up heart's own row
+    expect(artery("Front").getAttribute("aria-pressed")).toBe("false");
+  }, 40_000);
+
+  it("the left main takes the blood from the front and the side artery with it", async () => {
+    await running();
+    fireEvent.click(artery("Left main"));
+    expect(artery("Front").textContent).toContain("no blood arrives");
+    expect(artery("Side").textContent).toContain("no blood arrives");
+    expect(artery("Right").textContent).toContain("Open");
+    play(20);
+    expect(live().snapshot()!.shut).toMatchObject({ right: 0 });
+    expect(live().snapshot()!.shut!.side).toBeGreaterThan(0.8);
+  }, 40_000);
+
+  it("runs five times faster when asked", async () => {
+    await running();
+    const from = live().snapshot()!.t;
+    play(2);
+    expect(live().snapshot()!.t - from).toBeCloseTo(2, 0);
+    fireEvent.click(screen.getByRole("button", { name: "5 times faster" }));
+    const then = live().snapshot()!.t;
+    play(2);
+    expect(live().snapshot()!.t - then).toBeGreaterThan(8);
+  }, 40_000);
+
+  it("says what is assumed: the breathing and the shape of the ECG", async () => {
+    await running();
+    const section = within(document.getElementById("attack")!);
+    expect(section.getAllByRole("button", { name: "Assumed" })).toHaveLength(2);
+    fireEvent.click(within(section.getByText("ECG, mV").closest("figure")!).getByRole("button", { name: "Assumed" }));
+    expect(section.getByText(/^Not this patient's ECG/)).toBeTruthy();
+  }, 40_000);
+
+  it("gives the AI's saved answer only for the front artery alone, and says it is not live", async () => {
+    await running();
     expect(screen.queryByTestId("attack-answer")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Shut the front artery" }));
-    play(10);
-    expect(table()).toContain("92/61");
-    await waitFor(() => expect(heart(ATTACKED).heart!.info.name).toBe("patient001-attack"));
+    fireEvent.click(artery("Front"));
     const { ai } = (files["real_heart/patient001.json"] as { story: { attack: { ai: Record<string, number> } } }).story.attack;
     const answer = screen.getByTestId("attack-answer");
     for (const [group, p] of Object.entries(ai))
       expect((answer.querySelector(`[data-chance="${group}"] meter`) as HTMLMeterElement).getAttribute("value")).toBe(String(p));
-    expect(within(answer).getByRole("button", { name: "Simulated" })).toBeTruthy();
     expect(answer.textContent).toContain("this answer is only a test");
-    fireEvent.click(screen.getByRole("button", { name: "Open the artery again" }));
-    play(1);
+    fireEvent.click(within(answer).getByRole("button", { name: "Simulated" }));
+    expect(answer.textContent).toContain("Not live.");
+    fireEvent.click(artery("Side"));
     expect(screen.queryByTestId("attack-answer")).toBeNull();
-  });
+  }, 40_000);
 });
 
 describe("all 100 patients", () => {

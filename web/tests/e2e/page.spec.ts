@@ -77,7 +77,7 @@ test("the keyboard alone reaches and works every control", async ({ page }) => {
     await press("Tab");
     seen.push(await focused());
   }
-  for (const name of ["Heart", "Diagnosis", "Settings", "Patient 002", "Shut the front artery", "Age", "Resting pulse", "Sex", "Rest", "Speed", "Assumed", "Measured", "About and sources"])
+  for (const name of ["Heart", "Diagnosis", "Settings", "Patient 002", "Zoom in", "Age", "Resting pulse", "Sex", "Rest", "Speed", "Assumed", "Measured", "About and sources"])
     expect(seen).toContain(name);
 
   await page.getByRole("radio", { name: "Rest", exact: true }).focus();

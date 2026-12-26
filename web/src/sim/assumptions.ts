@@ -18,6 +18,8 @@ export const PRESSURE_LEFT_MMHG = 12;
 export const GASPS_MIN = 6;
 export const GASP_EASE_S = 5;
 export const BREATHING_STOPS_S = 40;
+/** The live heart: the middle of the usual 12 to 20 breaths a minute of an adult at rest. */
+export const RESTING_BREATHS_MIN = 16;
 
 export interface Assumption {
   id: string;
@@ -96,5 +98,37 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   {
     id: "gasps",
     text: `In the chaos, breathing slows over about ${GASP_EASE_S} s to ${GASPS_MIN} gasps a minute and stops ${BREATHING_STOPS_S} s after the chaos begins.`,
+  },
+  {
+    id: "live-start",
+    text: "The live heart attack starts from this heart's MRI volumes with a pulse of 67, a pressure of 120/80, 5 mmHg in the body's veins and 10 mmHg in the lung veins; only the volumes were measured.",
+  },
+  {
+    id: "live-wall",
+    text: "In the live heart attack a wall without blood loses 95% of its squeeze, and most of that within about 20 s; each artery is taken to feed the same standard wall areas in every heart.",
+  },
+  {
+    id: "live-nerves",
+    text: "The live heart answers with the nerves of an average healthy person; a patient with a weak heart may answer less.",
+  },
+  {
+    id: "live-supply",
+    text: "Muscle with open arteries keeps its strength until the mean pressure that feeds it drops below 60 mmHg, and then weakens in proportion.",
+  },
+  {
+    id: "live-right",
+    text: "Shutting the right artery weakens only the left chamber here; its effect on the right chamber and on the heart's own pacemaker is left out.",
+  },
+  {
+    id: "live-failed",
+    text: "The live pump is said to have failed after 10 s with a mean pressure below 30 mmHg. When the rhythm would break or the person would die is not calculated.",
+  },
+  {
+    id: "live-breathing",
+    text: "In the live heart attack breathing stays at 16 breaths a minute, a usual resting rate, because no equation here gives it; after the pump has failed it turns to gasps and stops as in the worst case.",
+  },
+  {
+    id: "live-ecg",
+    text: "The live ECG is not this patient's: only the time of each beat is calculated, the shape of a beat is a published average, and a wall without blood lifts the line after the tall wave by up to 0.2 mV.",
   },
 ];

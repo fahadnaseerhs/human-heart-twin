@@ -37,6 +37,7 @@ export function App() {
   const [bodyOn, setBodyOn] = useBodySwitch();
   const [settings, setSettings] = useState(false);
   const [about, setAbout] = useState(false);
+  const [arteryShut, setArteryShut] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null), aboutButton = useRef<HTMLButtonElement>(null);
   const diagnosis = useRef<HTMLElement>(null), attack = useRef<HTMLElement>(null);
   const nearDiagnosis = useNear(diagnosis), nearAttack = useNear(attack);
@@ -56,7 +57,7 @@ export function App() {
     requestAnimationFrame(() => aboutButton.current?.focus()); // once the page can take the focus again
   };
   const switchBody = (on: boolean) => {
-    if (!on && mode !== "attack") setMode("rest"); // its controls leave the page with it
+    if (!on) setMode("rest"); // its controls leave the page with it
     setBodyOn(on);
   };
   const madeUp = patient?.card.source === "made-up" || patient?.exercise?.engine === "made-up" || healthyModel?.model === "made-up";
@@ -90,7 +91,7 @@ export function App() {
         </section>
         <section id="attack" aria-labelledby="attack-title" ref={attack}>
           <h2 id="attack-title">What if this heart had a heart attack?</h2>
-          {patient && snapshot && <AttackSection key={patient.id} patient={patient} snapshot={snapshot} near={nearAttack} />}
+          {patient && <AttackSection key={patient.id} patient={patient} near={nearAttack} onWhatIf={setArteryShut} />}
         </section>
         <section id="body" aria-labelledby="body-title">
           <h2 id="body-title">Body and exercise</h2>
@@ -100,7 +101,7 @@ export function App() {
         </section>
       </main>
       <footer inert={about}>
-        {(mode === "attack" || mode === "worst") && <p className="what-if">A simulated what-if, not a prediction for this person.</p>}
+        {(arteryShut || mode === "attack" || mode === "worst") && <p className="what-if">A simulated what-if, not a prediction for this person.</p>}
         <p>Research use only. Not for diagnosis or exercise advice.</p>
         <button ref={aboutButton} type="button" className="quiet" onClick={() => setAbout(true)}>About and sources</button>
       </footer>

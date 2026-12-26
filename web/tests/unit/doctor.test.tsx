@@ -113,7 +113,7 @@ describe("project report", () => {
     expect(text).toContain("The healthy line's rise time is assumed, not measured.");
     expect(text).toContain("Breathing, on the people used to choose the model: no better than the simple averaged curve");
     expect(text).toContain("No exercise value is shown for this patient");
-    expect(text).toContain("Tried as the exercise engine; no value shown here comes from it.");
+    expect(text).toContain("Tried as the exercise engine; no exercise value shown here comes from it.");
     expect(text).toContain("Tried for the chaotic rhythm; nothing shown here comes from it.");
   });
   it("keeps the AI's weak points for each heart", () => {

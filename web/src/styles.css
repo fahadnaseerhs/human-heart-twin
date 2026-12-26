@@ -125,11 +125,27 @@ h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
 .squares .missed { background: linear-gradient(45deg, #0000 44%, #fff 44% 56%, #0000 56%), linear-gradient(-45deg, #0000 44%, #fff 44% 56%, #0000 56%); outline: 1px solid #fff; outline-offset: -1px; }
 
 /* ---- Heart attack */
-#attack { padding-block: clamp(3rem, 9vh, 6rem); border-top: 1px solid var(--rule); }
+#attack { padding-block: clamp(1.5rem, 4vh, 3rem); border-top: 1px solid var(--rule); }
 .attack-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2rem; }
-.attack-words { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1.5rem; }
+.attack-words { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
 .attack-heart { display: flex; flex-direction: column; gap: 0.5rem; }
-.attack-heart .heart-box { flex: none; height: min(62vh, 38rem); }
+.attack-heart .heart-box { flex: none; height: min(38vh, 26rem); }
+.arteries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
+.artery { padding: 0.5rem 0.75rem; border: 1px solid #6b6b6b; text-align: left; font-weight: 500; }
+.artery small { display: block; color: var(--quiet); font-weight: 400; }
+.artery:hover:not(:disabled) { border-color: var(--ink); }
+.artery[aria-pressed="true"] { background: var(--ink); color: #000; }
+.artery[aria-pressed="true"] small { color: #3d3d3d; }
+.artery:disabled { color: var(--quiet); }
+.attack-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem; }
+.attack-clock [aria-pressed="true"] { color: var(--ink); text-decoration: underline; }
+.attack-clock span { font-variant-numeric: tabular-nums; }
+.story { min-height: 3em; }
+.attack-words .before-after td { font-size: 1.125rem; }
+.attack-words .before-after td:last-child { font-size: 0.875rem; }
+.attack-words .before-after tbody tr > * { padding-block: 0.3rem; }
+.graphs.live-graphs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem; }
+.live-graphs .plot { height: clamp(5rem, 10vh, 7rem); }
 .attack-heart > p { text-align: center; }
 .attack-ai { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: 1.5rem; }
 .attack-ai h3 { font-size: 1.25rem; font-weight: 500; }
@@ -238,7 +254,7 @@ h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
   /* The drawing has the height, not the figure: a caption on two lines must not change the scale of one heart. */
   .heart-own .heart-box, .heart-other .heart-box { flex: none; height: min(48vh, 30rem); min-height: 0; }
   .attack-grid, .shadow { grid-template-columns: minmax(0, 1fr); }
-  .attack-heart .heart-box { height: 50vh; }
+  .attack-heart .heart-box { height: 42vh; }
   .groups li { grid-template-columns: minmax(0, 1fr); }
   .squares { max-width: 25rem; }
   .body-grid { grid-template: "stage stage" minmax(20rem, 50vh) "modes modes" auto "left right" auto "trends trends" auto / minmax(0, 1fr) minmax(0, 1fr); }

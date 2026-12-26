@@ -44,17 +44,18 @@ test("prediction, chances, reasons and record equal bundle.json for all five hea
   }
 });
 
-test("before, after and the AI's answer in the heart attack equal the heart file", async ({ page }) => {
+test("the live heart starts from the scan, changes when an artery shuts, and the saved AI answer equals the heart file", async ({ page }) => {
   for (const [id, group] of CASES) {
     const { story } = json(`real_heart/${id}.json`);
     await choose(page, group);
-    await page.getByRole("button", { name: "Shut the front artery" }).click();
-    const table = page.locator(".before-after");
-    for (const [name, key] of [["Pumped out each beat", "ef_pct"], ["Blood each beat", "pumped_ml"], ["Pulse", "bpm"]] as const) {
-      const cells = table.getByRole("row", { name: new RegExp(`^${name}`) }).getByRole("cell");
-      await expect(cells.nth(0)).toHaveText(String(Math.round(story.work[0][key])));
-      await expect(cells.nth(1)).toHaveText(String(Math.round(story.attack[key])));
-    }
+    await page.getByRole("link", { name: "Heart attack" }).click();
+    const front = page.getByRole("button", { name: /^Front artery/ });
+    await expect(front).toBeEnabled({ timeout: 60_000 });
+    const cells = page.locator(".attack-words .before-after").getByRole("row", { name: /^Pumped out each beat/ }).getByRole("cell");
+    await expect.poll(async () => Math.abs(Number(await cells.nth(0).textContent()) - story.work[0].ef_pct)).toBeLessThan(1.5);
+    await page.getByRole("button", { name: "5 times faster" }).click();
+    await front.click();
+    await expect.poll(async () => Number(await cells.nth(1).textContent()) - Number(await cells.nth(0).textContent()), { timeout: 60_000 }).toBeLessThan(-1);
     for (const [other, p] of Object.entries(story.attack.ai as Record<string, number>))
       await expect(page.getByTestId("attack-answer").locator(`[data-chance="${other}"] meter`)).toHaveJSProperty("value", p);
   }

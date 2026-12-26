@@ -3,6 +3,7 @@ import * as T from "three";
 import type { HeartData, HeartInfo } from "../data/types";
 import { Arrays } from "./arrays";
 import { Blood, type Pipe } from "./blood";
+import { fedMap, fedPoints } from "./supply";
 import { pipeMaterial, valveMaterial, type Materials, type Uniforms } from "./materials";
 
 const VALVES = ["mitral", "tricuspid", "aortic", "pulmonary"]; // the first two let blood in, the last two out
@@ -23,6 +24,8 @@ export interface HeartModel {
   wires: T.Mesh;
   pipes: Pipe[];
   blood: Blood;
+  /** Works out which artery feeds each point. Done only for a heart whose arteries are being shut. */
+  feed(): void;
   /** Points the shared shaders at this heart's maps. */
   use(): void;
   dispose(): void;
@@ -137,7 +140,8 @@ function build(data: HeartData, U: Uniforms, M: Materials, plane: T.Plane, trash
     return { inlet: i < 2, material, mesh: add(surface(arrays, k, keep), material, 5) };
   });
   const colours = texture("cut_t", T.LinearFilter), parts = texture("cut_t", T.NearestFilter), moves = texture("cut_x", T.LinearFilter);
-  add(arteries(arrays, keep), M.artery, 4);
+  const vessels = arteries(arrays, keep);
+  add(vessels, M.artery, 4);
   const wires = add(keep(wireStrips(arrays)), M.wire, 7);
   const pipes = info.pipes.map(lengthen);
   for (const q of pipes) add(keep(new T.TubeGeometry(q.curve, 28, q.r + 0.8, 26)), keep(pipeMaterial(U, q.blue ? 0x7f98d8 : 0xe58a76)), 6);
@@ -148,6 +152,13 @@ function build(data: HeartData, U: Uniforms, M: Materials, plane: T.Plane, trash
   return {
     info, arrays, group, cap, valves, wires, pipes, blood,
     cutParts: [...masks, cap, ...valves.map((v) => v.mesh)],
+    feed() {
+      if (heart.hasAttribute("fed")) return;
+      const points = fedPoints(arrays), map = fedMap(info, arrays, points);
+      attribute(heart, "fed", points, 3);
+      attribute(vessels, "fed", map.read(arrays.get("art_p", "<f4")), 3);
+      U.fedT.value = keep(map.texture);
+    },
     use() {
       U.cutT.value = colours;
       U.cutN.value = parts;

@@ -46,4 +46,9 @@ export interface Snapshot {
   /** The same two for the healthy person. */
   healthyBeatPhase: number;
   healthyBreathPhase: number;
+  /**
+   * Only from the live heart: how much of the front, right and side artery's wall has stopped, 0 to 1, and the share of
+   * one beat's blood that is lost with it.
+   */
+  shut?: { front: number; right: number; side: number; lost: number };
 }

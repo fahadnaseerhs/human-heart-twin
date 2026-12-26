@@ -26,7 +26,7 @@ export function HeartSection({ patient, healthy }: { patient: Patient; healthy: 
   const [drawn, setDrawn] = useState<string | null>(null);
   const [inside, setInside] = useState(true);
   const [area, setArea] = useState(0);
-  const { heart, error } = useHeart(true, patient, false);
+  const { heart, error } = useHeart(true, patient.id);
   const { card } = patient;
 
   // The healthy heart waits until this patient's heart is on screen, so that the first picture comes soon.

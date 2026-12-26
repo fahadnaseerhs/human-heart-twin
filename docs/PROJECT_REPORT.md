@@ -23,7 +23,7 @@ Non-commercial research only: some of these sources forbid commercial use.
 - [Riebel et al., wiring network](https://zenodo.org/records/14699735). Electric wiring, changed. Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Bransby and Paulsen, ImageCAS-X](https://zenodo.org/records/23894668). Heart arteries, changed. Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Mongin, García Romero and Alvero Cruz (2021). Treadmill Maximal Exercise Tests from the Exercise Physiology and Human Performance Lab of the University of Malaga, version 1.0.1, PhysioNet, doi:10.13026/7ezk-j442](https://physionet.org/content/treadmill-exercise-cardioresp/1.0.1/). The healthy pulse and breathing model. Licence: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Non-commercial use only. The download's licence file says CC BY-NC-SA 4.0 and its web page says PhysioNet Contributor Review Health Data License 1.5.0; we follow the stricter of both. No rows of the data are shared.
-- [OpenCRS](https://github.com/Sheng-Ya/OpenCRS). Tried as the exercise engine; no value shown here comes from it. Licence: [MIT](https://opensource.org/license/mit).
+- [OpenCRS](https://github.com/Sheng-Ya/OpenCRS). Tried as the exercise engine; no exercise value shown here comes from it. The published constants for the nerves in the live heart attack were read from its code. Licence: [MIT](https://opensource.org/license/mit).
 - [Finitewave](https://github.com/finitewave/Finitewave). Tried for the chaotic rhythm; nothing shown here comes from it. Licence: [MIT](https://opensource.org/license/mit).
 - [Quaternius, Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html). 3D body and movement. Licence: [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - [Inter typeface](https://github.com/rsms/inter). Page font. Licence: [OFL 1.1](https://openfontlicense.org/).
@@ -58,6 +58,14 @@ The healthy line's rise time is assumed, not measured.
 
 Its "rest" is standing on the treadmill, not a resting pulse. The tests raise the speed every minute or so, so what the line does during a long run at one speed was not seen in the data.
 
+## The live heart attack (simulated)
+
+The heart attack part of the page is not a recording. While it is open, the browser itself solves equations in which time is a variable, a thousand steps for each second of the heart's life. Six amounts of blood change with what flows in and out: the two lower chambers, the arteries and the veins of the body, and the arteries and the veins of the lungs. When an artery is shut, its part of the wall stops squeezing, the pressure falls, the nerves notice, and the pulse, the squeeze and the vessels change. That changes the pressure again. Nothing after the start is typed in.
+
+All equations and constants are in docs/LIVE_HEART.md, with their sources.
+
+How much each artery's wall pumps is measured on the patient's own 3D heart. It was compared with our earlier, separate blood flow model for the front artery in five patients. The blood left in the heart after a beat was within 4 mL. The share pumped out was 3 to 5 percentage points higher here, and the pulse stayed near 70 while the earlier model had it fixed at 100. The upper pressure differed by up to 12 mmHg. No constant was changed to bring the two closer, and neither was checked against a real heart attack in these patients.
+
 ## Published formulas
 
 Oxygen need from speed: the American College of Sports Medicine (ACSM) walking and running equations. Top pulse: Tanaka 2001 (208 − 0.7 × age), or MECKI 2022 when the ejection fraction is 40% or less.
@@ -85,6 +93,14 @@ Oxygen need from speed: the American College of Sports Medicine (ACSM) walking a
 - From the moment the rhythm is chaotic, the heart pumps no blood, so pulse, blood flow and share pumped out are zero.
 - Once the heart stops pumping, blood pressure falls towards 12 mmHg, with most of the fall in the first 5.2 s.
 - In the chaos, breathing slows over about 5 s to 6 gasps a minute and stops 40 s after the chaos begins.
+- The live heart attack starts from this heart's MRI volumes with a pulse of 67, a pressure of 120/80, 5 mmHg in the body's veins and 10 mmHg in the lung veins; only the volumes were measured.
+- In the live heart attack a wall without blood loses 95% of its squeeze, and most of that within about 20 s; each artery is taken to feed the same standard wall areas in every heart.
+- The live heart answers with the nerves of an average healthy person; a patient with a weak heart may answer less.
+- Muscle with open arteries keeps its strength until the mean pressure that feeds it drops below 60 mmHg, and then weakens in proportion.
+- Shutting the right artery weakens only the left chamber here; its effect on the right chamber and on the heart's own pacemaker is left out.
+- The live pump is said to have failed after 10 s with a mean pressure below 30 mmHg. When the rhythm would break or the person would die is not calculated.
+- In the live heart attack breathing stays at 16 breaths a minute, a usual resting rate, because no equation here gives it; after the pump has failed it turns to gasps and stops as in the worst case.
+- The live ECG is not this patient's: only the time of each beat is calculated, the shape of a beat is a published average, and a wall without blood lifts the line after the tall wave by up to 0.2 mV.
 - The patient's 45 s rise time is assumed, not measured.
 - The MRI is played at 67 beats a minute; the scan does not record the pulse.
 

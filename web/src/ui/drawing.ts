@@ -1,14 +1,12 @@
-// What the body and the heart are given to draw. With an exercise simulation both follow the patient. Without one the body
-// follows the healthy line and the heart beats at rest: those readings are made here, for the drawing only, so that the
-// numbers on the page can never mistake them for the patient's.
+// What the body is given to draw. With an exercise simulation it follows the patient. Without one it follows the healthy
+// line: that reading is made here, for the drawing only, so that the numbers on the page can never mistake it for the
+// patient's.
 import { peakBpm } from "../sim/peak";
 import type { Panel } from "../sim/session";
 import type { Person, Reading, Snapshot } from "../sim/types";
 
 export const HEALTHY_BODY = "A healthy person at this speed, not this patient";
 export const STILL_BODY = "The body stands still: there is no exercise simulation and no healthy comparison to follow";
-export const RESTING_HEART = "This patient at rest";
-export const RESTING_ATTACK = "This patient at rest, with the front artery shut";
 
 export function forBody(s: Snapshot, healthyKmh: number): Snapshot {
   if (s.patient || !s.healthy) return s;
@@ -17,12 +15,7 @@ export function forBody(s: Snapshot, healthyKmh: number): Snapshot {
   return { ...s, patient, kmh: healthyKmh, stage: "steady", beatPhase: s.healthyBeatPhase, breathPhase: s.healthyBreathPhase };
 }
 
-export function forHeart(s: Snapshot): Snapshot {
-  return s.patient || !s.resting ? s : { ...s, patient: { ...s.resting, breathsMin: 0, airLMin: null } };
-}
-
 export const bodyLabel = (s: Snapshot) => (s.patient ? null : s.healthy ? HEALTHY_BODY : STILL_BODY);
-export const heartLabel = (s: Snapshot) => (s.patient ? null : s.mode === "attack" ? RESTING_ATTACK : RESTING_HEART);
 
 /** Pulse of the drawn body as a share of the estimated peak pulse: the patient's own, or a healthy person's of this age. */
 export function effort(s: Snapshot | null, panel: Panel | null, person: Person): number | null {

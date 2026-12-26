@@ -48,8 +48,9 @@ for (const [width, height] of [[800, 800], [375, 812], [1280, 720], [1920, 1080]
     expect(words.x + words.width <= own.x || words.y >= tools.y).toBe(true);
     if (width >= 1000) expect(tools.y + tools.height).toBeLessThanOrEqual((await at("#root > footer")).y);
 
-    await page.getByRole("button", { name: "Shut the front artery" }).click();
-    await expect(page.locator(".attack-grid")).toHaveAttribute("data-attack-heart", /-attack$/);
+    await page.getByRole("link", { name: "Heart attack" }).click();
+    await page.getByRole("button", { name: /^Front artery/ }).click({ timeout: 60_000 });
+    await expect(page.locator(".attack-grid")).toHaveAttribute("data-live", /^[1-9]/);
     await expect(page.getByText("A simulated what-if, not a prediction for this person.")).toBeInViewport({ ratio: 1 });
     expect(await sideways(page)).toBe(0);
   });

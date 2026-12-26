@@ -77,6 +77,10 @@ export const ASSUMPTIONS: readonly Assumption[] = [
     text: "In the heart attack and the worst case, the healthy person keeps going at the last speed before it began.",
   },
   { id: "starved", text: `In the worst case the heart muscle goes ${STARVED_S} s without blood before the rhythm turns to chaos.` },
+  {
+    id: "slowing",
+    text: `In the worst case the patient slows evenly to a stop over those ${STARVED_S} s, and breathing follows the falling speed.`,
+  },
   { id: "no-pumping", text: "From the moment the rhythm is chaotic, the heart pumps no blood, so pulse, blood flow and share pumped out are zero." },
   {
     id: "pressure-fall",

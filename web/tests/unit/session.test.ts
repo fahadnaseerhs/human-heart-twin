@@ -414,6 +414,40 @@ describe("heart attack and worst case", () => {
     expect(at(89).healthy!.bpm).toBeGreaterThan(at(1).healthy!.bpm);
   });
 
+  it("in the worst case the patient slows evenly from the present speed to a stop when the chaos begins", () => {
+    const running = run(start(), 300, { mode: "exercise", kmh: 9 });
+    const worst = (s: Session, seconds: number) => snapshot(step(settle(s, seconds, { mode: "worst", kmh: 9 }), 0, { mode: "worst", kmh: 9, person }));
+    expect(worst(running, 0)).toMatchObject({ kmh: 9, stage: "starved" });
+    expect(worst(running, 6).kmh).toBeCloseTo(4.5, 6);
+    expect(worst(running, 6).limit).toBeNull();
+    expect(worst(running, 12.1)).toMatchObject({ kmh: 0, stage: "chaos" });
+    expect(worst(running, 13).kmh).toBe(0);
+    run(running, 13, { mode: "worst", kmh: 3 }, (now, before) => {
+      if (before.mode === "worst") expect(now.kmh).toBeLessThanOrEqual(before.kmh);
+      expect(now.kmh === 0).toBe(now.stage === "chaos");
+      expect(before.kmh - now.kmh).toBeLessThan(0.02);
+    });
+    expect(panel(settle(running, 13, { mode: "worst" })).healthyKmh).toBe(9);
+  });
+
+  it("while slowing, blood values head for the attack row and breathing for the table at the falling speed", () => {
+    let s = run(start(), 300, { mode: "exercise", kmh: 5 });
+    for (let i = 0; i < 60; i++) {
+      const before = s.patient!;
+      s = step(s, 0.1, { mode: "worst", kmh: 5, person });
+      const o2 = Math.max(0.3, oxygenNeed(s.kmh, 70)); // 5 km/h needs 0.83 L/min: between the first two rows
+      const goal = 14 + (8 * (o2 - 0.3)) / 0.6;
+      const tau = goal > before.breathsMin ? 45 : 60;
+      expect(s.patient!.breathsMin).toBeCloseTo(goal + (before.breathsMin - goal) * Math.exp(-0.1 / tau), 9);
+      expect(s.patient!.efPct).toBeCloseTo(15 + (before.efPct - 15) * Math.exp(-0.1 / 4), 9);
+    }
+  });
+
+  it("a worst case started from rest or from a heart attack does not start the patient moving", () => {
+    const attacked = run(run(start(), 60, { mode: "exercise", kmh: 9 }), 5, { mode: "attack", kmh: 9 });
+    for (const s of [start(), attacked]) run(s, 14, { mode: "worst", kmh: 9 }, (now) => expect(now.kmh).toBe(0));
+  });
+
   it("leaving worst case returns to rest", () => {
     const dead = run(run(start(), 60, { mode: "exercise", kmh: 9 }), 90, { mode: "worst", kmh: 9 });
     const fresh = snapshot(start());
@@ -502,7 +536,7 @@ describe("what the doctor's panel needs", () => {
   it("lists every assumption in a plain sentence", () => {
     expect(new Set(ASSUMPTIONS.map((a) => a.id)).size).toBe(ASSUMPTIONS.length);
     const all = ASSUMPTIONS.map((a) => a.text).join(" ");
-    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never makes the pulse fall as speed rises/i,
+    for (const said of [/healthy person keeps going/i, /anaemia/i, /air breathed/i, /volume pumped per beat/i, /never makes the pulse fall as speed rises/i, /worst case the patient slows evenly to a stop/i,
       /patient's .*45 s to rise and 60 s to recover.*tests/i])
       expect(all).toMatch(said);
     for (const a of ASSUMPTIONS) expect(a.text).toMatch(/^[A-Z].{20,}\.$/);

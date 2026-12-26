@@ -44,8 +44,10 @@ export interface Session {
   t: number;
   /** Seconds in this mode. */
   modeS: number;
-  /** How fast the patient moves; 0 except in exercise. */
+  /** How fast the patient moves: the chosen speed in exercise, slowing to 0 as the worst case begins, else 0. */
   kmh: number;
+  /** The patient's speed when this mode began. */
+  startKmh: number;
   /** How fast the healthy person moves; they keep going when the patient cannot. */
   healthyKmh: number;
   /** The healthy person's latest stretch at one running speed. */
@@ -102,7 +104,10 @@ function pulseFromTypedRest(now: number, top: number, rest: number, last: number
   return typed + (now - rest) * (now < rest ? 1 : scale);
 }
 
-/** Where the patient's values are heading while the heart beats. */
+/**
+ * Where the patient's values are heading while the heart beats. In an attack and the worst case the blood values come
+ * from the attack row; breathing always comes from the table at the patient's present speed.
+ */
 function patientGoal(model: Model, table: ExerciseTable, mode: Mode, kmh: number, person: Person): Patient {
   const { reading, top } = simulated(table, kmh);
   if (mode === "attack" || mode === "worst") {
@@ -130,7 +135,7 @@ const healthyGoal = (r: Responses, kmh: number): Pair => {
 export function createSession(model: Model, person: Person): Session {
   const body = healthyFor(model, person);
   return {
-    model, person: { ...person }, mode: "rest", t: 0, modeS: 0, kmh: 0, healthyKmh: 0, held: [],
+    model, person: { ...person }, mode: "rest", t: 0, modeS: 0, kmh: 0, startKmh: 0, healthyKmh: 0, held: [],
     patient: model.exercise && patientGoal(model, model.exercise, "rest", 0, person),
     exercised: false,
     healthy: body && eachSex((sex) => healthyGoal(body[sex], 0)),
@@ -195,11 +200,12 @@ export function step(before: Session, dtSeconds: number, input: Input): Session 
   const { mode } = input;
   // Leaving the worst case starts over: a body does not come back from it.
   let s = before.mode === "worst" && mode !== "worst" ? createSession(before.model, input.person) : correctPerson(before, input.person);
-  if (mode !== s.mode) s = { ...s, mode, modeS: 0 };
+  if (mode !== s.mode) s = { ...s, mode, modeS: 0, startKmh: s.kmh };
 
-  const kmh = mode === "exercise" ? input.kmh : 0;
-  const healthyKmh = mode === "attack" || mode === "worst" ? s.healthyKmh : kmh;
   const modeS = s.modeS + dt;
+  const slowed = s.startKmh * Math.max(0, 1 - modeS / STARVED_S);
+  const kmh = mode === "exercise" ? input.kmh : mode === "worst" ? slowed : 0;
+  const healthyKmh = mode === "attack" || mode === "worst" ? s.healthyKmh : kmh;
   const exercised = mode === "exercise" || (mode === "rest" && s.exercised);
   s = { ...s, t: s.t + dt, modeS, kmh, healthyKmh, exercised, held: hold(s.held, healthyKmh, dt) };
 
@@ -239,7 +245,7 @@ function stageOf(s: Session): Snapshot["stage"] {
 function limitOf(s: Session): Snapshot["limit"] {
   const { exercise, efPct } = s.model;
   if (!s.patient || !exercise) return null;
-  if (aboveTable(exercise, s.kmh)) return "range";
+  if (s.mode === "exercise" && aboveTable(exercise, s.kmh)) return "range";
   return s.exercised && s.patient.bpm >= peakBpm(s.person.age, s.person.restBpm, efPct).centre ? "peak" : null;
 }
 

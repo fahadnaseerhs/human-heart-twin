@@ -24,11 +24,11 @@ function useFile<T>(id: string | null, read: (signal: AbortSignal) => Promise<T>
   return got;
 }
 
-export function useHeart(patient: Patient, attacked: boolean) {
+export function useHeart(enabled: boolean, patient: Patient, attacked: boolean) {
   const { id, rhythm: info } = patient;
   const which = attacked ? "attack" : "rest";
-  const heart = useFile<HeartData>(`${id} ${which}`, (signal) => loadHeart(id, which, signal));
-  const rhythm = useFile<RhythmData>(info && attacked ? id : null, (signal) => loadRhythm(id, info!, signal));
+  const heart = useFile<HeartData>(enabled ? `${id} ${which}` : null, (signal) => loadHeart(id, which, signal));
+  const rhythm = useFile<RhythmData>(enabled && info && attacked ? id : null, (signal) => loadRhythm(id, info!, signal));
   // The other heart of the same patient stays until the new one is read; it says itself that it is the other one.
   const own = heart?.id.startsWith(`${id} `) ? heart : null;
   return { heart: own?.data ?? null, error: own?.error ?? "", rhythm: rhythm?.id === id ? rhythm.data : null };

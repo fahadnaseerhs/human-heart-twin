@@ -11,7 +11,9 @@ import { bodyLabel, forBody, forHeart, heartLabel, heartNotes } from "./drawing"
 import { DrawingNotes } from "./DrawingNotes";
 import { useHeart } from "./useHeart";
 
-const Body = lazy(() => import("../body/Body").then((m) => ({ default: m.Body })));
+// Fetch the body code while the patient list is being read.
+const bodyModule = import("../body/Body");
+const Body = lazy(() => bodyModule.then((m) => ({ default: m.Body })));
 const HeartView = lazy(() => import("../heart/HeartView").then((m) => ({ default: m.HeartView })));
 
 /** Also the length of the fade in styles.css. */
@@ -33,6 +35,8 @@ function useFading(on: boolean) {
 }
 
 interface StageProps {
+  bodyDrawn: boolean;
+  onDrawn(): void;
   patient: Patient;
   snapshot: Snapshot;
   effort: number | null;
@@ -42,14 +46,16 @@ interface StageProps {
   onView(view: View): void;
 }
 
-export function Stage({ patient, snapshot, effort, area, view, onView }: StageProps) {
+export function Stage({ bodyDrawn, onDrawn, patient, snapshot, effort, area, view, onView }: StageProps) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(1);
   const [handle, setHandle] = useState<HeartHandle | null>(null);
   const [moving, setMoving] = useState(false);
   const inHeart = view === "heart";
   const bodyShown = useFading(!inHeart), heartShown = useFading(inHeart);
-  const { heart, rhythm, error } = useHeart(patient, snapshot.mode === "attack" || snapshot.mode === "worst");
+  // Start the heavier, hidden renderer after the first body frame, or immediately on an explicit zoom.
+  const prepareHeart = bodyDrawn || heartShown;
+  const { heart, rhythm, error } = useHeart(prepareHeart, patient, snapshot.mode === "attack" || snapshot.mode === "worst");
 
   // When the keyboard was on the thing that fades away, it moves to the one that comes.
   const follow = useRef(false);
@@ -100,7 +106,7 @@ export function Stage({ patient, snapshot, effort, area, view, onView }: StagePr
   };
 
   // Read about twice a second, with the page's numbers.
-  const state = inHeart ? handle?.state : undefined;
+  const state = inHeart && !error ? handle?.state : undefined;
   const canBeat = snapshot.patient !== null || snapshot.resting !== null;
   const beatOn = (on: boolean) => {
     handle?.allowMotion(on);
@@ -109,36 +115,38 @@ export function Stage({ patient, snapshot, effort, area, view, onView }: StagePr
   const label = inHeart ? heartLabel(snapshot) : bodyLabel(snapshot);
 
   return (
-    <div className={state?.shape.note ? "stage noted" : "stage"} ref={box} data-view={view} data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}>
-      <div className={inHeart ? "layer away" : "layer"} inert={inHeart} tabIndex={0} role="group" onKeyDown={keys}
-        aria-label="Body in 3D. Plus zooms in, past the body, to the heart."
-        style={{ transform: `scale(${inHeart ? INSIDE_BODY : near})` }}>
-        <Catch instead={<p className="stage-words">The body could not be drawn in this browser.</p>}>
-          <Suspense fallback={<p className="stage-words">Reading the body…</p>}>
-            <Body effort={effort} visible={bodyShown}
-              snapshot={() => { const s = useStore.getState(); return forBody(s.read()!, s.panel!.healthyKmh); }} />
-          </Suspense>
-        </Catch>
+    <div className="stage" ref={box} data-body={bodyDrawn ? "ready" : "loading"} data-view={view} data-heart={state?.heart ?? ""} data-motion={state?.motion ?? ""}>
+      <div className="drawing">
+        <div className={inHeart ? "layer away" : "layer"} inert={inHeart} tabIndex={0} role="group" onKeyDown={keys}
+          aria-label="Body in 3D. Plus zooms in, past the body, to the heart."
+          style={{ transform: `scale(${inHeart ? INSIDE_BODY : near})` }}>
+          <Catch instead={<p className="stage-words">The body could not be drawn in this browser.</p>}>
+            {!bodyDrawn && <p className="stage-words">Reading the body…</p>}
+            <Suspense fallback={null}>
+              <Body onDrawn={onDrawn} effort={effort} visible={bodyShown}
+                snapshot={() => { const s = useStore.getState(); return forBody(s.read()!, s.panel!.healthyKmh); }} />
+            </Suspense>
+          </Catch>
+        </div>
+        <div className={inHeart && !error ? "layer" : "layer away"} inert={!inHeart}>
+          <Catch instead={<p className="stage-words">The heart could not be drawn in this browser.</p>}>
+            <Suspense fallback={null}>
+              {prepareHeart && <HeartView heart={heart} rhythm={rhythm} area={area} visible={heartShown && heart !== null}
+                snapshot={() => { const s = useStore.getState().read(); return s && forHeart(s); }}
+                onZoomedOut={() => change("body")} onHandle={setHandle} />}
+            </Suspense>
+          </Catch>
+        </div>
+        {inHeart && error && <p className="stage-words" role="alert">{error}</p>}
+        {inHeart && !heart && !error && <p className="stage-words">Reading the heart…</p>}
       </div>
-      <div className={inHeart && !error ? "layer" : "layer away"} inert={!inHeart}>
-        <Catch instead={<p className="stage-words">The heart could not be drawn in this browser.</p>}>
-          <Suspense fallback={null}>
-            <HeartView heart={heart} rhythm={rhythm} area={area} visible={heartShown && heart !== null}
-              snapshot={() => { const s = useStore.getState().read(); return s && forHeart(s); }}
-              onZoomedOut={() => change("body")} onHandle={setHandle} />
-          </Suspense>
-        </Catch>
-      </div>
-      {inHeart && error && <p className="stage-words" role="alert">{error}</p>}
-      {inHeart && !heart && !error && <p className="stage-words">Reading the heart…</p>}
-
       {label && <p className="stage-label" data-testid="stage-label">{label}</p>}
       <div className="stage-foot">
         {state?.shape.note && <p className="detail">{state.shape.note}</p>}
         <div className="stage-buttons">
           {/* One button, so that it keeps the focus when the view changes. */}
           <button type="button" className="quiet" onClick={() => (inHeart ? change("body") : enter())}>{inHeart ? "Whole body" : "Go to the heart"}</button>
-          {inHeart && (
+          {inHeart && heart && handle && !error && (
             <>
               <button type="button" className="quiet" onClick={() => handle?.zoomBy(0.8)}>Zoom in</button>
               <button type="button" className="quiet" onClick={() => handle?.zoomBy(1.25)}>Zoom out</button>

@@ -45,7 +45,7 @@ function useOldPage() {
   return up;
 }
 
-function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: number): void }) {
+function Body({ patientId, onPickArea, showBodyCredit }: Omit<Props, "onClose">) {
   const [files, setFiles] = useState<Files | null>(null);
   // The session's values count only while it is about this patient.
   const open = useStore((s) => s.patientId === patientId);
@@ -114,6 +114,7 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
       <section aria-labelledby="dd-method">
         <h3 id="dd-method">How these numbers are made</h3>
         <Method
+          showBodyCredit={!!showBodyCredit}
           exercise={loaded?.exercise ?? null}
           rhythm={Boolean(loaded?.rhythm)}
           peak={peak}
@@ -126,13 +127,14 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
 }
 
 interface Props {
+  showBodyCredit?: boolean;
   patientId: string;
   /** Light this wall area (1 to 16) on the heart; 0 lights none. */
   onPickArea(area: number): void;
   onClose(): void;
 }
 
-export default function Drawer({ patientId, onPickArea, onClose }: Props) {
+export default function Drawer({ showBodyCredit = false, patientId, onPickArea, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const oldPage = useOldPage();
   // The latest callbacks, so that a new function from the page does not move the focus or clear the heart.
@@ -170,7 +172,7 @@ export default function Drawer({ patientId, onPickArea, onClose }: Props) {
         </button>
       </header>
       <div className="dd-body">
-        <Body key={patientId} patientId={patientId} onPickArea={(area) => calls.current.onPickArea(area)} />
+        <Body showBodyCredit={showBodyCredit} key={patientId} patientId={patientId} onPickArea={(area) => calls.current.onPickArea(area)} />
         <p data-testid="advanced">
           {oldPage ? (
             <>

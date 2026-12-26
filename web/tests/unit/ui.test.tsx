@@ -33,7 +33,15 @@ const parts = vi.hoisted(() => ({
   state: { heart: "patient001", motion: "beating", heldStill: false, shape: { exact: true, note: null as string | null },
     sources: [{ part: "Pulse", origin: "simulated", text: "As shown on the page." }] },
 }));
-vi.mock("../../src/body/Body", () => ({ Body: (p: unknown) => { parts.body = p; return <i data-testid="body" />; } }));
+vi.mock("../../src/body/Body", async () => {
+  const { useEffect } = await import("react");
+  return { Body: function MockBody(p: { onDrawn(): void }) {
+    parts.body = p;
+    const { onDrawn } = p;
+    useEffect(() => onDrawn(), [onDrawn]);
+    return <i data-testid="body" />;
+  } };
+});
 vi.mock("../../src/heart/HeartView", async () => {
   const { useEffect } = await import("react");
   return {
@@ -300,8 +308,10 @@ describe("body and heart", () => {
     await opened();
     fireEvent.click(screen.getByRole("button", { name: "For doctors" }));
     await screen.findByRole("group", { name: "16 wall areas" });
+    expect(screen.getByText(/Quaternius/)).toBeTruthy();
     fireEvent.click(document.querySelectorAll(".dd-wall [role=button]")[6]!); // drawn in the order of their numbers
     expect(heart().area).toBe(7);
+    expect(screen.queryByText(/Quaternius/)).toBeNull();
     expect(stage().dataset.view).toBe("heart");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(heart().area).toBe(0);
@@ -541,7 +551,7 @@ describe("the healthy line", () => {
 
   it("carries the healthy file's own warnings, and only while the file gives them", async () => {
     await opened();
-    expect(screen.getByText(/How quickly the healthy line rises is assumed/).textContent).toContain("no better than an average curve");
+    expect(screen.getByText(/rise time of 45 s is assumed/).textContent).toContain("no better than an average curve");
     expect(healthyLimits({ ...healthy(), meaning: undefined, errors: undefined })).toEqual([]);
     const better = { breaths_min: { beats_averaged_curve: true } };
     expect(healthyLimits({ ...healthy(), meaning: undefined, errors: { validation: better, test: better } })).toEqual([]);
@@ -579,7 +589,7 @@ describe("patients and files", () => {
     await opened();
     choose("003");
     expect((await screen.findByRole("alert")).textContent).toMatch(/Patient 003/);
-    expect(vital("Pulse").querySelector("dd")!.textContent).toBe("—");
+    expect(vital("Pulse").querySelector("dd")!.textContent).toBe("not available");
     choose("001");
     await screen.findByText("This heart is at rest.");
   });

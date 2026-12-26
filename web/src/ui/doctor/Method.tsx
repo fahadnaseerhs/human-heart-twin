@@ -184,7 +184,7 @@ interface Credit {
 }
 
 /** What was built for this patient, so that no credit claims a value that is not on screen. */
-const credits = (engine: string | undefined, rhythm: boolean): Credit[] => [
+const credits = (engine: string | undefined, rhythm: boolean, showBodyCredit: boolean): Credit[] => [
   {
     who: "ACDC cardiac MRI. Bernard et al., IEEE Transactions on Medical Imaging, 2018",
     url: "https://creatis.insa-lyon.fr/Challenge/acdc/databases.html",
@@ -222,12 +222,12 @@ const credits = (engine: string | undefined, rhythm: boolean): Credit[] => [
       : "Tried for the chaotic rhythm; nothing shown here comes from it.",
     licence: ["MIT", "https://opensource.org/license/mit"],
   },
-  {
+  ...(showBodyCredit ? [{
     who: "Quaternius, Universal Animation Library",
     url: "https://quaternius.com/packs/universalanimationlibrary.html",
     use: "3D body and movement.",
-    licence: ["CC0", "https://creativecommons.org/publicdomain/zero/1.0/"],
-  },
+    licence: ["CC0", "https://creativecommons.org/publicdomain/zero/1.0/"] as const,
+  }] : []),
   { who: "Inter typeface", url: "https://github.com/rsms/inter", use: "Page font.", licence: ["OFL 1.1", "https://openfontlicense.org/"] },
   {
     who: "PTB-XL 1.0.3",
@@ -251,6 +251,7 @@ const link = (url: string, words: string) => (
 );
 
 interface Props {
+  showBodyCredit?: boolean;
   exercise: ExerciseTable | null;
   /** Whether a computed rhythm was built for this patient. */
   rhythm: boolean;
@@ -269,7 +270,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default function Method({ exercise, rhythm, peak, healthy, healthyProblem }: Props) {
+export default function Method({ showBodyCredit = false, exercise, rhythm, peak, healthy, healthyProblem }: Props) {
   // The file's own words on how far its rise time can be trusted, and its list of what was not learned.
   const riseNote = record(record(healthy)?.meaning)?.rise_s;
   const assumed = record(healthy)?.assumed;
@@ -351,7 +352,7 @@ export default function Method({ exercise, rhythm, peak, healthy, healthyProblem
       <Part title="Credits and licences">
         <p>Non-commercial research only: some of these sources forbid commercial use.</p>
         <ul>
-          {credits(exercise?.engine, rhythm).map((c) => (
+          {credits(exercise?.engine, rhythm, showBodyCredit).map((c) => (
             <li key={c.url}>
               {link(c.url, c.who)}. {c.use} {c.licence && <>Licence: {link(c.licence[1], c.licence[0])}. </>}
               {c.note}

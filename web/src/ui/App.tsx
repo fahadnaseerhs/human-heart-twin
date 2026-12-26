@@ -22,6 +22,7 @@ export function App() {
   const [typed, setTyped] = useState<Typed>({});
   const [doctor, setDoctor] = useState(false);
   const [area, setArea] = useState(0);
+  const [bodyDrawn, setBodyDrawn] = useState(false);
   const [view, setView] = useState<View>("body");
   const doctorButton = useRef<HTMLButtonElement>(null);
 
@@ -38,6 +39,7 @@ export function App() {
   const open = (id: string) => {
     setTyped({});
     setArea(0);
+    setBodyDrawn(false);
     choose(id);
   };
   const closeDoctor = () => {
@@ -71,7 +73,7 @@ export function App() {
       <Vitals values={vitals(snapshot, patient?.card ?? null, person, typed)} />
       <main>
         {snapshot && patient
-          ? <Stage patient={patient} snapshot={snapshot} effort={effort(snapshot, panel, person)} area={area} view={view} onView={setView} />
+          ? <Stage bodyDrawn={bodyDrawn} onDrawn={() => setBodyDrawn(true)} patient={patient} snapshot={snapshot} effort={effort(snapshot, panel, person)} area={area} view={view} onView={setView} />
           : <div className="stage" />}
         {/* Tasks 16 and 17: the list of body regions goes first in "left", the control that narrows an artery first in "right". */}
         <div className="left">
@@ -92,7 +94,7 @@ export function App() {
           )}
         </section>
       </main>
-      {doctor && patient && <DoctorSlot patientId={patient.id} onPickArea={pickArea} onClose={closeDoctor} />}
+      {doctor && patient && <DoctorSlot showBodyCredit={bodyDrawn && view === "body"} patientId={patient.id} onPickArea={pickArea} onClose={closeDoctor} />}
       <footer>
         {(mode === "attack" || mode === "worst") && <p className="what-if">A what-if. It does not predict when this heart would fail.</p>}
         <p>Research use only. Not for diagnosis or exercise advice.</p>

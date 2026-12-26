@@ -66,7 +66,14 @@ test("AI answer and chances equal bundle.json for all five patients", async ({ p
   }
 });
 
+// The store correctly refuses worst case on a real patient with no exercise table.
+async function provideTestTable(page: Page) {
+  const table = json(join(fixtures, "exercise/patient001.json"));
+  await page.route("**/bundles/exercise/patient001.json", (route) => route.fulfill({ json: table }));
+}
+
 test("in a heart attack the drawer shows the what-if answer, and none in the worst case", async ({ page }) => {
+  await provideTestTable(page);
   const heart = json(join(bundles, "real_heart/patient001.json"));
   await page.goto(`${base}tests/e2e/doctor/index.html`);
   await page.getByRole("button", { name: "attack", exact: true }).click();
@@ -76,6 +83,7 @@ test("in a heart attack the drawer shows the what-if answer, and none in the wor
   for (const [group, p] of Object.entries(heart.story.attack.ai as Record<string, number>))
     await expect(drawer.locator(`[data-chance="${group}"] meter`)).toHaveJSProperty("value", p);
   await page.getByRole("button", { name: "worst", exact: true }).click();
+  await expect(page.getByRole("button", { name: "worst", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(drawer.getByTestId("ai-answer")).toContainText("No answer");
 });
 
@@ -155,8 +163,10 @@ test("Method lists engine, fit error, healthy model error, and every assumed val
   for (const a of ASSUMPTIONS) await expect(method).toContainText(a.text);
   await expect(method).toContainText("120/80");
   for (const part of ["Upper chambers", "valves", "Arteries", "wires"]) await expect(method).toContainText(part);
-  for (const who of ["ACDC", "Rodero", "Riebel", "ImageCAS-X", "Mongin", "OpenCRS", "Quaternius", "Non-commercial"])
+  for (const who of ["ACDC", "Rodero", "Riebel", "ImageCAS-X", "Mongin", "OpenCRS", "Non-commercial"])
     await expect(method).toContainText(who);
+  // This harness has no body. join.spec.ts also checks the credit on the real body and its removal on zoom.
+  await expect(method).not.toContainText("Quaternius");
 });
 
 test("without an exercise table it says so, and never shows a dead link to the old page", async ({ page }) => {
@@ -216,11 +226,14 @@ const RESEARCH_LINE = "Research use only. Not for diagnosis or exercise advice."
 for (const [name, width, height] of SIZES)
   test(`the research-use line stays on screen at ${width}px in every mode, top and bottom`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await provideTestTable(page);
     const drawer = await open(page);
     const line = drawer.getByText(RESEARCH_LINE);
     await expect(line).toHaveCount(1);
     for (const mode of ["rest", "attack", "worst"]) {
-      await page.getByRole("button", { name: mode, exact: true }).click();
+      const control = page.getByRole("button", { name: mode, exact: true });
+      await control.click();
+      await expect(control).toHaveAttribute("aria-pressed", "true");
       for (const end of [0, 1]) {
         await drawer.locator(".dd-body").evaluate((el, to) => el.scrollTo(0, to * el.scrollHeight), end);
         await expect(line, `${name} ${mode} ${end ? "bottom" : "top"}`).toBeInViewport({ ratio: 1 });

@@ -4,6 +4,7 @@ import { Catch } from "./Catch";
 
 interface DrawerProps {
   patientId: string;
+  showBodyCredit?: boolean;
   onPickArea(area: number): void;
   onClose(): void;
 }

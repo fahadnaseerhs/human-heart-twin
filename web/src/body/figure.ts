@@ -26,6 +26,7 @@ export class Figure {
   readonly glow = new Mesh(new PlaneGeometry(2, 2), glowMaterial());
   readonly ground = new Mesh(new PlaneGeometry(1, 4.8), groundMaterial());
   readonly tall: number;
+  readonly centre = new Vector3();
   private readonly hidden: SkinnedMesh<BufferGeometry, Material>;
   private readonly look = pointsMaterial();
   private readonly walker: Walker;
@@ -51,6 +52,11 @@ export class Figure {
     this.heart.applyMatrix4(mesh.skeleton.boneInverses[chest]!);
     this.points = new Points(samplePoints(mesh, POINTS), this.look);
     this.walker = new Walker(this.root, mesh, file.animations);
+    // Frame the standing figure, including the offset of the pose from the file origin.
+    this.walker.pose(0, 0);
+    this.root.updateMatrixWorld(true);
+    this.root.getObjectByName("pelvis")!.getWorldPosition(this.centre);
+    this.centre.y = this.tall / 2;
     // The solid body is never seen; it only hides the points behind it.
     this.hidden = mesh as SkinnedMesh<BufferGeometry, Material>;
     this.hidden.material = new MeshBasicMaterial({ colorWrite: false });

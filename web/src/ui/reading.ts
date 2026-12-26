@@ -45,7 +45,7 @@ export function vitals(s: Snapshot | null, card: Card | null, person: Person, ty
   if (!s || !p) {
     const why = s ? NOTHING : "No patient is open yet.";
     const empty = Object.entries(units).map(([name, unit]): VitalValue => ({
-      name, value: null, missing: s ? NOT_AVAILABLE : "—", unit, kind: "none", why,
+      name, value: null, missing: NOT_AVAILABLE, unit, kind: "none", why,
     }));
     return [...empty, { name: "Pumped at rest", ...mri }];
   }

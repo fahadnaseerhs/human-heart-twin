@@ -2,6 +2,7 @@
 import type { HealthyModel } from "../data/types";
 import type { Panel } from "../sim/session";
 import type { Snapshot } from "../sim/types";
+import { RISE_S } from "../sim/assumptions";
 import { useStore } from "../state/store";
 import { SourceTag } from "./SourceTag";
 
@@ -13,7 +14,7 @@ export function healthyLimits(file: HealthyModel): string[] {
   };
   const noBetter = [errors?.validation, errors?.test].some((part) => part?.breaths_min?.beats_averaged_curve === false);
   return [
-    ...(meaning?.rise_s ? ["How quickly the healthy line rises is assumed; the tests do not show it."] : []),
+    ...(meaning?.rise_s ? [`The healthy line’s rise time of ${RISE_S} s is assumed.`] : []),
     ...(noBetter ? ["Healthy breathing is no better than an average curve."] : []),
   ];
 }

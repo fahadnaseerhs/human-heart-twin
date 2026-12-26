@@ -17,7 +17,7 @@ export default defineConfig({
     launchOptions: { args: ["--enable-unsafe-swiftshader"] },
   },
   webServer: {
-    command: `npm run build && npm run preview -- --port ${port}`,
+    command: `npm run build && npm run preview -- --port ${port}${process.env.HT_PORT ? " --bypass-lock" : ""}`,
     url,
     timeout: 300_000,
     reuseExistingServer: false,

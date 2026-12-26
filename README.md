@@ -1,32 +1,54 @@
-<h1 align="center">Heart Twin</h1>
-
 <p align="center">
-  A patient's own heart, outlined by a neural network from cardiac MRI, beating in a browser —
-  and a heart attack you can cause in it, solved live while you watch.
+  <img src="docs/figures/banner.svg" alt="Heart Twin — a patient's own heart, outlined from their MRI, beating in a browser" width="100%">
 </p>
 
 <p align="center">
-  <strong>Research use only. Not a medical device. Not for diagnosis or advice.</strong>
+  <a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/code-Apache--2.0-informational?style=flat-square"></a>
+  <img alt="Research use only" src="https://img.shields.io/badge/use-research%20only-critical?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-398%20python%20%C2%B7%20376%20web-success?style=flat-square">
+  <img alt="Version 1.0" src="https://img.shields.io/badge/version-1.0-black?style=flat-square">
+</p>
+
+<p align="center">
+  <b><a href="#what-this-is">What this is</a></b> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#the-heart-attack-you-cause-yourself">The heart attack</a> ·
+  <a href="#what-it-scored">What it scored</a> ·
+  <a href="#run-it">Run it</a> ·
+  <a href="docs/VERSION_1.md">Every restriction</a>
 </p>
 
 ---
 
 ## What this is
 
-Five people's hearts, one for each diagnosis in the [ACDC](https://creatis.insa-lyon.fr/Challenge/acdc/databases.html)
-cardiac MRI dataset. For each of them the page shows the heart our network outlined, what the classifier decided and
-the measurements it decided from, every one of the 100 development patients with the 89 it got right and the 11 it got
-wrong, and a heart attack you can start yourself.
+A cardiac MRI scan is about a hundred grey slices through someone's chest, taken over one heartbeat. A radiologist
+reads them in minutes. Everyone else sees fog.
 
-The attack is not a recording. Six blood volumes, valve rules, chamber elastance and the autonomic reflexes are
-integrated at 1 ms steps **in your tab**, starting from that patient's measured MRI volumes. Shut the front artery and
-the pain answer drives the pulse up; shut the right one and you get the bradycardia and the falling pressure of an
-inferior attack. Wait and the muscle dies on a published timetable. Break the rhythm and nothing pumps: the pressure
-collapses, consciousness goes in seconds, the heart stops minutes later.
+**Heart Twin turns one person's scan into one page.** A neural network outlines their heart; the page draws it
+beating, beside a healthy one, and says in plain English what it measured, what it concluded, and how often that
+conclusion has been wrong. Then it hands over the controls: you can block one of their coronary arteries and watch
+what happens to *that* heart, minute by minute, with the equations solved in your own browser tab.
 
-> **Why there are no pictures here yet.** Every figure of one of these hearts is drawn from ACDC data, whose
-> official distribution states no licence — only that the paper be cited. Screenshots are held back until those
-> terms are confirmed in writing. Run it yourself and you will see all of it. See [`NOTICE`](NOTICE).
+It was built in fourteen days as a research instrument — to find out how much of a cardiac twin one person can build
+from public data, and to be honest in public about where it stops. It is **not a medical device** and it is not for
+diagnosis, treatment or advice.
+
+<p align="center">
+  <img src="docs/figures/how-it-works.svg" alt="From a scan to a page: the MRI is outlined by a network, measured, named, and shown as a beating heart" width="100%">
+</p>
+
+## How it works
+
+Five people's hearts, one for each diagnosis in the
+[ACDC](https://creatis.insa-lyon.fr/Challenge/acdc/databases.html) cardiac MRI dataset: a healthy heart, one that has
+had an attack, one enlarged, one thickened, one with a failing right side. For each, the page shows the heart the
+network outlined, what the classifier decided and the measurements it decided from, and every one of the 100
+development patients — the 89 it got right and the 11 it got wrong, named.
+
+> **Why there are no screenshots here.** Every figure of one of these hearts is drawn from ACDC data, whose official
+> distribution states no licence — only that the paper be cited. They are held back until those terms are confirmed in
+> writing. The drawings above are our own. Run it yourself and you will see all of it. See [`NOTICE`](NOTICE).
 
 ### The rules the page keeps
 
@@ -43,6 +65,24 @@ collapses, consciousness goes in seconds, the heart stops minutes later.
 - **Nulls are reported as nulls.** Pretraining the ECG arm on 345,754 exams produced no measurable improvement, and
   the project says so in the same breath as its good results.
 
+## The heart attack you cause yourself
+
+Nothing here is a recording and nothing is a stored result. Six blood volumes, valve rules, chamber elastance and the
+autonomic reflexes are integrated at **1 ms steps in your tab**, starting from that patient's own measured volumes.
+
+Shut the front artery and the pain answer drives the pulse up; shut the right one and you get the slowed heart and
+falling pressure of an inferior attack. Wait, and the muscle dies on a published timetable — open the artery early
+and the wall comes back, open it late and it does not. Break the rhythm and nothing pumps at all: pressure collapses,
+consciousness goes in seconds, the heart stops minutes later.
+
+<p align="center">
+  <img src="docs/figures/the-live-loop.svg" alt="The loop the browser solves: a shut artery stops part of the wall, pressure falls, the nerves answer, muscle starves and some of it dies" width="100%">
+</p>
+
+The equations, with a source or an honest *assumed* beside each one, are in
+[`docs/LIVE_HEART.md`](docs/LIVE_HEART.md). None of them appears on the page itself — the page is for the person, not
+the modeller.
+
 ## What it scored
 
 | | Result | Measured on |
@@ -55,9 +95,9 @@ collapses, consciousness goes in seconds, the heart stops minutes later.
 The 50 held-out ACDC test patients have never been opened.
 
 **Read [`docs/VERSION_1.md`](docs/VERSION_1.md) before trusting anything here.** It lists every restriction: whose
-hearts these are, what the simulation leaves out, and what this version may not be used for.
+hearts these are, what the simulation leaves out, which gate this version missed, and what it may not be used for.
 
-## The page
+## Run it
 
 ```powershell
 cd web
@@ -71,13 +111,16 @@ npm run check     # types, lint and unit tests
 npx playwright test --workers 1
 ```
 
-It is a React 19 + TypeScript + Vite app in [`web/`](web/), drawn with three.js and uPlot. The first load is capped at
-**12 MB** per heart and the cap is enforced by a test. The equations behind the attack, with their sources, are in
-[`docs/LIVE_HEART.md`](docs/LIVE_HEART.md); none of them appears on the page itself.
+React 19 + TypeScript + Vite in [`web/`](web/), drawn with three.js and uPlot. The first load is capped at **12 MB**
+per heart, and the cap is enforced by a test. You will need the patient bundles, which are built by the pipeline
+below and never committed.
 
 ## The pipeline
 
-## Setup (Windows, PowerShell)
+Everything the page shows is built here first: the outlines, the measurements, the diagnosis, and the patient bundles
+the page loads. Python, on a laptop, with the heavy training sent to Colab.
+
+### Setup (Windows, PowerShell)
 
 ```powershell
 python -m venv .venv
@@ -93,7 +136,7 @@ Data lives outside the repository. Point `HEARTTWIN_DATA` at the folder that hol
 $env:HEARTTWIN_DATA = "C:\data\acdc_official"
 ```
 
-## Checks
+### Checks
 
 ```powershell
 ruff check .
@@ -103,7 +146,7 @@ pytest -q -m "not slow"   # skip the tests that build a full-size network
 
 The tests use synthetic phantoms and a fake cache, so they pass with no ACDC data present.
 
-## Layout
+### Layout
 
 | Package | Module | What |
 |---|---|---|
@@ -119,7 +162,7 @@ The tests use synthetic phantoms and a fake cache, so they pass with no ACDC dat
 Axis order everywhere is `(Z, H, W)` with spacing `(dz, dy, dx)` in mm, where `dz` is the **slice spacing** from the
 header. Labels are the ACDC convention: 0 background, 1 RV, 2 MYO, 3 LV.
 
-## Commands
+### Commands
 
 ```powershell
 # M1 — the clinical table from the expert masks
@@ -142,7 +185,7 @@ hearttwin seg train --config configs/seg/unet_r34_dicece.yaml --fold 0 --set tra
 hearttwin seg infer --pid patient101 --checkpoint outputs/checkpoints/<run_id>/last.pt
 ```
 
-## Training on Colab
+### Training on Colab
 
 There is no NVIDIA GPU on the development laptop, so the real runs happen on a Colab T4 (decision C03).
 
@@ -203,7 +246,7 @@ refuses without `--confirm-test-access`, and every access goes in the vault's Te
 
 Edit the notebooks through `scripts/build_colab_ecg_notebooks.py` and regenerate them.
 
-## Experiment tracking
+### Experiment tracking
 
 MLflow with a local SQLite store (decision C02):
 

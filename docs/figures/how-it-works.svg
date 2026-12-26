@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-label="From a scan to a page: the MRI is outlined by a network, measured, classified, and shown as a beating heart with a live heart attack">
+  <rect width="1200" height="380" rx="14" fill="#000"/>
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+    <text x="48" y="54" fill="#fff" font-size="23" font-weight="600">From a scan to something you can question</text>
+
+    <g fill="#8a8a8a" font-size="13" letter-spacing="1.4">
+      <text x="48" y="92">THE DATA</text>
+      <text x="340" y="92">WHAT THE AI DOES</text>
+      <text x="760" y="92">WHAT YOU GET</text>
+    </g>
+
+    <!-- 1. data -->
+    <rect x="48" y="110" width="238" height="112" rx="10" fill="#101010" stroke="#2e2e2e"/>
+    <text x="68" y="142" fill="#fff" font-size="17">Cardiac cine MRI</text>
+    <text x="68" y="170" fill="#b4b4b4" font-size="14">150 patients, 5 diagnoses</text>
+    <text x="68" y="194" fill="#b4b4b4" font-size="14">50 held out, never opened</text>
+
+    <!-- 2a. outline -->
+    <rect x="340" y="110" width="172" height="112" rx="10" fill="#101010" stroke="#2e2e2e"/>
+    <text x="360" y="142" fill="#fff" font-size="17">Outline it</text>
+    <text x="360" y="168" fill="#b4b4b4" font-size="14">2D U-Net, 5 folds</text>
+    <text x="360" y="196" fill="#7ac08b" font-size="15">Dice 0.913</text>
+
+    <!-- 2b. measure -->
+    <rect x="548" y="110" width="186" height="112" rx="10" fill="#101010" stroke="#2e2e2e"/>
+    <text x="568" y="142" fill="#fff" font-size="17">Measure, then name</text>
+    <text x="568" y="168" fill="#b4b4b4" font-size="14">volumes, wall, motion</text>
+    <text x="568" y="196" fill="#7ac08b" font-size="15">89 of 100 right</text>
+
+    <!-- 3. page -->
+    <rect x="760" y="110" width="392" height="112" rx="10" fill="#101010" stroke="#2e2e2e"/>
+    <text x="780" y="142" fill="#fff" font-size="17">One page, in plain English</text>
+    <text x="780" y="168" fill="#b4b4b4" font-size="14">the heart beating beside a healthy one, what the</text>
+    <text x="780" y="190" fill="#b4b4b4" font-size="14">AI decided, and all 100 patients — the 11 misses named</text>
+
+    <!-- arrows -->
+    <g stroke="#4a4a4a" stroke-width="2" fill="none">
+      <path d="M294,166 H332" marker-end="url(#a)"/>
+      <path d="M520,166 H540" marker-end="url(#a)"/>
+      <path d="M740,166 H752" marker-end="url(#a)"/>
+    </g>
+
+    <!-- the live part -->
+    <rect x="48" y="252" width="1104" height="92" rx="10" fill="#140707" stroke="#5c1f21"/>
+    <text x="72" y="286" fill="#e5484d" font-size="17" font-weight="600">Then you cause a heart attack in it</text>
+    <text x="72" y="314" fill="#cfcfcf" font-size="14">Shut any of the four arteries. Six blood volumes, valves, chamber stiffness and the nerve reflexes are solved in your own tab,</text>
+    <text x="72" y="334" fill="#cfcfcf" font-size="14">a thousand steps a second, from this heart's measured volumes. Nothing is a recording and nothing is typed in after the start.</text>
+  </g>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a4a4a"/>
+    </marker>
+  </defs>
+</svg>

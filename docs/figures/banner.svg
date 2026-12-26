@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Heart Twin: a patient's own heart, outlined from their MRI, beating in a browser. Beside the words, a short-axis cross-section showing the right ventricle, the muscle and the left ventricle cavity.">
+  <rect width="1200" height="300" rx="14" fill="#000"/>
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+    <text x="64" y="112" fill="#fff" font-size="52" font-weight="600" letter-spacing="-1">Heart Twin</text>
+    <text x="64" y="156" fill="#d8d8d8" font-size="20">A patient's own heart, outlined from their MRI, beating in a browser —</text>
+    <text x="64" y="184" fill="#d8d8d8" font-size="20">and a heart attack you can cause in it, solved live while you watch.</text>
+    <text x="64" y="226" fill="#8a8a8a" font-size="14" letter-spacing="1.5">RESEARCH USE ONLY · NOT A MEDICAL DEVICE · NOT FOR DIAGNOSIS</text>
+
+    <!-- The short axis view, drawn by us: the three things the network outlines. -->
+    <g transform="translate(958 140)">
+      <path d="M-43,75 A86,86 0 0 1 -43,-75 L-30,-52 A60,60 0 0 0 -30,52 Z" fill="#e5484d" fill-opacity="0.16" stroke="#e5484d" stroke-width="2"/>
+      <circle r="47" fill="none" stroke="#efefef" stroke-width="15"/>
+      <circle r="39" fill="#e5484d" fill-opacity="0.22"/>
+      <g fill="#8a8a8a" font-size="12.5" letter-spacing="0.6">
+        <text x="-150" y="-62" text-anchor="end">right ventricle</text>
+        <line x1="-146" y1="-66" x2="-62" y2="-44" stroke="#3d3d3d" stroke-width="1"/>
+        <text x="-150" y="52" text-anchor="end">muscle</text>
+        <line x1="-146" y1="48" x2="-31" y2="37" stroke="#3d3d3d" stroke-width="1"/>
+        <text x="86" y="4">left ventricle</text>
+        <line x1="82" y1="0" x2="20" y2="0" stroke="#3d3d3d" stroke-width="1"/>
+      </g>
+    </g>
+  </g>
+  <path d="M64,268 H200 l9,-13 l9,26 l9,-44 l10,62 l10,-31 h14 H480 l9,-13 l9,26 l9,-44 l10,62 l10,-31 h14 H760 l9,-13 l9,26 l9,-44 l10,62 l10,-31 h14 H1136"
+        fill="none" stroke="#e5484d" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity="0.8"/>
+</svg>

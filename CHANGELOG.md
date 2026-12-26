@@ -44,4 +44,6 @@ What it draws from measurements rather than invention:
 - One browser test, `a rhythm lights the muscle where the file says`, fails under a full sequential run on a
   loaded machine and passes 3 of 3 on its own. It samples a frame before the light arrives. Not fixed, written
   down: see `docs/VERSION_1.md`.
-- Nothing is pushed, so there is no backup and CI has never run. No code licence has been chosen.
+- Nothing is pushed yet, so there is no backup and CI has never run.
+- Licensed Apache-2.0 (code) and CC BY 4.0 (writing); `NOTICE` names every borrowed dataset. Figures of these
+  hearts are held back until ACDC's terms are confirmed in writing.

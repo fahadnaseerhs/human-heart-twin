@@ -9,10 +9,6 @@
   <strong>Research use only. Not a medical device. Not for diagnosis or advice.</strong>
 </p>
 
-<p align="center">
-  <img src="docs/images/the-heart.png" alt="A patient's heart from their MRI, beside a healthy one" width="90%">
-</p>
-
 ---
 
 ## What this is
@@ -28,10 +24,9 @@ the pain answer drives the pulse up; shut the right one and you get the bradycar
 inferior attack. Wait and the muscle dies on a published timetable. Break the rhythm and nothing pumps: the pressure
 collapses, consciousness goes in seconds, the heart stops minutes later.
 
-| | |
-|---|---|
-| <img src="docs/images/what-the-ai-did.png" alt="What the AI decided, and from which measurements"> | <img src="docs/images/attack-vagal.png" alt="The right artery shut: pulse 47, pressure 99/45"> |
-| What the network decided, and from what | The right artery shut: pulse 47, pressure 99/45 |
+> **Why there are no pictures here yet.** Every figure of one of these hearts is drawn from ACDC data, whose
+> official distribution states no licence — only that the paper be cited. Screenshots are held back until those
+> terms are confirmed in writing. Run it yourself and you will see all of it. See [`NOTICE`](NOTICE).
 
 ### The rules the page keeps
 
@@ -232,8 +227,12 @@ Every training run logs the resolved config, the seed, the git commit and a `git
 
 ## Licence
 
-**Undecided, which means all rights reserved for now.** The data this rests on is non-commercial
-(ACDC; the Málaga treadmill tests), and that binds any use whatever the code licence turns out to be.
+The **code** is licensed under [Apache-2.0](LICENSE). The **writing** in this repository — the README, `docs/`, the
+ADRs and the report — is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Neither covers the data this rests on, or anything drawn from it. **ACDC and the Málaga treadmill tests are
+non-commercial**; the PhysioNet sets require credit. [`NOTICE`](NOTICE) names every borrowed part and its terms, and
+Apache-2.0 requires that `NOTICE` travel with any copy.
 
 ## What it is not
 

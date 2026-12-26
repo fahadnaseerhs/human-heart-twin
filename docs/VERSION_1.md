@@ -88,9 +88,12 @@ Two of those are nulls and are reported as nulls.
 - It has never been read by a doctor. Step 3 of the plan's final task is the Owner's to arrange.
 
 ### 3.5 On the engineering
-- **Nothing is pushed to GitHub.** The repository is local, which means **this version has no backup**. M0-T1's AC-3
+- **Nothing is pushed to GitHub yet.** Until it is, **this version has no backup**. M0-T1's AC-3
   is still unmet, and Colab runs still show as `dirty` because of it.
-- **No code licence has been chosen**, so the repository is "all rights reserved" by default and nobody may reuse it.
+- The **code is Apache-2.0 and the writing CC BY 4.0** (decided 2026-12-26, C12). Neither grants anything over the
+  data: ACDC and the Malaga treadmill tests stay non-commercial, the PhysioNet sets require credit, and `NOTICE`
+  names every borrowed part. **Figures showing these hearts are held out of the repository** until ACDC's terms,
+  which its official distribution does not state, are confirmed in writing.
 - CI has never run, for the same reason.
 - Windows and PowerShell only; nothing here has been run on Linux or macOS except in CI's Python job, which has never
   run either.

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { HeartInfo } from "../../src/data/types";
 import { frameAt } from "../../src/heart/rhythm";
 import { heartTime, shapeFor, squeezeAt, squeezeStart, starvedShare } from "../../src/heart/life";
+import { heartSources } from "../../src/heart/sources";
 import type { Reading } from "../../src/sim/types";
 
 // A made-up heart: full 150 mL, squeezed 90 mL. Its beat rises to fully squeezed in 300 ms and falls again.
@@ -11,6 +12,7 @@ const heart = (name = "patient001", stroke = 60) => ({
   card: { measured: { lv_edv_ml: 150, lv_sv_ml: 60 } },
   pipes: [{ name: "Aorta", ml: { SX: stroke } }],
 }) as unknown as HeartInfo;
+const withChecks = (name: string, checks: object) => ({ ...heart(name), checks }) as HeartInfo;
 const reading = (fullMl: number, leftMl: number, bpm = 67): Reading => ({
   bpm, breathsMin: 14, airLMin: 8, litresMin: ((fullMl - leftMl) * bpm) / 1000, efPct: (100 * (fullMl - leftMl)) / fullMl, upper: 120, lower: 80,
 });
@@ -79,4 +81,18 @@ it("the starved wall darkens in step with the lost pumping", () => {
 it("the rhythm plays through once and then repeats its last part", () => {
   const info = { version: 1 as const, frames: 9, ms_per_frame: 100, dim: [1, 1, 1] as [number, number, number], lo: [0, 0, 0] as [number, number, number], hi: [1, 1, 1] as [number, number, number], loop_from: 6 };
   expect([0, 0.85, 0.95, 1.05, 1.15, 1.25].map((s) => frameAt(info, s))).toEqual([0, 8, 6, 7, 8, 6]);
+});
+
+it("says what is this patient's, what is borrowed and what is simulated", () => {
+  const rest = heartSources(withChecks("patient001", { wall: { mean_abs_mm: 0.26 } }), false);
+  const origin = (list: typeof rest, part: string) => list.find((s) => s.part === part)?.origin;
+  expect(origin(rest, "Lower chambers and left wall")).toBe("patient");
+  expect(rest[0]!.text).toContain("within 0.3 mm");
+  expect(origin(rest, "Arteries on the heart")).toBe("reference");
+  expect(origin(rest, "Squeezing")).toBe("patient");
+  const attack = heartSources(withChecks("patient001-attack", {}), true);
+  expect(origin(attack, "Squeezing")).toBe("simulated");
+  expect([origin(rest, "Chaotic rhythm"), origin(attack, "Chaotic rhythm")]).toEqual([undefined, "simulated"]);
+  expect(origin(rest, "Label for the AI's answer")).toBeUndefined();
+  expect(attack.map((s) => s.text).join()).not.toMatch(/undefined|NaN/);
 });

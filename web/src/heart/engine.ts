@@ -11,6 +11,7 @@ import {
 import { makeMaterials, makeUniforms } from "./materials";
 import { buildHeart, type HeartModel } from "./model";
 import { rhythmFits, RhythmPicture } from "./rhythm";
+import { heartSources, type PartSource } from "./sources";
 import { Tags } from "./tags";
 
 const RELAX_S = 0.4; // session seconds for the muscle to go slack once pumping stops; assumed
@@ -30,6 +31,8 @@ export interface HeartState {
   readonly rhythm: "simulated" | "none";
   /** The rhythm frame on screen, or null when none is shown. */
   readonly rhythmFrame: number | null;
+  /** Where each drawn part of this heart comes from, ready to show; empty before the first heart. */
+  readonly sources: readonly PartSource[];
   readonly squeeze: number;
   /** 400 outside, 45 deepest. */
   readonly near: number;
@@ -268,6 +271,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
         shape: { exact: pose.shape.exact, note: pose.shape.note },
         leftMl: model?.blood.leftMl(pose) ?? 0,
         rhythm: fits() ? "simulated" : "none", rhythmFrame,
+        sources: model ? heartSources(model.info, fits()) : [],
         squeeze: pose.c, near: eye.near, depth: clamp(eye.depth), open: eye.open, deep: eye.deep, clear: eye.clear, focus: eye.focus,
         passed: { ...model?.blood.passed },
         memory: { geometries: ren.info.memory.geometries, textures: ren.info.memory.textures },

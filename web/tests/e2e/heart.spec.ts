@@ -201,6 +201,7 @@ test("zoom goes from outside, through the wall, to the signal, and out of the he
   const tags = () => page.locator(".heart-tag").evaluateAll((a) => a.filter((e) => (e as HTMLElement).style.visibility === "visible").map((e) => e.textContent));
   expect((await state(page)).open).toBe(0);
   expect(await tags()).toContain("Aorta: out to the body");
+  expect((await state(page)).sources[0]!.text).toMatch(/This patient's MRI.*within \d\.\d mm/);
   await zoomTo(page, 200);
   let s = await state(page);
   expect([s.open > 0.9, s.deep]).toEqual([true, 0]);

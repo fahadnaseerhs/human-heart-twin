@@ -45,7 +45,8 @@ function useOldPage() {
   return up;
 }
 
-function Body({ patientId, onPickArea, showBodyCredit }: Omit<Props, "onClose">) {
+/** Everything behind the short answer. Without `onPickArea` the wall map is left out: the page shows it beside the heart. */
+export function Details({ patientId, onPickArea, showBodyCredit }: Omit<Props, "onClose" | "onPickArea"> & Partial<Pick<Props, "onPickArea">>) {
   const [files, setFiles] = useState<Files | null>(null);
   // The session's values count only while it is about this patient.
   const open = useStore((s) => s.patientId === patientId);
@@ -98,7 +99,7 @@ function Body({ patientId, onPickArea, showBodyCredit }: Omit<Props, "onClose">)
           <Scan patientId={patientId} frames={result.frames} />
         )}
       </section>
-      <section aria-labelledby="dd-wall">
+      {onPickArea && <section aria-labelledby="dd-wall">
         <h3 id="dd-wall">Wall areas (measured)</h3>
         {loaded ? (
           <WallMap
@@ -110,7 +111,7 @@ function Body({ patientId, onPickArea, showBodyCredit }: Omit<Props, "onClose">)
         ) : (
           <p>The wall areas are not available for this patient.</p>
         )}
-      </section>
+      </section>}
       <section aria-labelledby="dd-method">
         <h3 id="dd-method">How these numbers are made</h3>
         <Method
@@ -172,7 +173,7 @@ export default function Drawer({ showBodyCredit = false, patientId, onPickArea, 
         </button>
       </header>
       <div className="dd-body">
-        <Body showBodyCredit={showBodyCredit} key={patientId} patientId={patientId} onPickArea={(area) => calls.current.onPickArea(area)} />
+        <Details showBodyCredit={showBodyCredit} key={patientId} patientId={patientId} onPickArea={(area) => calls.current.onPickArea(area)} />
         <p data-testid="advanced">
           {oldPage ? (
             <>

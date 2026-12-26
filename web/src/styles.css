@@ -21,24 +21,103 @@ button, select, label, input[type="radio"], input[type="range"] { cursor: pointe
 option { background: #000; color: var(--ink); }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* ---- One screen on a desk */
-.page {
-  min-height: 100dvh;
-  display: grid;
-  grid-template: "top top" auto "numbers numbers" auto "main doctor" 1fr "foot foot" auto / minmax(0, 1fr) auto;
-}
-header { grid-area: top; display: flex; flex-wrap: wrap; white-space: nowrap; align-items: baseline; gap: 1.75rem; padding: 0.875rem var(--edge) 0.625rem; }
-header .quiet { margin-left: auto; }
+/* ---- One page to scroll. The bar with the parts of the page and the research line are always in view. */
+html { scroll-behavior: smooth; scroll-padding: 4rem 0 3rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+h2 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.75rem); font-weight: 300; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; font-weight: 600; }
+#root > header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1.5rem; height: 3.5rem; padding: 0 var(--edge); background: #000; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+nav { display: flex; gap: 1.5rem; margin-left: auto; }
+nav a { color: var(--ink); text-decoration: none; padding: 0.375rem 0; border-bottom: 1px solid transparent; }
+nav a:hover { border-color: var(--ink); }
+nav .dim { color: #858585; }
 .quiet { padding: 0.25rem 0; border-bottom: 1px solid var(--quiet); }
 .quiet:hover:enabled { border-color: var(--ink); }
 .picker { padding: 0.25rem 0; }
 .made-up { font-weight: 600; border: 1px dashed var(--ink); padding: 0 0.5rem; }
+#root > footer { position: sticky; bottom: 0; z-index: 15; display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0.5rem var(--edge) 0.625rem; border-top: 1px solid var(--rule); background: #000; }
+.what-if { font-weight: 600; }
+main > section { position: relative; padding: 0 var(--edge); max-width: 100rem; margin: 0 auto; }
+#diagnosis, #body { padding-block: clamp(3rem, 9vh, 6rem); }
+#body { border-top: 1px solid var(--rule); }
+.detail { color: var(--quiet); }
+.big { font-size: clamp(2rem, 4.5vw, 4rem); font-weight: 300; line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
 
-.vitals { grid-area: numbers; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; padding: 0 var(--edge) 0.5rem; }
+/* ---- Settings */
+.settings { position: absolute; top: 100%; right: var(--edge); width: min(25rem, calc(100vw - 2 * var(--edge))); max-height: calc(100dvh - 7rem); overflow: auto; padding: 1rem 1.25rem 1.25rem; background: #000; border: 1px solid #6b6b6b; border-top: 0; white-space: normal; }
+.settings:focus { outline: none; }
+.settings-head { display: flex; justify-content: space-between; align-items: baseline; }
+.settings h2 { font-size: 1.125rem; font-weight: 600; letter-spacing: 0; }
+.switch { display: grid; grid-template-columns: auto 1fr; gap: 0.875rem; align-items: start; padding-top: 1rem; }
+.switch strong { display: block; font-weight: 500; }
+.switch small { color: var(--quiet); font-size: 0.8125rem; }
+.switch input { appearance: none; width: 2.25rem; height: 1.25rem; margin: 0.125rem 0 0; border: 1px solid var(--quiet); border-radius: 1rem; background: radial-gradient(circle at 0.5625rem 50%, var(--quiet) 0.375rem, #0000 0.4rem); }
+.switch input:checked { border-color: var(--ink); background: radial-gradient(circle at calc(100% - 0.5625rem) 50%, #000 0.375rem, var(--ink) 0.4rem); }
+.switch:has(:disabled) { cursor: not-allowed; }
+.switch:has(:disabled) strong { color: #858585; }
+.switch input:disabled { opacity: 0.5; }
+
+/* ---- Heart */
+.heart-grid { display: grid; grid-template: "words box" 1fr "more box" auto "more tools" auto / minmax(18rem, 1fr) minmax(0, 2fr); column-gap: 2rem; min-height: calc(100dvh - 6.25rem); padding-block: 1rem; }
+#heart > .stage-words { position: static; min-height: calc(100dvh - 6.25rem); }
+.heart-box { grid-area: box; position: relative; min-height: 20rem; }
+.heart-words { grid-area: words; display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+.moment { max-width: 36ch; }
+.heart-tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 1.5rem; padding-top: 0.5rem; }
+.heart-more { grid-area: more; align-self: end; }
+.stage-words { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; text-align: center; }
+.stage-buttons { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 1.25rem; }
+.colours { list-style: none; margin: 0; padding: 0; }
+.colours i { display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: 0.5rem; border-radius: 50%; }
+.colours .weak { background: #8a5a86; }
+.colours .thick { background: #d9a347; }
+.choice { display: flex; gap: 1.5rem; }
+.choice button { padding: 0.375rem 0; border-bottom: 2px solid transparent; color: #d0d0d0; }
+.choice button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-color: var(--ink); }
 .vitals dt { color: var(--quiet); }
-.vitals dd { font-size: 1.875rem; font-weight: 350; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; }
+.vitals dd { font-size: 1.875rem; font-weight: 350; line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vitals dd.missing { font-size: 1.125rem; line-height: 1.917; letter-spacing: 0; color: var(--quiet); }
 .vitals small { font-size: 0.8125rem; font-weight: 400; letter-spacing: 0; color: var(--quiet); }
+.heart-words .vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem; margin-top: 0.5rem; }
+.fold summary, .drawing-notes summary { cursor: pointer; padding: 0.25rem 0; color: #d0d0d0; }
+.fold summary:hover { color: var(--ink); }
+.drawing-notes ul { max-height: 16rem; overflow: auto; margin: 0; padding: 0.5rem 0 0.5rem 1.25rem; font-size: 0.8125rem; text-align: left; }
+.dd.dd-inline { position: static; display: block; width: auto; border: 0; }
+
+/* ---- Diagnosis */
+#diagnosis { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem clamp(2rem, 6vw, 6rem); }
+#diagnosis > h2, #diagnosis > .fold { grid-column: 1 / -1; }
+#diagnosis > .fold { border-top: 1px solid var(--rule); padding-top: 0.75rem; }
+#diagnosis > .fold > .dd { max-width: 48rem; }
+.answer { display: flex; flex-direction: column; gap: 0.875rem; font-size: 1.0625rem; }
+.answer .meaning { font-size: 1.25rem; max-width: 34ch; }
+.answer .detail { font-size: 1.0625rem; }
+.why ul { margin: 0 0 1rem; }
+.why > ul { padding-left: 1.1rem; }
+.why .dd ul { margin-bottom: 1.5rem; }
+
+/* ---- Body: in the shadow until it is switched on */
+.shadow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 2rem; align-items: center; margin-top: 1.5rem; }
+.shadow img { display: block; height: min(26rem, 60vh); width: 100%; object-fit: contain; opacity: 0.28; }
+.shadow > div { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.shadow .big { color: #858585; font-size: clamp(1.75rem, 3vw, 2.75rem); }
+.shadow p { color: var(--quiet); }
+.locked { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 34rem; }
+.locked li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.5rem 0; border-top: 1px solid var(--rule); }
+.locked small { color: #858585; font-size: 0.8125rem; }
+#body > .vitals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.body-grid { display: grid; column-gap: 1.5rem; row-gap: 1rem; grid-template: "left stage right" minmax(24rem, 55vh) "modes modes modes" auto "trends trends trends" auto / minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.drawing { grid-area: 2 / 1; position: relative; min-height: 0; overflow: clip; }
+.stage-label { grid-row: 1; text-align: center; font-weight: 500; }
+.stage-foot { grid-row: 3; text-align: center; }
+.left, .right { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.left { grid-area: left; }
+.right { grid-area: right; align-items: flex-end; }
+.sentence p:first-child { font-size: 1.5rem; font-weight: 300; line-height: 1.2; letter-spacing: -0.02em; max-width: 15ch; text-wrap: balance; }
+.sentence .detail { margin-top: 0.5rem; }
+.trends { grid-area: trends; min-width: 0; }
+.modes { grid-area: modes; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 2.25rem; }
 
 .tag { position: relative; display: inline-block; font-size: 0.8125rem; }
 .tag button { color: var(--quiet); padding: 0.125rem 0; text-decoration: underline dotted; text-underline-offset: 0.25em; }
@@ -49,39 +128,6 @@ header .quiet { margin-left: auto; }
   color: var(--ink); white-space: normal;
 }
 .tag-note.above { top: auto; bottom: 100%; }
-
-.page > main {
-  grid-area: main; position: relative; min-width: 0; padding: 0 var(--edge);
-  display: grid; column-gap: 1.5rem;
-  grid-template: "left stage right" minmax(15rem, 1fr) "trends trends trends" auto "modes modes modes" auto / minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
-}
-.stage {
-  grid-area: stage; position: relative; min-width: 0; min-height: 0;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
-  padding-block: 0.25rem 0.5rem;
-}
-.drawing { grid-area: 2 / 1; position: relative; min-height: 0; overflow: clip; }
-.drawing .layer:focus-visible { outline-offset: -2px; }
-/* The body and the heart lie on each other and fade over 600 ms (FADE_MS in Stage.tsx). */
-.layer { position: absolute; inset: 0; transform-origin: 50% 30%; overflow: hidden; transition: opacity 0.6s, transform 0.6s, visibility 0s; }
-.layer.away { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.6s, transform 0.6s, visibility 0s 0.6s; }
-@media (prefers-reduced-motion: reduce) { .layer { transform: none !important; } }
-.stage-words { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; text-align: center; }
-.stage-label { grid-row: 1; padding: 0.125rem 0.5rem; text-align: center; font-weight: 500; background: #000b; }
-.stage-foot { grid-row: 3; position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; text-align: center; pointer-events: none; }
-.stage-foot > * { pointer-events: auto; }
-.stage-foot > .detail { font-size: 0.8125rem; max-width: 60ch; }
-.stage-buttons { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 1rem; white-space: nowrap; }
-.drawing-notes { font-size: 0.8125rem; text-align: left; white-space: normal; }
-.drawing-notes summary { cursor: pointer; text-align: center; color: var(--quiet); }
-.drawing-notes ul { position: absolute; inset: auto 0 100%; max-height: min(45vh, 24rem); overflow: auto; margin: 0; padding: 0.5rem 0.5rem 0.5rem 1.5rem; background: #000; }
-/* The side columns fill from the bottom; their upper half is free for the arteries (Tasks 16 and 17). */
-.left, .right { display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; padding-bottom: 1rem; min-width: 0; }
-.left { grid-area: left; }
-.right { grid-area: right; align-items: flex-end; }
-.sentence p:first-child { font-size: clamp(1.375rem, 2.1vw, 2.5rem); font-weight: 300; line-height: 1.2; letter-spacing: -0.02em; max-width: 15ch; text-wrap: balance; }
-.failure { font-size: 1.125rem; max-width: 32ch; }
-.detail { color: var(--quiet); max-width: 34ch; }
 
 .person { width: 18.5rem; max-width: 100%; }
 .sentence .detail { margin-top: 0.5rem; }
@@ -96,7 +142,6 @@ header .quiet { margin-left: auto; }
 .peak strong { font-weight: 600; }
 .peak .source { grid-column: 1 / -1; color: var(--quiet); font-size: 0.8125rem; }
 
-.trends { grid-area: trends; min-height: 9.5rem; }
 .line-notes { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
 .line-notes .tag { margin-left: 0.375rem; }
 .notice { color: var(--ink); }
@@ -111,7 +156,6 @@ header .quiet { margin-left: auto; }
 .plot { height: clamp(5.75rem, 13vh, 9rem); overflow: hidden; }
 .plot .u-hz .u-cursor-x { border-right: 1px solid var(--quiet); }
 
-.modes { grid-area: modes; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 2.25rem; padding: 0.5rem 0; }
 .off { color: var(--quiet); font-size: 0.8125rem; }
 .exercise { display: flex; align-items: center; gap: 1rem; }
 .mode { display: inline-flex; position: relative; }
@@ -133,84 +177,28 @@ header .quiet { margin-left: auto; }
 .speed input:disabled::-webkit-slider-thumb { background: #6b6b6b; }
 .speed input:disabled::-moz-range-thumb { background: #6b6b6b; }
 
-.doctor { grid-area: doctor; width: min(27rem, 38vw); border-left: 1px solid var(--rule); padding: 0; overflow: hidden; contain: size; }
-.doctor > p, .doctor > button { margin: 1rem 1.5rem; }
-/* The panel sits in the page, beside the numbers, instead of over them; the page's own research line stays below it. */
-.doctor .dd { position: static; width: auto; height: 100%; border: 0; }
-.doctor .dd footer { display: none; }
-.doctor:focus { outline: none; }
-
-.page > footer { position: sticky; bottom: 0; z-index: 5; grid-area: foot; display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: 0.5rem var(--edge) 0.625rem; border-top: 1px solid var(--rule); background: #000; }
-.what-if { font-weight: 600; }
-
-/* ---- Beside the open doctor's panel, and on a tablet, there is less width */
-@media (min-width: 60.01rem) {
-  .with-doctor .graphs { gap: 0.75rem; }
-  .with-doctor .field { grid-template-columns: 1fr 5rem auto; column-gap: 0.5rem; }
-  .with-doctor .right { min-width: 0; }
-  .with-doctor > main { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) 15.75rem; column-gap: 0.875rem; }
-  .with-doctor .person { width: 15.75rem; }
-  .with-doctor .sentence p:first-child { font-size: 1.25rem; }
-  .with-doctor .stage-buttons { gap: 0 0.75rem; }
-  .with-doctor .plot { height: 5.75rem; }
-}
-@media (max-width: 68rem) {
-  .field { grid-template-columns: 1fr 5rem auto; column-gap: 0.5rem; }
-}
 
 @media (max-width: 60rem) {
-  .page > main {
-    grid-template: "stage stage" clamp(21rem, 48dvh, 32rem) "modes modes" auto
-      "left right" auto "trends trends" auto / repeat(2, minmax(0, 1fr));
-    row-gap: 1rem;
-  }
-  .left, .right { justify-content: flex-start; padding: 0; }
-  .modes { justify-content: center; column-gap: 1.25rem; }
-  .graphs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-  .graphs > .detail { max-width: none; grid-column: 1 / -1; }
-  .plot { height: 6.5rem; }
-  /* Keep the selected wall and its map on screen together. Only the panel contents scroll. */
-  .with-doctor {
-    height: 100dvh;
-    grid-template: "top top" auto "numbers numbers" auto "main doctor" minmax(0, 1fr)
-      "foot foot" auto / minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .with-doctor > main { display: block; min-height: 0; }
-  .with-doctor .stage { height: 100%; padding-bottom: 0.25rem; }
-  .with-doctor main > :not(.stage) { display: none; }
-  .doctor { width: auto; min-height: 0; }
-  .stage { padding-bottom: 0; }
-  .vitals { position: sticky; top: 0; z-index: 5; background: #000; }
-}
-
-/* ---- A phone: numbers and the research line stay, the rest scrolls between them */
-@media (max-width: 45rem) {
-  :root { scroll-padding: 9.5rem 0 4.5rem; } /* nothing in focus hides behind them */
-  .page { grid-template: "top" auto "numbers" auto "main" 1fr "foot" auto / minmax(0, 1fr); }
-  header { gap: 1rem; padding-bottom: 0.25rem; }
-  .vitals { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: repeat(3, auto); gap: 0.25rem 1rem; padding-block: 0.375rem; background: #000; border-bottom: 1px solid var(--rule); }
-  .vitals dd { font-size: 1.375rem; }
-  .vitals dd.missing { font-size: 0.875rem; line-height: 1.807; }
-  .vitals small { font-size: 0.75rem; }
-  .page > main { display: flex; flex-direction: column; gap: 1rem; }
-  .stage { flex: none; height: clamp(17rem, 46dvh, 28rem); }
+  .heart-grid { display: flex; flex-direction: column; gap: 1rem; }
+  .heart-box { order: 1; height: min(58vh, 34rem); }
+  .heart-tools { order: 2; }
+  .heart-words { order: 3; }
+  .heart-more { order: 4; align-self: stretch; }
+  #diagnosis, .shadow { grid-template-columns: minmax(0, 1fr); }
+  .body-grid { grid-template: "stage stage" minmax(20rem, 50vh) "modes modes" auto "left right" auto "trends trends" auto / repeat(2, minmax(0, 1fr)); }
+  .field { grid-template-columns: 1fr 4.5rem auto; column-gap: 0.5rem; }
   .graphs { grid-template-columns: minmax(0, 1fr); }
-  .with-doctor {
-    grid-template: "top" auto "numbers" auto "main" minmax(0, 1fr)
-      "doctor" min(40dvh, 24rem) "foot" auto / minmax(0, 1fr);
-  }
-  .with-doctor .doctor { border: 0; border-top: 1px solid var(--rule); }
-  .with-doctor header { padding-block: 0.25rem; }
-  .with-doctor .vitals { padding-block: 0.125rem; }
-  .with-doctor .stage-buttons { gap: 0 0.625rem; font-size: 0.8125rem; }
-  .left { order: 2; padding: 0; }
-  .modes { justify-content: flex-start; order: 1; gap: 0.25rem 1.125rem; }
-  .off { order: 2; }
-  .exercise { display: contents; }
-  .speed { order: 1; flex: 1 0 100%; }
-  .speed input { flex: 1; width: 100%; }
-  .trends { order: 3; min-height: 0; }
-  .right { order: 4; align-items: stretch; }
-  .person { width: auto; max-width: 22rem; }
-  .page > footer { font-size: 0.8125rem; }
+}
+@media (max-width: 45rem) {
+  #root > header { flex-wrap: wrap; height: auto; gap: 0 1rem; padding-block: 0.5rem; }
+  html { scroll-padding-top: 6rem; }
+  nav { order: 5; width: 100%; margin: 0; }
+  #root > header > .quiet { margin-left: auto; }
+  .body-grid { display: flex; flex-direction: column; }
+  .stage { height: 50vh; }
+  .left, .right { align-items: stretch; }
+  #body > .vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .exercise { flex: 1 0 100%; flex-wrap: wrap; }
+  .shadow img { height: 14rem; }
+  #root > footer { font-size: 0.8125rem; }
 }

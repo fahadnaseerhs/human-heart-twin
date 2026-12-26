@@ -27,7 +27,7 @@ export function heartSources(info: HeartInfo, hasRhythm: boolean): PartSource[] 
     attack
       ? { part: "Squeezing", origin: "simulated", text: "Calculated: the wall fed by the blocked artery almost stops moving. This patient's scan does not show this." }
       : { part: "Squeezing", origin: "patient", text: "The full and the squeezed shape are measured, and so is the left volume between them, which times both sides. When this patient's exercise is simulated, the simulation says how far the heart moves between those two shapes." },
-    { part: "Pulse", origin: "simulated", text: "The heart beats at the pulse shown on the page. Without an exercise simulation that is the resting pulse beside 'This person', and a fixed 100 in a heart attack. A faster beat mostly shortens the rest between squeezes, as is typical." },
+    { part: "Pulse", origin: "simulated", text: "The heart beats at the pulse shown on the page. Without an exercise simulation that is an assumed resting pulse, and a fixed 100 in a heart attack. A faster beat mostly shortens the rest between squeezes, as is typical." },
     { part: "Upper chambers' squeeze", origin: "drawn", text: "Typical timing and size. Not measured." },
     ...(pointed ? [{ part: "Label for the AI's answer", origin: "learned" as const, text: "Our AI chose what to point at. Any number in it is measured on this patient's MRI." }] : []),
     { part: "Right wall, upper chambers, valves and big pipes", origin: "reference", text: "Borrowed from a healthy person's CT scan and stretched to fit." },

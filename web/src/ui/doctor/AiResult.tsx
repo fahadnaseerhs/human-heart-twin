@@ -19,7 +19,7 @@ interface Props {
 const ranked = (odds: Record<string, number>) => Object.entries(odds).sort((a, b) => b[1] - a[1]);
 const ml = (x: number) => `${Math.round(x)} mL`;
 
-function Chances({ odds }: { odds: Record<string, number> }) {
+export function Chances({ odds }: { odds: Record<string, number> }) {
   return (
     <ul className="dd-chances" aria-label="Chance of each answer">
       {ranked(odds).map(([group, p]) => (

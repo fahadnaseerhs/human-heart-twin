@@ -57,6 +57,8 @@ export interface HeartHandle {
   zoomBy(f: number): void;
   /** Back to the whole heart, seen from its front. */
   goHome(): void;
+  /** The heart cut open, with the blood in view. */
+  goInside(): void;
   /** The reader asked to see the beat although this computer asks for less motion. False takes it back. */
   allowMotion(on: boolean): void;
   setRhythm(r: RhythmData | null): void;
@@ -80,7 +82,7 @@ interface Pose extends Squeeze {
   shape: Shape;
 }
 
-export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZoomedOut(): void }): HeartHandle {
+export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZoomedOut(): void; pageScrolls?: boolean }): HeartHandle {
   const ren = new T.WebGLRenderer({ antialias: true, stencil: true, alpha: true });
   ren.setClearColor(0, 0);
   ren.localClippingEnabled = true;
@@ -91,7 +93,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
   el.prepend(ren.domElement);
 
   const scene = new T.Scene(), plane = new T.Plane(new T.Vector3(0, 0, -1), 1e4);
-  const U = makeUniforms(), M = makeMaterials(U, plane), eye = new Eye(el, ren.domElement, o.onZoomedOut);
+  const U = makeUniforms(), M = makeMaterials(U, plane), eye = new Eye(el, ren.domElement, o.onZoomedOut, o.pageScrolls);
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   lights(scene, eye.cam);
 
@@ -271,6 +273,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     },
     zoomBy: (f) => eye.zoomBy(f),
     goHome: () => eye.goHome(),
+    goInside: () => eye.goInside(),
     allowMotion(on) {
       motionAllowed = on;
     },

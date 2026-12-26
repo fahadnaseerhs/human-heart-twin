@@ -9,6 +9,15 @@ export const DISEASE: Record<string, [plain: string, medical: string]> = {
   ARV: ["Right side problem", "abnormal right ventricle"],
 };
 
+/** One plain sentence on what each answer means. */
+export const MEANING: Record<string, string> = {
+  NOR: "Its size and squeeze look like those of healthy hearts.",
+  DCM: "The main pumping chamber is stretched and squeezes weakly.",
+  HCM: "The heart muscle is thicker than in healthy hearts.",
+  MINF: "Part of the heart wall moves poorly, as it does after an old heart attack.",
+  ARV: "The right side, which sends blood to the lungs, is too large or pumps weakly.",
+};
+
 export const disease = (group: string) => DISEASE[group]?.[0] ?? group;
 
 const REASON: Record<string, [string, string]> = {

@@ -15,11 +15,13 @@ export interface HeartViewProps {
   area?: number;
   onReady?: (id: string) => void;
   onZoomedOut?: () => void;
+  /** The view lies in a page that scrolls; fixed when it opens. */
+  pageScrolls?: boolean;
   /** Gives the page the handle for zoom buttons and `state`, and null when the view closes. */
   onHandle?: (handle: HeartHandle | null) => void;
 }
 
-export function HeartView({ heart, rhythm, snapshot, visible = true, area = 0, onReady, onZoomedOut, onHandle }: HeartViewProps) {
+export function HeartView({ heart, rhythm, snapshot, visible = true, area = 0, onReady, onZoomedOut, pageScrolls = false, onHandle }: HeartViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const [handle, setHandle] = useState<HeartHandle | null>(null);
   const [error, setError] = useState("");
@@ -28,10 +30,11 @@ export function HeartView({ heart, rhythm, snapshot, visible = true, area = 0, o
   const give = useEffectEvent((h: HeartHandle | null) => onHandle?.(h));
   const read = useEffectEvent(() => snapshot());
 
+  const [scrolls] = useState(pageScrolls);
   useEffect(() => {
     let made: HeartHandle;
     try {
-      made = createHeart(box.current!, { onReady: (id) => ready(id), onZoomedOut: () => zoomedOut() });
+      made = createHeart(box.current!, { onReady: (id) => ready(id), onZoomedOut: () => zoomedOut(), pageScrolls: scrolls });
     } catch (e) {
       console.error(e);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- drawing can only be tried once the box exists
@@ -45,7 +48,7 @@ export function HeartView({ heart, rhythm, snapshot, visible = true, area = 0, o
       setHandle(null);
       made.dispose();
     };
-  }, []);
+  }, [scrolls]);
 
   useEffect(() => {
     if (!heart || !handle) return;

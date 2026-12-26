@@ -7,6 +7,8 @@ import type { Tags } from "./tags";
 
 const HOME = 400;
 const NEAREST = 45;
+/** Just near enough for the wall to be fully open. */
+const INSIDE = 232;
 interface Shown {
   model: HeartModel;
   tags: Tags;
@@ -34,11 +36,16 @@ export class Eye {
   private readonly w = new T.Vector3();
   private readonly dir = new T.Vector3();
 
-  constructor(el: HTMLElement, canvas: HTMLCanvasElement, onZoomedOut: () => void) {
+  /** `pageScrolls`: a plain wheel or an upward swipe belongs to the page; Ctrl and the wheel, or a pinch, zooms. */
+  constructor(el: HTMLElement, canvas: HTMLCanvasElement, onZoomedOut: () => void, private readonly pageScrolls = false) {
     this.el = el;
     this.onZoomedOut = onZoomedOut;
     this.orbit = new OrbitControls(this.cam, canvas);
     Object.assign(this.orbit, { enableDamping: true, enableZoom: false, enablePan: false });
+    if (pageScrolls) {
+      canvas.style.touchAction = "pan-y"; // the controls had set "none"
+      this.cam.fov = 38; // room for the whole opened heart, which is the start view there
+    }
     this.listen(canvas);
     this.goHome();
   }
@@ -67,6 +74,7 @@ export class Eye {
       return [x - r.left, y - r.top] as const;
     };
     el.addEventListener("wheel", (e) => {
+      if (this.pageScrolls && !e.ctrlKey) return;
       e.preventDefault();
       const d = e.deltaMode ? e.deltaY * 30 : e.deltaY;
       this.zoomBy(Math.exp(clamp(d, -240, 240) * 0.0017), ...place(e.clientX, e.clientY));
@@ -112,6 +120,11 @@ export class Eye {
     this.letGo();
     this.open = 0;
     this.cam.position.set(...(this.shown?.model.info.face ?? [0, 0.3, 1])).setLength(this.dist);
+  }
+  /** From the start view, forward until the wall is fully open and both lower chambers show. */
+  goInside() {
+    this.goHome();
+    this.zoomBy(INSIDE / HOME);
   }
   private letGo() {
     this.focus = "heart";

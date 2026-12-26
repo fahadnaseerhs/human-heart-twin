@@ -1,12 +1,13 @@
-// Disease names, measurement names and places in the wall, in plain words. Ported from the old page
-// (viewer/real-heart-card.js and viewer/twin.js), with the medical word kept beside the plain one.
+// Diagnoses, measurement names and places in the wall. Ported from the old page
+// (viewer/real-heart-card.js and viewer/twin.js), with the plain words kept beside the medical ones.
 
-export const DISEASE: Record<string, [plain: string, medical: string]> = {
-  NOR: ["Healthy heart", "normal"],
-  DCM: ["Weak, stretched heart", "dilated cardiomyopathy"],
-  HCM: ["Thick heart muscle", "hypertrophic cardiomyopathy"],
-  MINF: ["Old heart attack", "previous infarction"],
-  ARV: ["Right side problem", "abnormal right ventricle"],
+/** The diagnosis, as the ACDC doctors' groups name it, and the same in plain words. */
+export const DISEASE: Record<string, [diagnosis: string, plain: string]> = {
+  NOR: ["Normal heart", "healthy"],
+  DCM: ["Dilated cardiomyopathy", "weak, stretched heart"],
+  HCM: ["Hypertrophic cardiomyopathy", "thick heart muscle"],
+  MINF: ["Previous myocardial infarction", "old heart attack"],
+  ARV: ["Abnormal right ventricle", "right side problem"],
 };
 
 /** The real patient whose heart shows each disease. The numbers appear only in the project report. */
@@ -17,13 +18,13 @@ export const HEALTHY_CASE = "patient061";
 /** The page opens on a diseased heart. */
 export const FIRST_CASE = "patient001";
 
-/** One plain sentence on what each answer means. */
+/** What the condition is, in general. The numbers beside it are this patient's own. */
 export const MEANING: Record<string, string> = {
-  NOR: "Its size and squeeze look like those of healthy hearts.",
-  DCM: "The main pumping chamber is stretched and squeezes weakly.",
-  HCM: "The heart muscle is thicker than in healthy hearts.",
-  MINF: "Part of the heart wall moves poorly, as it does after an old heart attack.",
-  ARV: "The right side, which sends blood to the lungs, is too large or pumps weakly.",
+  NOR: "A heart of normal size, with walls of normal thickness. It squeezes strongly and pushes out more than half of its blood with each beat.",
+  DCM: "A weak, stretched heart. The main pumping chamber has grown too large and its muscle squeezes weakly, so less of the blood leaves with each beat.",
+  HCM: "A heart with muscle that is too thick. The thick wall is stiff, so the heart fills less easily, even when its squeeze is strong.",
+  MINF: "An old heart attack. A heart artery was blocked in the past and part of the muscle was damaged. That part now hardly squeezes, so the heart pumps less.",
+  ARV: "A problem on the right side, which sends blood to the lungs. That chamber is too large or squeezes weakly. The scan does not tell us the cause.",
 };
 
 export const disease = (group: string) => DISEASE[group]?.[0] ?? group;

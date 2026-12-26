@@ -35,7 +35,11 @@ test("prediction, chances, reasons and record equal bundle.json for all five hea
       await expect(row.locator("meter")).toHaveJSProperty("value", p);
       await expect(row.getByTestId("percent")).toHaveText(percent(p));
     }
-    await expect(page.getByTestId("recorded")).toContainText("had never seen this patient");
+    const check = page.getByTestId("recorded");
+    await expect(check).toContainText(`Our AI predicted${disease(d.top_class)}`);
+    await expect(check).toContainText(`doctors diagnosed${disease(group)}`);
+    await expect(check).toContainText(d.top_class === group ? "They match" : "They do not match");
+    await expect(check).toContainText("was not shown this one before it answered");
     await expect(page.getByText("The saved files disagree")).toHaveCount(0);
   }
 });

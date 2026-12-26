@@ -69,9 +69,10 @@ main > section { position: relative; padding: 0 var(--edge); max-width: 100rem; 
 .heart-own, .heart-other { display: flex; flex-direction: column; min-height: 20rem; }
 .heart-box { position: relative; flex: 1; min-height: 20rem; }
 figcaption { text-align: center; color: #d0d0d0; }
-.heart-words { grid-area: words; display: flex; flex-direction: column; justify-content: center; gap: 0.875rem; }
+.heart-words { grid-area: words; display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; }
 .heart-words a { color: var(--ink); font-weight: 600; text-underline-offset: 0.2em; }
-.moment { max-width: 36ch; font-size: 1rem; }
+.moment { max-width: 42ch; font-size: 0.9375rem; }
+.heart-words h2 { font-size: clamp(1.625rem, 2.4vw, 2.5rem); }
 .heart-tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0.25rem 1.5rem; padding-top: 0.5rem; }
 .heart-more { grid-area: more; padding-bottom: 0.5rem; }
 .heart-more .dd { max-width: 30rem; }
@@ -105,6 +106,9 @@ figcaption { text-align: center; color: #d0d0d0; }
 .steps h3 { font-size: 1.25rem; font-weight: 500; }
 .steps h3::before { content: counter(step) ". "; }
 .steps > li > p { margin-bottom: 0.75rem; }
+.check { display: flex; flex-wrap: wrap; gap: 1rem clamp(2rem, 5vw, 5rem); margin: 1rem 0; }
+.check dt { color: var(--quiet); }
+.check dd { margin: 0; font-size: 1.75rem; font-weight: 300; }
 .steps .compare { gap: 1.25rem; margin-top: 1.25rem; }
 .steps .compare dd:not(.healthy) { font-size: 2.25rem; }
 .steps .dd-scan { height: 19rem; max-height: none; }

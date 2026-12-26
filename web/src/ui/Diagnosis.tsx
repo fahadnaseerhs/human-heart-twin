@@ -67,11 +67,13 @@ export const Diagnosis = memo(function Diagnosis({ card, healthy, near }: { card
           </div>
         </li>
         <li className="wide" data-testid="recorded" data-group={card.doctors}>
-          <h3>Was it right?</h3>
-          <p className="lead">
-            {card.doctors === card.top ? "Yes." : "No."} The doctors recorded: {disease(card.doctors)}.
-            {saved?.unseen && " This AI had never seen this patient before."}
-          </p>
+          <h3>Is the AI's answer correct?</h3>
+          <dl className="check">
+            <div><dt>Our AI predicted</dt><dd>{disease(card.top)}</dd></div>
+            <div><dt>The patient's doctors diagnosed</dt><dd>{disease(card.doctors)}</dd></div>
+          </dl>
+          <p className="lead">{card.doctors === card.top ? "They match, so the AI was correct." : "They do not match, so the AI was wrong."}</p>
+          {saved?.unseen && <p>It was a fair test: the AI learned from other patients and was not shown this one before it answered.</p>}
         </li>
       </ol>
       <section className="everyone" aria-labelledby="everyone-title">

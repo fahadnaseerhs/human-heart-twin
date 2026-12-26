@@ -15,7 +15,7 @@ export function DiseaseChoice({ patients, chosen, onChoose }: { patients: Patien
           <button key={id} type="button" aria-pressed={id === chosen} onClick={() => id !== chosen && onChoose(id)}>{name}</button>
         ))}
       </div>
-      <p className="detail">One real patient's heart with this disease</p>
+      <p className="detail">Each is one real patient's heart</p>
     </div>
   );
 }

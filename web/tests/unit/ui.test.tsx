@@ -230,9 +230,11 @@ describe("this heart", () => {
   it("is chosen by its disease, never by a patient number, and opens on a diseased one", async () => {
     fiveHearts();
     render(<App />);
-    await screen.findByRole("heading", { name: "Weak, stretched heart" });
-    expect(names()).toEqual(["Healthy heart", "Weak, stretched heart", "Thick heart muscle", "Old heart attack", "Right side problem"]);
+    await screen.findByRole("heading", { name: "Dilated cardiomyopathy" });
+    expect(names()).toEqual(["Normal heart", "Dilated cardiomyopathy", "Hypertrophic cardiomyopathy", "Previous myocardial infarction", "Abnormal right ventricle"]);
     expect(document.body.textContent).not.toMatch(/patient ?\d{3}/i);
+    // Beside the medical name, what the condition is in plain words.
+    expect(screen.getByText(/^A weak, stretched heart\. The main pumping chamber/)).toBeTruthy();
   });
 
   it("stands beside the healthy heart, which waits for the first one, and they move as a pair", async () => {
@@ -247,8 +249,8 @@ describe("this heart", () => {
     parts.calls.length = 0;
     for (const name of ["Zoom in", "Back to start"]) fireEvent.click(screen.getAllByRole("button", { name })[0]!);
     expect(parts.calls).toEqual(["This heart: zoom 0.8", "Healthy heart: zoom 0.8", "This heart: inside", "Healthy heart: inside"]);
-    choose("Healthy heart");
-    await screen.findByRole("heading", { name: "Healthy heart" });
+    choose("Normal heart");
+    await screen.findByRole("heading", { name: "Normal heart" });
     expect(screen.queryByText("A healthy heart, same scale")).toBeNull();
   });
 
@@ -260,7 +262,7 @@ describe("this heart", () => {
     expect(part.getAllByRole("button", { name: "Measured" })).toHaveLength(3);
     expect(part.getByRole("group", { name: "Pumped out each beat" }).textContent).toContain("26 %");
     expect(part.getByRole("group", { name: "Size when full" }).textContent).toContain("240 mL");
-    choose("Right side problem");
+    choose("Abnormal right ventricle");
     await waitFor(() => expect(screen.getAllByRole("group", { name: "Pumped out each beat, right side" })).toHaveLength(2));
   });
 
@@ -343,7 +345,7 @@ describe("all 100 patients", () => {
   it("words each mistake", () => {
     const a = (recorded: string, predicted: string) => ({ recorded, predicted, chance: 0.9 });
     expect(mistakes([a("NOR", "NOR"), a("NOR", "ARV"), a("NOR", "ARV"), a("NOR", "MINF")]))
-      .toEqual(['2 were called "Right side problem"', '1 was called "Old heart attack"']);
+      .toEqual(['2 were called "Abnormal right ventricle"', '1 was called "Previous myocardial infarction"']);
   });
 });
 
@@ -433,7 +435,7 @@ describe("the person", () => {
     choose("Patient 002");
     await waitFor(() => expect(useStore.getState().patientId).toBe("patient002"));
     expect(useStore.getState().person.age).toBe(55);
-    choose("Weak, stretched heart");
+    choose("Dilated cardiomyopathy");
     await screen.findByText("This heart is at rest.");
     expect((screen.getByRole("textbox", { name: "Age" }) as HTMLInputElement).value).toBe("55");
   });
@@ -624,7 +626,7 @@ describe("patients and files", () => {
     choose("Patient 003");
     expect((await screen.findByRole("alert")).textContent).toMatch(/Patient 003/);
     expect(document.querySelector("dd")).toBeNull();
-    choose("Weak, stretched heart");
+    choose("Dilated cardiomyopathy");
     await screen.findByText("This heart is at rest.");
   });
   it("a damaged exercise table counts as none", async () => {

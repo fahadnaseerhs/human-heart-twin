@@ -6,13 +6,13 @@ Research use only. Not for diagnosis or exercise advice.
 
 ## Whose hearts these are
 
-Each disease on the page is shown on one real patient's heart from the ACDC dataset.
+Each diagnosis on the page is shown on one real patient's heart from the ACDC dataset. The names are those of the dataset's five groups. In the text moved from the page, below, the same groups carry their earlier plain names.
 
-- Healthy heart: patient 061
-- Weak, stretched heart: patient 001
-- Thick heart muscle: patient 021
-- Old heart attack: patient 041
-- Right side problem: patient 081
+- Normal heart: patient 061
+- Dilated cardiomyopathy: patient 001
+- Hypertrophic cardiomyopathy: patient 021
+- Previous myocardial infarction: patient 041
+- Abnormal right ventricle: patient 081
 
 ## Credits and licences
 
@@ -151,7 +151,7 @@ Oxygen need from speed: the American College of Sports Medicine (ACSM) walking a
 
 ## The AI's full answer for each patient
 
-### Healthy heart: patient 061
+### Normal heart: patient 061
 
 The AI looked at measurements from the MRI and says
 
@@ -198,7 +198,7 @@ The doctors recorded: Healthy heart (normal). The AI agrees.
 - Naming the disease, patients it had not trained on: 89 of 100
 - Reading ECGs, a separate test (AUC: 0.5 is guessing, 1 is perfect). Extra pretraining gave no measurable gain. No ECG exists for this patient.: 0.914
 
-### Weak, stretched heart: patient 001
+### Dilated cardiomyopathy: patient 001
 
 The AI looked at measurements from the MRI and says
 
@@ -246,7 +246,7 @@ The doctors recorded: Weak, stretched heart (dilated cardiomyopathy). The AI agr
 - Naming the disease, patients it had not trained on: 89 of 100
 - Reading ECGs, a separate test (AUC: 0.5 is guessing, 1 is perfect). Extra pretraining gave no measurable gain. No ECG exists for this patient.: 0.914
 
-### Thick heart muscle: patient 021
+### Hypertrophic cardiomyopathy: patient 021
 
 The AI looked at measurements from the MRI and says
 
@@ -293,7 +293,7 @@ The doctors recorded: Thick heart muscle (hypertrophic cardiomyopathy). The AI a
 - Naming the disease, patients it had not trained on: 89 of 100
 - Reading ECGs, a separate test (AUC: 0.5 is guessing, 1 is perfect). Extra pretraining gave no measurable gain. No ECG exists for this patient.: 0.914
 
-### Old heart attack: patient 041
+### Previous myocardial infarction: patient 041
 
 The AI looked at measurements from the MRI and says
 
@@ -343,7 +343,7 @@ The doctors recorded: Old heart attack (previous infarction). The AI agrees.
 - Naming the disease, patients it had not trained on: 89 of 100
 - Reading ECGs, a separate test (AUC: 0.5 is guessing, 1 is perfect). Extra pretraining gave no measurable gain. No ECG exists for this patient.: 0.914
 
-### Right side problem: patient 081
+### Abnormal right ventricle: patient 081
 
 The AI looked at measurements from the MRI and says
 

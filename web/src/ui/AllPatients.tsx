@@ -17,7 +17,7 @@ export default function AllPatients() {
   return (
     <div className="all-patients" data-testid="all-patients">
       <p className="big">{correct} right, {answers.length - correct} wrong</p>
-      <p>Each square is one patient. Filled: the AI named the disease the doctors recorded. Crossed: it did not. Every answer comes from a model that had not seen that patient.</p>
+      <p>We did the same check for 100 real patients. Each square is one patient. Filled: the AI's answer matched the doctors' diagnosis. Crossed: it did not. The AI was never shown a patient before it answered for them.</p>
       <ul className="groups">
         {CASES.map(([, group]) => {
           const own = answers.filter((a) => a.recorded === group).sort((a, b) => Number(right(b)) - Number(right(a)));
@@ -35,7 +35,7 @@ export default function AllPatients() {
         <summary>See each patient's answer</summary>
         <div className="dd dd-inline">
           <table>
-            <thead><tr><th scope="col">Doctors recorded</th><th scope="col">AI predicted</th><th scope="col">Chance it gave</th><th scope="col">Result</th></tr></thead>
+            <thead><tr><th scope="col">Doctors diagnosed</th><th scope="col">AI predicted</th><th scope="col">Chance it gave</th><th scope="col">Result</th></tr></thead>
             <tbody>
               {[...answers].sort((a, b) => Number(right(a)) - Number(right(b))).map((a, i) => (
                 <tr key={i}><td>{disease(a.recorded)}</td><td>{disease(a.predicted)}</td><td>{percent(a.chance)}</td><td>{right(a) ? "Right" : "Wrong"}</td></tr>

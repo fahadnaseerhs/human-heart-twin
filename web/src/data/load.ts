@@ -160,7 +160,7 @@ function checkCard(value: unknown, id: string) {
     numbers(w, "id mm");
     if (w.thickening !== null) number(w.thickening);
   }
-  list(card.scanWarnings);
+  list(card.scanWarnings).forEach(text);
   numbers(card.outlets, "Aorta");
   number(object(card.outlets)["Lung artery"]);
 }
@@ -218,6 +218,14 @@ function checkRhythm(value: unknown): RhythmInfo {
   return info as unknown as RhythmInfo;
 }
 
+function checkSize(value: unknown, id: string): Patient["size"] {
+  const patient = object(object(value).patient);
+  need(patient.pid === id, WRONG_PATIENT);
+  const heightCm = number(patient.height_cm), weightKg = number(patient.weight_kg);
+  need(heightCm > 0 && weightKg > 0);
+  return { heightCm, weightKg };
+}
+
 async function optional<T>(path: string, check: (v: unknown) => T, what: string, missing: string, problems: string[], signal: AbortSignal) {
   try {
     return check(await readJson(path, signal));
@@ -236,15 +244,18 @@ export async function loadPatient(id: string, signal: AbortSignal): Promise<Pati
   // Collected separately so that the sentences keep one order, whichever file answers first.
   const exerciseProblems: string[] = [];
   const rhythmProblems: string[] = [];
-  const [info, exercise, rhythm] = await Promise.all([
+  const sizeProblems: string[] = [];
+  const [info, exercise, rhythm, size] = await Promise.all([
     readHeartInfo(id, `The heart file for ${patientLabel(id)}`, id, signal),
     optional(`exercise/${id}.json`, (v) => checkExercise(v, id), "The exercise table",
       "No exercise table has been built for this patient.", exerciseProblems, signal),
     optional(`exercise/${id}-rhythm.json`, checkRhythm, "The computed rhythm",
       "No computed rhythm has been built for this patient.", rhythmProblems, signal),
+    optional(`${id}/bundle.json`, (v) => checkSize(v, id), "The file with the patient's height and weight",
+      "The patient's height and weight are not available.", sizeProblems, signal),
   ]);
   signal.throwIfAborted();
-  return { id, card: info.card, story: info.story!, exercise, rhythm, problems: [...exerciseProblems, ...rhythmProblems] };
+  return { id, card: info.card, story: info.story!, exercise, rhythm, size, problems: [...exerciseProblems, ...rhythmProblems, ...sizeProblems] };
 }
 
 /** The arrays to draw one heart: at rest, or with its front artery shut. */

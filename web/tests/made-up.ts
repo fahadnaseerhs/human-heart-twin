@@ -45,6 +45,8 @@ export function madeUpFiles(): Record<string, unknown> {
     "real_heart/patient001.json": weakHeart(),
     "real_heart/patient002.json": second,
     "real_heart/patient003.json": '{"card": {',
+    "patient001/bundle.json": { patient: { pid: "patient001", height_cm: 170, weight_kg: 70 } },
+    "patient002/bundle.json": { patient: { pid: "patient002", height_cm: 170, weight_kg: 70 } },
     "exercise/patient001.json": weakTable(),
     "exercise/healthy.json": healthy(),
   };

@@ -93,7 +93,7 @@ export const createStore = () =>
             healthyProblem = "The healthy comparison was not used. Something went wrong while reading it.";
           }
         }
-        const model = { exercise: patient.exercise, attack: patient.story.attack, healthy, efPct: patient.card.measured.lv_ef_pct };
+        const model = { exercise: patient.exercise, attack: patient.story.attack, rest: patient.story.work[0]!, size: patient.size, healthy, efPct: patient.card.measured.lv_ef_pct };
         session = createSession(model, get().person);
         set({ patientId: patient.id, mode: "rest", kmh: 0, history: [], healthyProblem });
         publish(snapshot(session));
@@ -103,6 +103,8 @@ export const createStore = () =>
         set({ patientId: null, mode: "rest", kmh: 0, snapshot: null, panel: null, history: [], healthyProblem: "" });
       },
       setMode(mode) {
+        // The end of this patient's heart is computed from the exercise simulation; without one there is nothing to show.
+        if (mode === "worst" && session && !session.model.exercise) return;
         set({ mode });
         advance(0, true);
       },

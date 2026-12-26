@@ -26,7 +26,7 @@ export function heartSources(info: HeartInfo, hasRhythm: boolean): PartSource[] 
     { part: "Coloured wall areas", origin: "patient", text: attack ? "Purple walls thickened too little on this patient's MRI, before the attack." : "Purple walls thicken too little, yellow walls are too thick. Both are measured on this patient's MRI." },
     attack
       ? { part: "Squeezing", origin: "simulated", text: "Calculated: the wall fed by the blocked artery almost stops moving. This patient's scan does not show this." }
-      : { part: "Squeezing", origin: "patient", text: "The full and the squeezed shape are measured, and so is the left volume between them, which times both sides. In exercise the simulation says how far the heart moves between those two shapes." },
+      : { part: "Squeezing", origin: "patient", text: "The full and the squeezed shape are measured, and so is the left volume between them, which times both sides. When this patient's exercise is simulated, the simulation says how far the heart moves between those two shapes." },
     { part: "Pulse", origin: "simulated", text: "The heart beats at the pulse shown on the page. A faster beat mostly shortens the rest between squeezes, as is typical." },
     { part: "Upper chambers' squeeze", origin: "drawn", text: "Typical timing and size. Not measured." },
     ...(pointed ? [{ part: "Label for the AI's answer", origin: "learned" as const, text: "Our AI chose what to point at. Any number in it is measured on this patient's MRI." }] : []),

@@ -33,6 +33,12 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   { id: "sex", text: "When sex is not given, the healthy line is the average of the line for a woman and the line for a man." },
   { id: "body", text: "The healthy line is for a person of the patient's own height and weight." },
   {
+    id: "resting-heart",
+    text:
+      "Without an exercise simulation the heart is shown at rest: the pumped volume is measured on the MRI, the pulse is the resting " +
+      "pulse on this page, and the pressure is set to 120/80. In a heart attack it moves to the computed attack values.",
+  },
+  {
     id: "speed-blend",
     text: `Oxygen need changes smoothly from the walking formula at ${WALK_UP_TO_KMH} km/h to the running formula at ${RUN_FROM_KMH} km/h.`,
   },
@@ -80,7 +86,7 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   { id: "starved", text: `In the worst case the heart muscle goes ${STARVED_S} s without blood before the rhythm turns to chaos.` },
   {
     id: "slowing",
-    text: `In the worst case the patient slows evenly to a stop over those ${STARVED_S} s, and breathing follows the falling speed.`,
+    text: `In the worst case the patient slows evenly to a stop over those ${STARVED_S} s, and breathing follows the falling speed with its usual delay.`,
   },
   { id: "no-pumping", text: "From the moment the rhythm is chaotic, the heart pumps no blood, so pulse, blood flow and share pumped out are zero." },
   {

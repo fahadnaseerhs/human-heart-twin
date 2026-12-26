@@ -147,6 +147,8 @@ export interface Patient {
   card: Card;
   story: Story;
   exercise: ExerciseTable | null;
+  /** Recorded with the scan; null when the result file does not give it. */
+  size: { heightCm: number; weightKg: number } | null;
   rhythm: RhythmInfo | null;
   /** One plain sentence for each optional file that is missing or unusable. */
   problems: string[];

@@ -7,7 +7,8 @@ import type { Snapshot } from "../../src/sim/types";
 
 const patient = { bpm: 120, breathsMin: 30, airLMin: 60, litresMin: 12, efPct: 60, upper: 150, lower: 80 };
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
-  t: 0, mode: "exercise", kmh: 9, patient, healthy: null, limit: null, stage: "steady", beatPhase: 0.35, breathPhase: 0.4, ...over,
+  t: 0, mode: "exercise", kmh: 9, patient, healthy: null, limit: null, stage: "steady", beatPhase: 0.35, breathPhase: 0.4,
+  resting: null, chaosAt: null, healthyBeatPhase: 0, healthyBreathPhase: 0, ...over,
 });
 
 let figure: Figure;

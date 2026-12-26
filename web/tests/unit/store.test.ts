@@ -8,7 +8,7 @@ const madeUp = (name: string): unknown =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../fixtures/made-up/${name}`, import.meta.url)), "utf8"));
 const info = madeUp("real_heart/patient001.json") as Pick<Patient, "card" | "story">;
 const patient = {
-  id: "patient001", card: info.card, story: info.story, exercise: madeUp("exercise/patient001.json"), rhythm: null, problems: [],
+  id: "patient001", card: info.card, story: info.story, exercise: madeUp("exercise/patient001.json"), rhythm: null, size: { heightCm: 170, weightKg: 70 }, problems: [],
 } as Patient;
 const healthy = madeUp("exercise/healthy-response.json") as HealthyModel;
 

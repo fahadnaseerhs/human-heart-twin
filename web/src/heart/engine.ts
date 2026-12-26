@@ -5,8 +5,8 @@ import type { Snapshot } from "../sim/types";
 import type { Squeeze } from "./blood";
 import { Eye } from "./eye";
 import {
-  BEAT, chaosSince, clamp, ease, FULL_SHAPE, hasStopped, heartTime, isAttack, kickAt, mix, shapeFor, squeezeAt, squeezeStart,
-  starvedShare, STOPPED_SHAPE, wrap, type Chaos, type Shape,
+  BEAT, clamp, ease, FULL_SHAPE, hasStopped, heartTime, isAttack, kickAt, mix, shapeFor, squeezeAt, squeezeStart,
+  starvedShare, STOPPED_SHAPE, wrap, type Shape,
 } from "./life";
 import { makeMaterials, makeUniforms } from "./materials";
 import { buildHeart, type HeartModel } from "./model";
@@ -98,7 +98,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
   let model: HeartModel | null = null, tags: Tags | null = null, announced = true;
   let snap: Snapshot | null = null;
   let pose: Pose = { t: 0, c: 0, a: 0, shape: FULL_SHAPE };
-  let chaos: Chaos | null = null, slackFrom: Squeeze = { c: 0, a: 0 };
+  let slackFrom: Squeeze = { c: 0, a: 0 };
   let motionAllowed = false;
   let motion: HeartState["motion"] = "still";
   let rhythm: { data: RhythmData; picture: RhythmPicture } | null = null, rhythmFrame: number | null = null;
@@ -113,8 +113,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     let ms = 0;
     if (s && hasStopped(s)) {
       motion = "stopped";
-      const began = chaos?.at ?? null; // unknown: it is long slack
-      const left = began === null || calm() ? 0 : 1 - ease(s.t - began, 0, RELAX_S);
+      const left = s.chaosAt === null || calm() ? 0 : 1 - ease(s.t - s.chaosAt, 0, RELAX_S);
       pose = { t: before.t, c: slackFrom.c * left, a: slackFrom.a * left, shape: STOPPED_SHAPE };
       path = (u) => ({ c: mix(before.c, pose.c, u), a: mix(before.a, pose.a, u) });
     } else if (s?.patient && s.patient.bpm > 0 && !calm()) {
@@ -137,10 +136,9 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
 
   function light(h: HeartModel) {
     rhythmFrame = null;
-    if (motion === "stopped" && fits() && snap && chaos) {
+    if (motion === "stopped" && fits() && snap?.chaosAt != null) {
       const { picture } = rhythm!;
-      // A view that did not see the chaos begin shows the repeating part, never a made-up beginning.
-      rhythmFrame = picture.show(calm() ? 0 : chaos.at === null ? picture.length + snap.t : snap.t - chaos.at);
+      rhythmFrame = picture.show(calm() ? 0 : snap.t - snap.chaosAt);
       U.waveT.value = picture.texture;
     }
     U.uWave.value = rhythmFrame === null ? 0 : 1;
@@ -237,7 +235,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
   }
   /** Forgets the session of the patient who was on screen. */
   function forget() {
-    snap = chaos = null;
+    snap = null;
     motion = "still";
     pose = { t: 0, c: 0, a: 0, shape: FULL_SHAPE };
     slackFrom = { c: 0, a: 0 };
@@ -265,9 +263,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
       announced = false;
     },
     drive(s) {
-      const known = chaos;
-      chaos = chaosSince(known, snap, s);
-      if (chaos !== known) slackFrom = { c: pose.c, a: pose.a };
+      if (s.chaosAt !== null && s.chaosAt !== snap?.chaosAt) slackFrom = { c: pose.c, a: pose.a };
       snap = s;
     },
     pick(area) {

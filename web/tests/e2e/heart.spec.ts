@@ -145,7 +145,7 @@ test("nothing moves unless the session moves", async ({ page }) => {
 test("worst case stops the pumping motion", async ({ page }) => {
   await open(page, "patient001", "attack");
   expect(await changed(page, () => page.waitForTimeout(300))).toBeGreaterThan(0.005);
-  await page.evaluate(() => window.heartTest.set({ mode: "worst", stage: "chaos" }));
+  await page.evaluate(() => window.heartTest.chaos());
   await page.waitForTimeout(1500);
   const s = await state(page);
   expect([s.motion, s.squeeze, s.rhythm, s.rhythmFrame, s.shape.exact]).toEqual(["stopped", 0, "none", null, false]);
@@ -159,7 +159,7 @@ test("a rhythm lights the muscle where the file says, outside and on the cut fac
   // Only cells with x > 0 are active, and only in even frames.
   await page.evaluate(() => {
     window.heartTest.madeUpRhythm((x, _y, _z, frame) => x > 0 && frame % 2 === 0);
-    window.heartTest.set({ mode: "worst", stage: "chaos" });
+    window.heartTest.chaos();
   });
   await page.waitForTimeout(800);
   expect((await state(page)).rhythm).toBe("simulated");
@@ -181,7 +181,7 @@ test("a rhythm lights the muscle where the file says, outside and on the cut fac
     expect(sides.left).toBeLessThan(sides.right * 0.35);
   }
   // Leaving the worst case puts the pattern out.
-  await page.evaluate(() => { window.heartTest.set({ mode: "attack", stage: "starved" }); });
+  await page.evaluate(() => { window.heartTest.set({ mode: "attack", stage: "starved", chaosAt: null }); });
   await page.waitForTimeout(200);
   expect((await state(page)).rhythmFrame).toBeNull();
 });
@@ -194,28 +194,26 @@ const madeUp = (page: Page) => page.evaluate(() => window.heartTest.madeUpRhythm
 
 test("the rhythm follows the session's own time, not the moment this view was opened", async ({ page }) => {
   await page.evaluate(() => { window.heartTest.running = false; });
-  await set(page, { mode: "worst", stage: "chaos", t: 30 });
+  await set(page, { mode: "worst", stage: "chaos", t: 30, chaosAt: 20 });
   await page.evaluate(() => window.heartTest.open("patient001", "attack")); // the file only: the session stays in its chaos
   await madeUp(page);
-  await set(page, { mode: "worst", stage: "chaos", t: 30.02 });
+  await set(page, { t: 30.02 });
   expect((await state(page)).rhythmFrame).toBeGreaterThanOrEqual(3); // the onset is long past
 
-  // Seen from its start, it plays from its start, also when the drawing was paused while the session began again.
-  await set(page, { stage: "starved", t: 0.9 });
-  await set(page, { stage: "chaos", t: 1 });
-  expect((await state(page)).rhythmFrame).toBe(0);
+  // Opened just after the onset, it shows the onset, not the repeating part.
+  await set(page, { t: 1.15, chaosAt: 1 });
+  expect((await state(page)).rhythmFrame).toBe(1);
+  // The same when the drawing was paused while the session began again.
   await page.evaluate(() => window.heartTest.handle!.setVisible(false));
-  await set(page, { stage: "starved", t: 0.1 });
-  await set(page, { stage: "starved", t: 2.9 });
-  await set(page, { stage: "chaos", t: 3 });
+  await set(page, { stage: "starved", t: 0.1, chaosAt: null });
+  await set(page, { stage: "chaos", t: 3, chaosAt: 3 });
   await page.evaluate(() => window.heartTest.handle!.setVisible(true));
   await drawn(page);
   expect((await state(page)).rhythmFrame).toBe(0);
 
-  // Another patient does not inherit this one's chaos.
   await page.evaluate(() => window.heartTest.open("patient021", "attack"));
   await madeUp(page);
-  await drawn(page);
+  await set(page, { t: 33, chaosAt: 3 });
   const s = await state(page);
   expect([s.motion, s.squeeze]).toEqual(["stopped", 0]);
   expect(s.rhythmFrame).toBeGreaterThanOrEqual(3);
@@ -227,7 +225,8 @@ test("a patient without an exercise simulation is still until the worst case sto
   await set(page, { patient: null, mode: "worst", stage: "starved" });
   let s = await state(page);
   expect([s.motion, s.squeeze, s.rhythmFrame]).toEqual(["still", 0, null]);
-  await set(page, { stage: "chaos" });
+  await page.evaluate(() => window.heartTest.chaos());
+  await drawn(page);
   s = await state(page);
   expect([s.motion, s.squeeze, s.shape.exact]).toEqual(["stopped", 0, false]);
   expect(s.rhythmFrame).not.toBeNull();
@@ -251,7 +250,7 @@ test("less motion: the heart is still until the reader asks for the beat", async
   expect((await state(page)).motion).toBe("still");
   // In the worst case the pattern is a single still picture.
   await madeUp(page);
-  await set(page, { mode: "worst", stage: "chaos" });
+  await page.evaluate(() => window.heartTest.chaos());
   await page.waitForTimeout(500);
   s = await state(page);
   expect([s.motion, s.heldStill, s.rhythmFrame]).toEqual(["stopped", true, 0]);
@@ -285,7 +284,7 @@ test("a heart file with a missing part is reported, and the next heart still ope
 test("the patient's computed rhythm plays when it has been built", async ({ page }) => {
   await open(page, "patient001", "attack");
   test.skip(!(await page.evaluate(() => window.heartTest.rhythm("patient001"))), "no rhythm file for patient 001 yet");
-  await page.evaluate(() => window.heartTest.set({ mode: "worst", stage: "chaos" }));
+  await page.evaluate(() => window.heartTest.chaos());
   await page.waitForTimeout(1500);
   const s = await state(page);
   expect([s.rhythm, s.motion, s.squeeze]).toEqual(["simulated", "stopped", 0]);

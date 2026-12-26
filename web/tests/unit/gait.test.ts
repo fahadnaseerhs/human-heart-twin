@@ -14,7 +14,7 @@ const speeds = Array.from({ length: 201 }, (_, i) => i / 10);
 const reading: Reading = { bpm: 120, breathsMin: 30, airLMin: 60, litresMin: 12, efPct: 60, upper: 150, lower: 80 };
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({
   t: 0, mode: "exercise", kmh: 9, patient: reading, healthy: null, limit: null, stage: "steady", beatPhase: 0, breathPhase: 0,
-  ...over,
+  resting: null, chaosAt: null, healthyBeatPhase: 0, healthyBreathPhase: 0, ...over,
 });
 /** Runs the motion forward with made-up snapshots at 20 frames a second. */
 const run = (from: Motion, seconds: number, over: Partial<Snapshot>) => {

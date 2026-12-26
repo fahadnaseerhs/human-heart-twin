@@ -16,10 +16,19 @@ import type { Mode, Person, Reading, Snapshot } from "./types";
 /** The longest step taken at once, so a hidden tab never makes time leap. */
 const MAX_STEP_S = 0.25;
 
+export interface Size {
+  heightCm: number;
+  weightKg: number;
+}
+
 /** What the session is built from; none of it changes while the session runs. */
 export interface Model {
   exercise: ExerciseTable | null;
   attack: StoryRow;
+  /** The heart file's rest row, used when there is no exercise table. */
+  rest?: StoryRow;
+  /** The patient's height and weight, for the healthy line when there is no exercise table to give them. */
+  size?: Size | null;
   healthy: Healthy | null;
   /** Share pumped out at rest, measured on the MRI. */
   efPct: number;
@@ -37,6 +46,8 @@ export interface Patient extends Reading {
   pumpedMl: number;
 }
 
+type Resting = Omit<Patient, "breathsMin" | "airLMin">;
+
 export interface Session {
   model: Model;
   person: Person;
@@ -53,6 +64,8 @@ export interface Session {
   /** The healthy person's latest stretch at one running speed. */
   held: Held;
   patient: Patient | null;
+  /** This patient not exercising; only when there is no exercise table. */
+  resting: Resting | null;
   /** The effort, or the recovery after it: the only time the peak limit means anything. */
   exercised: boolean;
   healthy: BySex<Pair> | null;
@@ -62,10 +75,14 @@ export interface Session {
   pressureAtChaos: number | null;
   beatPhase: number;
   breathPhase: number;
+  healthyBeatPhase: number;
+  healthyBreathPhase: number;
+  /** Session time at which the rhythm turned chaotic; null while it has not. */
+  chaosAt: number | null;
 }
 
 const clamp = (x: number, low: number, high: number) => Math.min(Math.max(x, low), high);
-const withFlow = (r: Omit<Patient, "litresMin">): Patient => ({ ...r, litresMin: (r.bpm * r.pumpedMl) / 1000 });
+const withFlow = <R extends { bpm: number; pumpedMl: number }>(r: R) => ({ ...r, litresMin: (r.bpm * r.pumpedMl) / 1000 });
 const mix = (a: number, b: number, u: number) => a + (b - a) * u;
 
 /** The table at one speed, held at its ends. `top` is how far up the table this is, 0 to 1. */
@@ -116,10 +133,21 @@ function patientGoal(model: Model, table: ExerciseTable, mode: Mode, kmh: number
   return withFlow({ ...reading, bpm: clamp(bpm, ...PULSE_LIMITS) });
 }
 
+/** Where the resting values are heading when there is no exercise table. */
+function restingGoal({ rest, attack }: Model, mode: Mode, person: Person): Resting {
+  const row = mode === "attack" ? attack : rest!;
+  return withFlow({
+    bpm: mode === "attack" ? attack.bpm : person.restBpm,
+    pumpedMl: row.pumped_ml, efPct: row.ef_pct, upper: row.upper, lower: row.lower,
+  });
+}
+
+const sizeOf = ({ exercise, size }: Model): Size | null =>
+  exercise ? { heightCm: exercise.height_cm, weightKg: exercise.weight_kg } : (size ?? null);
+
 function healthyFor(model: Model, person: Person): BySex<Responses> | null {
-  const { healthy, exercise } = model;
-  // Height and weight are only known from the exercise table.
-  return healthy && exercise && responses(healthy, person.age, exercise.height_cm, exercise.weight_kg);
+  const size = sizeOf(model);
+  return model.healthy && size && responses(model.healthy, person.age, size.heightCm, size.weightKg);
 }
 
 const eachSex = <T>(f: (sex: "female" | "male") => T): BySex<T> => ({ female: f("female"), male: f("male") });
@@ -135,9 +163,10 @@ export function createSession(model: Model, person: Person): Session {
   return {
     model, person: { ...person }, mode: "rest", t: 0, modeS: 0, kmh: 0, startKmh: 0, healthyKmh: 0, held: [],
     patient: model.exercise && patientGoal(model, model.exercise, "rest", 0, person),
-    exercised: false,
+    resting: !model.exercise && model.rest ? restingGoal(model, "rest", person) : null,
+    exercised: false, chaosAt: null,
     healthy: body && eachSex((sex) => healthyGoal(body[sex], 0)),
-    body, pressureAtChaos: null, beatPhase: 0, breathPhase: 0,
+    body, pressureAtChaos: null, beatPhase: 0, breathPhase: 0, healthyBeatPhase: 0, healthyBreathPhase: 0,
   };
 }
 
@@ -149,7 +178,11 @@ function correctPerson(s: Session, person: Person): Session {
   const { age, restBpm, sex } = s.person;
   if (age === person.age && restBpm === person.restBpm && sex === person.sex) return s;
   const { model } = s;
-  let { patient, healthy } = s;
+  let { patient, healthy, resting } = s;
+  if (resting) {
+    const bpm = resting.bpm + restingGoal(model, s.mode, person).bpm - restingGoal(model, s.mode, s.person).bpm;
+    resting = withFlow({ ...resting, bpm: clamp(bpm, ...PULSE_LIMITS) });
+  }
   if (patient && s.pressureAtChaos === null) {
     const bpm = (p: Person) => patientGoal(model, model.exercise!, s.mode, s.kmh, p).bpm;
     patient = withFlow({ ...patient, bpm: clamp(patient.bpm + bpm(person) - bpm(s.person), ...PULSE_LIMITS) });
@@ -162,21 +195,27 @@ function correctPerson(s: Session, person: Person): Session {
       return { bpm: old[sex].bpm + to.bpm - from.bpm, breathsMin: old[sex].breathsMin + to.breathsMin - from.breathsMin };
     });
   }
-  return { ...s, person: { ...person }, patient, healthy, body: after };
+  return { ...s, person: { ...person }, patient, resting, healthy, body: after };
+}
+
+/** One step of the heart's own values towards their goal, the pulse no faster than its limit. */
+function beat(now: Resting, goal: Resting, attacked: boolean, dt: number): Resting {
+  const [rise, fall] = attacked ? [ATTACK_S, ATTACK_S] : [RISE_S, FALL_S];
+  const next = (k: "bpm" | "pumpedMl" | "efPct" | "upper" | "lower") => ease(now[k], goal[k], dt, rise, fall);
+  const most = PULSE_CHANGE_PER_S * dt;
+  return withFlow({
+    bpm: clamp(now.bpm + clamp(next("bpm") - now.bpm, -most, most), ...PULSE_LIMITS),
+    pumpedMl: next("pumpedMl"), efPct: next("efPct"), upper: next("upper"), lower: next("lower"),
+  });
 }
 
 function beatingPatient(s: Session, now: Patient, dt: number): Patient {
   const goal = patientGoal(s.model, s.model.exercise!, s.mode, s.kmh, s.person);
-  const attacked = s.mode === "attack" || s.mode === "worst";
-  const blood: [rise: number, fall: number] = attacked ? [ATTACK_S, ATTACK_S] : [RISE_S, FALL_S];
-  const next = (k: "bpm" | "pumpedMl" | "efPct" | "upper" | "lower") => ease(now[k], goal[k], dt, ...blood);
-  const most = PULSE_CHANGE_PER_S * dt;
-  return withFlow({
-    bpm: clamp(now.bpm + clamp(next("bpm") - now.bpm, -most, most), ...PULSE_LIMITS),
+  return {
+    ...beat(now, goal, s.mode === "attack" || s.mode === "worst", dt),
     breathsMin: ease(now.breathsMin, goal.breathsMin, dt, RISE_S, FALL_S),
     airLMin: ease(now.airLMin!, goal.airLMin!, dt, RISE_S, FALL_S),
-    pumpedMl: next("pumpedMl"), efPct: next("efPct"), upper: next("upper"), lower: next("lower"),
-  });
+  };
 }
 
 /** The patient once the rhythm is chaotic: nothing is pumped, pressure drains away, breathing ends in gasps. */
@@ -208,6 +247,9 @@ export function step(before: Session, dtSeconds: number, input: Input): Session 
   const exercised = mode === "exercise" || (mode === "rest" && s.exercised);
   s = { ...s, t: s.t + dt, modeS, kmh, healthyKmh, exercised, held: hold(s.held, healthyKmh, dt) };
 
+  // Kept, not worked out again each time: rounding would move it.
+  s.chaosAt = mode === "worst" && modeS >= STARVED_S ? (s.chaosAt ?? s.t - (modeS - STARVED_S)) : null;
+
   const { body, healthy: now } = s;
   if (now && body) {
     s.healthy = eachSex((sex) => {
@@ -217,8 +259,15 @@ export function step(before: Session, dtSeconds: number, input: Input): Session 
         breathsMin: respond(body[sex].breathsMin, demand, now[sex].breathsMin, dt),
       };
     });
+    const shown = averageOfSexes(s.healthy, s.person.sex);
+    s.healthyBeatPhase = turn(s.healthyBeatPhase, shown.bpm, dt);
+    s.healthyBreathPhase = turn(s.healthyBreathPhase, shown.breathsMin, dt);
   }
 
+  if (s.resting) {
+    s.resting = beat(s.resting, restingGoal(s.model, mode, s.person), mode === "attack", dt);
+    s.beatPhase = turn(s.beatPhase, s.resting.bpm, dt);
+  }
   if (s.patient) {
     const chaosS = modeS - STARVED_S;
     if (mode === "worst" && chaosS >= 0) {
@@ -252,12 +301,16 @@ function readingOf({ bpm, breathsMin, airLMin, litresMin, efPct, upper, lower }:
   return { bpm, breathsMin, airLMin, litresMin, efPct, upper, lower };
 }
 
+const restingOf = ({ bpm, litresMin, efPct, upper, lower }: Resting) => ({ bpm, litresMin, efPct, upper, lower });
+
 export function snapshot(s: Session): Snapshot {
   return {
     t: s.t, mode: s.mode, kmh: s.kmh,
     patient: s.patient && readingOf(s.patient),
     healthy: s.healthy && averageOfSexes(s.healthy, s.person.sex),
-    limit: limitOf(s), stage: stageOf(s), beatPhase: s.beatPhase, breathPhase: s.breathPhase,
+    resting: s.resting && restingOf(s.resting),
+    limit: limitOf(s), stage: stageOf(s), chaosAt: s.chaosAt,
+    beatPhase: s.beatPhase, breathPhase: s.breathPhase, healthyBeatPhase: s.healthyBeatPhase, healthyBreathPhase: s.healthyBreathPhase,
   };
 }
 
@@ -278,18 +331,19 @@ export function panel(s: Session): Panel {
   const { exercise, healthy, efPct } = s.model;
   const peak = peakBpm(s.person.age, s.person.restBpm, efPct);
   // The healthy file holds the spread of the healthy equation measured on the treadmill tests.
-  const measured = peak.source === "Tanaka 2001" && healthy !== null;
-  const spread = measured ? healthy.peakSpreadBpm : peak.spread;
+  const tanaka = peak.source === "Tanaka 2001";
+  const spread = tanaka && healthy ? healthy.peakSpreadBpm : peak.spread;
+  const size = sizeOf(s.model);
   return {
-    peak: { ...peak, spread, low: peak.centre - spread, high: peak.centre + spread, spreadSource: measured ? "treadmill tests" : "published" },
+    peak: { ...peak, spread, low: peak.centre - spread, high: peak.centre + spread, spreadSource: tanaka ? "treadmill tests" : "published" },
     oxygenNeedLMin: exercise && oxygenNeed(s.kmh, exercise.weight_kg),
     tableTopLMin: exercise && exercise.rows.at(-1)!.o2_l_min,
     healthyKmh: s.healthyKmh,
     healthyOutside:
-      healthy && exercise && s.body
+      healthy && size && s.body
         ? outsideData(
             healthy, s.body, s.person.sex,
-            { age: s.person.age, heightCm: exercise.height_cm, weightKg: exercise.weight_kg }, s.healthyKmh, s.held,
+            { age: s.person.age, ...size }, s.healthyKmh, s.held,
           )
         : [],
   };

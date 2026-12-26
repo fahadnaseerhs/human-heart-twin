@@ -25,7 +25,8 @@ const json = (path: string) => JSON.parse(new TextDecoder().decode(fixture(path)
 const signal = () => new AbortController().signal;
 
 beforeEach(() => {
-  replaced = {};
+  const size = (pid: string) => JSON.stringify({ patient: { pid, height_cm: 170, weight_kg: 70 } }); // made up
+  replaced = { "patient001/bundle.json": size("patient001"), "patient002/bundle.json": size("patient002") };
   asked = [];
   vi.stubGlobal("fetch", vi.fn(serve));
 });
@@ -119,6 +120,25 @@ describe("loadPatient", () => {
     const p = await loadPatient("patient001", signal());
     expect(p.rhythm).toBeNull();
     expect(p.problems).toEqual(["The computed rhythm was not used. This file was made by a different version."]);
+  });
+
+  it("reads height and weight from the result file, and does without them", async () => {
+    expect((await loadPatient("patient001", signal())).size).toEqual({ heightCm: 170, weightKg: 70 });
+    replaced["patient001/bundle.json"] = JSON.stringify({ patient: { pid: "patient002", height_cm: 170, weight_kg: 70 } });
+    const p = await loadPatient("patient001", signal());
+    expect(p.size).toBeNull();
+    expect(p.problems).toHaveLength(1);
+    expect(p.problems[0]).toMatch(/^The file with the patient's height and weight was not used/);
+  });
+
+  it("refuses a heart file whose scan warnings are not words", async () => {
+    const file = json("real_heart/patient001.json");
+    for (const bad of [[3], [null], [{ text: "x" }], "x"]) {
+      replaced["real_heart/patient001.json"] = JSON.stringify({ ...file, card: { ...(file.card as object), scanWarnings: bad } });
+      await expect(loadPatient("patient001", signal())).rejects.toThrow("could not be used");
+    }
+    replaced["real_heart/patient001.json"] = JSON.stringify({ ...file, card: { ...(file.card as object), scanWarnings: ["A slice is missing."] } });
+    await expect(loadPatient("patient001", signal())).resolves.toBeTruthy();
   });
 
   it("a missing heart file is an error for that patient only", async () => {

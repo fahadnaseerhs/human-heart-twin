@@ -4,12 +4,12 @@
 
 export const WEAK_EF_PCT = 40;
 const MECKI_SPREAD_BPM = 17.5;
-const TANAKA_SPREAD_BPM = 10;
+const TANAKA_SPREAD_BPM = 9.1; // measured on the Malaga treadmill tests
 
 export interface Peak {
   /** Beats a minute. */
   centre: number;
-  /** Beats a minute either side: MECKI standard error, or Tanaka SD. */
+  /** Beats a minute either side: MECKI standard error, or the spread of the Tanaka equation on the treadmill tests. */
   spread: number;
   source: "MECKI 2022" | "Tanaka 2001";
 }

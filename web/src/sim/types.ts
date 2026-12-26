@@ -31,9 +31,19 @@ export interface Snapshot {
   /** Null when the learned healthy model is not available. */
   healthy: Pick<Reading, "bpm" | "breathsMin"> | null;
   limit: null | "range" | "peak";
+  /**
+   * Only when `patient` is null: this patient not exercising, from the heart file's own rest row, or its attack row in
+   * a heart attack. It never follows the speed.
+   */
+  resting: Omit<Reading, "breathsMin" | "airLMin"> | null;
   stage: "steady" | "starved" | "chaos" | "stopped";
-  /** How far through the current heartbeat, 0 to 1, advanced by the patient's pulse. 0 is the start of squeezing. */
+  /** Session time at which the rhythm turned chaotic; null while it has not. */
+  chaosAt: number | null;
+  /** How far through the current heartbeat, 0 to 1, advanced by the patient's pulse, or the resting one. 0 is the start of squeezing. */
   beatPhase: number;
   /** How far through the current breath, 0 to 1, advanced by the patient's breathing rate. 0 is the start of breathing in. */
   breathPhase: number;
+  /** The same two for the healthy person. */
+  healthyBeatPhase: number;
+  healthyBreathPhase: number;
 }

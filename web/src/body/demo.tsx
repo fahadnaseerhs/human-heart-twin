@@ -21,6 +21,7 @@ const made = (): Snapshot => {
     t, mode: "exercise", kmh: (window as { kmh?: number }).kmh ?? kmh,
     patient: asked.has("none") ? null : { bpm, breathsMin: breaths, airLMin: air, litresMin: 5 + kmh, efPct: 60, upper: 120, lower: 80 },
     healthy: null, limit: null,
+    resting: null, chaosAt: null, healthyBeatPhase: 0, healthyBreathPhase: 0,
     stage: (window as { stage?: Snapshot["stage"] }).stage ?? ((asked.get("stage") ?? "steady") as Snapshot["stage"]),
     beatPhase: number("beat", ((t * bpm) / 60) % 1),
     breathPhase: number("breath", ((t * breaths) / 60) % 1),

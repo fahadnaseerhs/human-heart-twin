@@ -18,6 +18,7 @@ const reading = (r: StoryRow): Reading => ({
 });
 const still = (): Snapshot => ({
   t: 0, mode: "rest", kmh: 0, patient: null, healthy: null, limit: null, stage: "steady", beatPhase: 0, breathPhase: 0,
+  resting: null, chaosAt: null, healthyBeatPhase: 0, healthyBreathPhase: 0,
 });
 
 const test = {
@@ -48,6 +49,8 @@ const test = {
     const { story } = await loadPatient(id, forever);
     Object.assign(test.snap, { patient: reading(row === "attack" ? story.attack : story.work[row]!), mode: row === "attack" ? "attack" : row ? "exercise" : "rest", stage: row === "attack" ? "starved" : "steady" });
   },
+  /** The rhythm turned chaotic `ago` seconds before this moment. */
+  chaos: (ago = 0) => void Object.assign(test.snap, { mode: "worst", stage: "chaos", chaosAt: test.snap.t - ago }),
   set: (s: Partial<Snapshot>) => void Object.assign(test.snap, s),
   async rhythm(id: string | null) {
     const info = id ? (await loadPatient(id, forever)).rhythm : null;

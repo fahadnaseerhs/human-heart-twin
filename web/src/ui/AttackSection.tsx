@@ -20,8 +20,7 @@ const ARTERIES: [Artery, string][] = [
 ];
 const OPEN: Record<Artery, boolean> = { main: false, front: false, side: false, right: false };
 const FASTER = 5;
-/** Under this mean pressure the organs get too little blood; doctors call it shock. */
-const SHOCK_MMHG = 65;
+const HOUR = 3600;
 
 const CALCULATED = "Calculated live in this browser, from the volumes measured on the MRI.";
 const ROWS: { name: string; unit: string; kind: "simulated" | "assumed"; why: string; read: (n: Now) => string }[] = [
@@ -33,8 +32,12 @@ const ROWS: { name: string; unit: string; kind: "simulated" | "assumed"; why: st
     why: "Calculated live from how the nerves answer to the blood pressure. The pulse at the start is assumed: the scan has none." },
   { name: "Pressure in the lung veins", unit: "mmHg", kind: "simulated", read: (n) => n.beat.lungMmhg.toFixed(0),
     why: "Calculated live. It starts from 10, a usual value that is assumed. When it is high, water seeps into the lungs." },
-  { name: "Breathing", unit: "a minute", kind: "assumed", read: (n) => n.breathsMin.toFixed(0),
-    why: "No equation here gives breathing. It stays at a usual resting rate, then turns to gasps and stops after the pump has failed." },
+  { name: "Breathing", unit: "a minute", kind: "simulated", read: (n) => n.breathsMin.toFixed(0),
+    why: "Calculated live: breathing answers to the oxygen in the blood, and fades as the brain is starved. The resting rate is assumed." },
+  { name: "Oxygen in the blood", unit: "%", kind: "simulated", read: (n) => (n.saturation === null ? "not available" : n.saturation.toFixed(0)),
+    why: "Calculated live from the air in the lungs and the blood passing them. With no blood moving there is nothing to read, as there would be nothing on a finger clip." },
+  { name: "Muscle lost for good", unit: "%", kind: "simulated", read: (n) => (100 * n.dead).toFixed(0),
+    why: "From how long the artery has been shut, on the timetable measured in animals: nothing in the first 20 minutes, 38% by 40 minutes, 57% by 3 hours, 85% by a day." },
 ];
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -42,11 +45,14 @@ const length = (s: number) => (s < 90 ? `${Math.round(s)} seconds` : `${(s / 60)
 
 /** What is happening, in one or two sentences. */
 function story(first: Now, now: Now) {
+  if (now.stoppedFor !== null)
+    return now.breathsMin >= 1
+      ? `The heart has stopped ${length(now.stoppedFor)} ago. There is no pulse and no blood pressure; the last gasps go on for a few minutes.`
+      : `The heart stopped ${length(now.stoppedFor)} ago. There are no vital signs: no pulse, no blood pressure, no breathing.`;
+  if (!now.awake) return "Too little blood is reaching the brain. The person has lost consciousness; breathing is fading.";
   if (now.shutFor === null)
     return Math.round(first.beat.efPct) - Math.round(now.beat.efPct) > 1 ? "Blood is back. The wall starts to squeeze again." : "All arteries are open. The heart is at rest.";
-  if (now.failedAfter !== null)
-    return `The pump failed ${length(now.failedAfter)} after the artery was shut. When the heartbeat itself would stop cannot be calculated here.`;
-  if (now.beat.mean < SHOCK_MMHG) return "The blood pressure is now too low to feed the organs. Doctors call this shock.";
+  if (now.shock) return "The blood pressure is now too low to feed the organs. Doctors call this shock.";
   if (now.shutFor < 30) return "The wall without blood is losing its squeeze.";
   return now.beat.bpm - first.beat.bpm >= 1
     ? "The body has adapted: the pulse is faster and the vessels are tighter, so the pressure holds. The heart pumps less."
@@ -61,8 +67,8 @@ interface AttackProps {
 }
 
 export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
-  const box = useRef<HTMLDivElement>(null);
-  const onScreen = useOnScreen(box, false);
+  const area = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null);
+  const running = useOnScreen(area, false), onScreen = useOnScreen(box, false);
   const [handle, setHandle] = useState<HeartHandle | null>(null);
   const [inside, setInside] = useState(false);
   const [shut, setShut] = useState(OPEN);
@@ -86,7 +92,7 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
 
   // The clock of the live heart: it goes on only while this part of the page is in view.
   useEffect(() => {
-    if (!run || !onScreen) return;
+    if (!run || !running) return;
     const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     let id = 0, last = 0, told = -1e9, drew = -1e9, owed = 0;
     const tick = (ms: number) => {
@@ -107,11 +113,15 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [run, onScreen, fast]);
+  }, [run, running, fast]);
 
   const turn = (artery: Artery) => {
     run!.turn(artery, !shut[artery]);
     setShut({ ...shut, [artery]: !shut[artery] });
+  };
+  const later = (seconds: number) => {
+    run!.jump(seconds);
+    setSeen((old) => (old ? { ...old, now: run!.now() } : old));
   };
   const again = () => {
     run!.restart();
@@ -120,7 +130,7 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
   };
   const words = error || broken, note = anyShut ? handle?.state.shape.note : null;
   return (
-    <div className="attack-grid" data-live={seen ? Math.floor(seen.now.t) : ""}>
+    <div className="attack-grid" data-live={seen ? Math.floor(seen.now.t) : ""} data-state={seen?.now.stoppedFor != null ? "stopped" : seen?.now.shock ? "shock" : undefined} ref={area}>
       <div className="attack-words">
         <p className="lead">Shut an artery and watch. The wall it feeds stops squeezing, and the body fights to hold the blood pressure.</p>
         <div className="arteries" role="group" aria-label="Arteries of the heart">
@@ -136,6 +146,7 @@ export function AttackSection({ patient, near, onWhatIf }: AttackProps) {
         <div className="attack-clock">
           <button type="button" className="quiet" disabled={!run} onClick={again}>Start again</button>
           <button type="button" className="quiet" disabled={!run} aria-pressed={fast} onClick={() => setFast(!fast)}>{FASTER} times faster</button>
+          <button type="button" className="quiet" disabled={!run || !anyShut} onClick={() => later(HOUR)}>Let an hour pass</button>
           {seen?.now.shutFor != null && <span>Time since it was shut: {clock(seen.now.shutFor)}</span>}
         </div>
         <p className="story" role="status">{seen ? story(seen.first, seen.now) : words ? "" : "Getting the live heart ready…"}</p>

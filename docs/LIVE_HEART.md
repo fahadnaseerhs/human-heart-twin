@@ -79,14 +79,75 @@ E, P_full, R_s, C_a and the amount of blood are found by running the heart at re
 left volumes and 120/80, within 0.3. Targets that nobody measured: 5 mmHg in the body's veins, 10 in the lung veins, pulse 67.
 The right chamber fills to its MRI volume and pumps what the left pumps.
 
+## The starved wall
+
+The wall an artery feeds carries no force of its own once it is starved, but it is still a wall: the pressure inside the
+chamber pushes it out in the same beat in which the rest squeezes. The chamber is therefore two parts side by side at the
+same pressure, as in the two-compartment wall of Walmsley and others (PMC9130776, CC BY): a living share 1 - f and a dead
+share f. With the dead part's own volume W,
+
+    living volume = (V - f W) / (1 - f)
+    dW/dt = (P_chamber - P_passive(W)) / (slope of P_passive at W) / 0.05 s
+
+so W settles where its own stretch alone balances the pressure. The 0.05 s is assumed; the stiffness of the dead part is
+taken to be the living wall's, which is true in the first hours and not later, once scar forms.
+
+## Muscle that dies
+
+Measured in dogs whose coronary artery was tied off for a set time (Reimer, Lowe, Rasmussen and Jennings, *Circulation*
+1977;56:786-794, the wavefront of ischaemic cell death): of the muscle that artery fed, 38% was dead at 40 minutes, 57% at
+3 hours, 71% at 6 hours and 85% at 24 hours, with nothing dead in the first 20 minutes. Between those points the share is
+taken along a straight line against ln(time). It never falls: opening the artery again brings back only what has not died.
+
+## Oxygen, the brain and breathing
+
+Equations and constants as in the OpenCRS engine this project already uses (Ursino and Magosso's cardiorespiratory model),
+with carbon dioxide held at its resting value, because there is no equation for it here.
+
+    S = P^2.6 / (P^2.6 + 26.6^2.6)              C = 0.00134 x 150 S + 3.03e-5 P      mL of oxygen in each mL of blood
+    dP_lung/dt = (VA (150 - P_lung) - 713 Q (C_a - C_vein)) / 2.5 L
+    V dC/dt = Q (C_a - C) - what that organ uses                                     body, brain and heart muscle
+    VA = 0.067 (1 + 4.72e-9 (104 - P_artery)^4.9) L a second
+
+| Part | Blood it gets at rest | Oxygen it uses | Blood it holds |
+| --- | --- | --- | --- |
+| Whole body | what the heart pumps | 250 mL a minute | 0.25 L |
+| Brain | 15% of 5 L a minute | 55.5 mL a minute | 75 mL |
+| Heart muscle | 5% of 5 L a minute | 27 mL a minute | 12 mL |
+
+The brain and the heart hold their own flow while the mean pressure is above 60 mmHg and lose it in proportion below that.
+At rest this gives 95 to 97% oxygen in the blood, about 31 mmHg in the brain and about 25 mmHg in the heart muscle, which
+are the values measured in people. Water seeps into the lungs above 18 mmHg in the lung veins, and then up to 45% of the
+blood passes them unloaded: the threshold is published, the slope above it is assumed.
+
+Consciousness goes when the brain falls below 20 mmHg, which here happens 4 to 10 s after the blood stops, matching what is
+described in people. Breathing is ordered by the brain, so once the brain is starved it fades to nothing over 3 minutes.
+The heart stops once its own muscle has been below 10 mmHg for 20 s.
+
 ## ECG line
 
-McSharry 2003 (ECGSYN, PhysioNet), the published angles, heights and widths for P, Q, R, S, T:
+Median beats from the STAFF III database (PhysioNet, Open Data Commons Attribution Licence): 12-lead ECGs recorded while a
+balloon blocked one coronary artery during an angioplasty. From 27 inflations in 26 people, `scripts/build_ecg_shape.py`
+takes the last minute of each inflation and the person's own calm recording, lines the beats up on the tall wave, and
+writes the median resting beat and the median change each artery makes. Nothing of one person is kept.
 
-    dz/dt = (2 pi / T) sum of -a_i d_i exp(-d_i^2 / (2 b_i^2)) - z
+| Artery | Lead that rises most | Lift 80 ms after the tall wave | People |
+| --- | --- | --- | --- |
+| Front (LAD) | V3 | +0.235 mV | 8 |
+| Right (RCA) | III | +0.042 mV | 7 |
+| Side (LCX) | II | +0.031 mV | 8 |
+| Left main | aVR | +0.039 mV | 3 |
 
-Scaled to about 1.1 mV. We made the height independent of the pulse. A wall without blood adds one more wave after S, up to
-0.2 mV: assumed, near the height doctors use as a sign of a shut artery.
+These are the patterns a doctor is taught: the front artery lifts the chest leads and dips lead III, the right artery lifts
+the leads that look from below, the side artery barely shows itself, and the left main shows in aVR. None of it was chosen;
+it came out of the recordings. The page draws whichever lead the shut artery moves most and says which it is. When each beat
+comes is still calculated by the heart itself, and the line is flat once the heart has stopped.
+
+## Letting time pass
+
+Muscle dies over hours, and a page cannot run hours of a heart in a browser. "Let an hour pass" moves the clock and the
+dying on at once and then runs the equations properly for 30 s. It is refused once the heart has stopped. Checked against
+running every step for 10 minutes: the share pumped out, the pressure and the dead share all land in the same place.
 
 ## Check against our earlier model
 
@@ -96,8 +157,10 @@ model has no nerves. Per patient numbers are in the task report, not here.
 
 ## What it does not do
 
-- It does not know when the rhythm breaks. Most sudden deaths in a heart attack come from that, so a pump that holds on here
-  does not mean a person would live.
+- It does not know when the rhythm breaks. Most sudden deaths in a heart attack come from that; the timing is partly chance,
+  and no equation gives it for one person. A heart that holds on here does not mean a person would live.
 - No right chamber weakness, no slow pulse from a shut right artery, no leaking valves, no small bypass arteries.
-- No lasting damage: when an artery is opened again the wall recovers fully, however long it was shut.
+- No acid in the blood, so breathing answers only to a shortage of oxygen.
 - Weak hearts often have tired nerve answers; these are an average healthy person's.
+- The dying timetable is from dogs, and the ECG shapes are other people's. This is a heart with this condition, not a
+  prediction for the patient whose scan is drawn.

@@ -278,3 +278,13 @@ h4 { margin: 0 0 0.5rem; font-size: 0.875rem; font-weight: 600; }
   .shadow img { height: 14rem; }
   #root > footer { font-size: 0.8125rem; }
 }
+
+/* The live heart attack when it turns dangerous: the page itself says so. */
+.attack-grid[data-state="shock"] { background: linear-gradient(180deg, #2a0707, transparent 70%); }
+.attack-grid[data-state="stopped"] { background: #2a0707; }
+.attack-grid[data-state] .story { color: #ff8f7a; font-weight: 600; }
+.attack-grid[data-state="stopped"] .attack-heart { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .attack-grid[data-state="shock"] { animation: shock-pulse 2s ease-in-out infinite; }
+}
+@keyframes shock-pulse { 0%, 100% { background-color: transparent; } 50% { background-color: #220505; } }

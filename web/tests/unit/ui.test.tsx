@@ -377,13 +377,52 @@ describe("the heart attack", () => {
     expect(live().snapshot()!.t - then).toBeGreaterThan(8);
   }, 40_000);
 
-  it("says what is assumed: the breathing and the shape of the ECG", async () => {
+  it("says where the ECG comes from: real recordings of a blocked artery, not this patient", async () => {
     await running();
     const section = within(document.getElementById("attack")!);
-    expect(section.getAllByRole("button", { name: "Assumed" })).toHaveLength(2);
-    fireEvent.click(within(section.getByText("ECG, mV").closest("figure")!).getByRole("button", { name: "Assumed" }));
-    expect(section.getByText(/^Not this patient's ECG/)).toBeTruthy();
+    const ecg = within(section.getByText(/^ECG, mV/).closest("figure")!);
+    fireEvent.click(ecg.getByRole("button", { name: "Simulated" }));
+    expect(section.getByText(/^Not this patient's ECG/).textContent).toContain("STAFF III");
+    // Nothing in this part is left as a bare assumption now that the breathing and the ECG are worked out.
+    expect(section.queryAllByRole("button", { name: "Assumed" })).toHaveLength(0);
   }, 40_000);
+
+  it("turns red and says there are no vital signs once the heart has stopped", async () => {
+    await running();
+    const grid = document.querySelector(".attack-grid")!;
+    expect(grid.getAttribute("data-state")).toBeNull();
+    for (const name of ["Left main", "Right"]) fireEvent.click(artery(name));
+    // Shock comes first, then the person loses consciousness, then the heart stops.
+    await waitFor(() => {
+      play(10);
+      expect(grid.getAttribute("data-state")).toBe("shock");
+    }, { timeout: 30_000 });
+    await waitFor(() => {
+      play(10);
+      expect(grid.getAttribute("data-state")).toBe("stopped");
+    }, { timeout: 30_000 });
+    expect(document.querySelector(".story")!.textContent).toContain("no pulse and no blood pressure");
+    expect(cells("Pulse")[1]).toBe("0");
+    expect(cells("Oxygen in the blood")[1]).toBe("not available");
+    // The last gasps go on for a few minutes after the heart has stopped, and then there is nothing.
+    expect(Number(cells("Breathing")[1])).toBeGreaterThan(0);
+    for (let k = 0; k < 25; k++) play(10);
+    expect(cells("Breathing")[1]).toBe("0");
+    expect(document.querySelector(".story")!.textContent).toContain("no pulse, no blood pressure, no breathing");
+  }, 90_000);
+
+  it("lets an hour pass, and then the muscle is lost for good", async () => {
+    await running();
+    expect(cells("Muscle lost for good")).toEqual(["0", "0"]);
+    fireEvent.click(artery("Front"));
+    play(10);
+    expect(cells("Muscle lost for good")[1]).toBe("0"); // nothing dies in the first twenty minutes
+    const hour = screen.getByRole("button", { name: "Let an hour pass" });
+    fireEvent.click(hour);
+    play(1);
+    expect(Number(cells("Muscle lost for good")[1])).toBeGreaterThan(40);
+    expect(Number(cells("Muscle lost for good")[0])).toBe(0);
+  }, 60_000);
 
   it("gives the AI's saved answer only for the front artery alone, and says it is not live", async () => {
     await running();

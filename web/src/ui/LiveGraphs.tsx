@@ -1,5 +1,5 @@
 // Four graphs that move while the live heart runs: its ECG line and blood pressure now, its pulse and pumping since the start.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 import type { LiveRun } from "./liveRun";
@@ -17,10 +17,12 @@ interface Spec {
   step: number;
   kind: "simulated" | "assumed";
   why: string;
+  /** The ECG says which of the twelve leads it is showing, because that follows the artery. */
+  lead?: boolean;
 }
 const GRAPHS: Spec[] = [
-  { title: "ECG, mV", of: "fast", row: 1, width: 6, low: -0.5, high: 1.5, step: 0.5, kind: "assumed",
-    why: "Not this patient's ECG: none was recorded with the scan. When each beat comes is calculated live. The shape of a beat is a published average, and its lift when an artery is shut is assumed." },
+  { title: "ECG, mV", of: "fast", row: 1, width: 6, low: -0.5, high: 1.5, step: 0.5, kind: "simulated", lead: true,
+    why: "Not this patient's ECG: none was recorded with the scan. When each beat comes is calculated live. The shape of the beat, and what each shut artery does to it, are median beats from real recordings made while a balloon blocked that very artery (STAFF III, PhysioNet)." },
   { title: "Blood pressure, mmHg", of: "fast", row: 2, width: 6, low: 0, high: 150, step: 50, kind: "simulated",
     why: "Calculated live, a thousand times for each second of the heart's life. It starts from 120/80, which is assumed." },
   { title: "Pulse, beats a minute", of: "slow", row: 1, width: 120, low: 40, high: 140, step: 20, kind: "simulated",
@@ -53,6 +55,12 @@ function options(g: Spec): uPlot.Options {
 
 function Graph({ spec, run, listen }: { spec: Spec; run: LiveRun; listen: (draw: () => void) => () => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const [lead, setLead] = useState("II");
+  useEffect(() => {
+    if (!spec.lead) return;
+    const id = setInterval(() => setLead(run.now().lead), 500);
+    return () => clearInterval(id);
+  }, [spec.lead, run]);
   useEffect(() => {
     const el = box.current!, u = new uPlot(options(spec), [[], []], el);
     const draw = () => {
@@ -74,7 +82,7 @@ function Graph({ spec, run, listen }: { spec: Spec; run: LiveRun; listen: (draw:
   }, [spec, run, listen]);
   return (
     <figure className="graph">
-      <figcaption><span>{spec.title}</span><SourceTag kind={spec.kind}>{spec.why}</SourceTag></figcaption>
+      <figcaption><span>{spec.lead ? `${spec.title}, lead ${lead}` : spec.title}</span><SourceTag kind={spec.kind}>{spec.why}</SourceTag></figcaption>
       <div className="plot" ref={box} role="img" aria-label={`${spec.title}: a line that moves with the simulation. The table beside the heart gives its numbers.`} />
     </figure>
   );

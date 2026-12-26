@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import type { HeartData, Patient } from "../data/types";
 import { wallShares } from "../heart/shares";
-import { BREATHING_STOPS_S, GASPS_MIN, RESTING_BREATHS_MIN } from "../sim/assumptions";
 import { EcgLine } from "../sim/ecg";
 import { LiveHeart, STEP_S, TERRITORIES, type Artery, type Beat, type LiveInput } from "../sim/live";
 import type { Snapshot } from "../sim/types";
@@ -15,7 +14,19 @@ const MEMORY = new Map<string, LiveRun>();
 export interface Now {
   t: number;
   beat: Beat;
+  /** Breaths a minute, from the breathing equations. */
   breathsMin: number;
+  /** How full of oxygen the blood is, per cent; null when no blood is moving, so there is nothing to read. */
+  saturation: number | null;
+  /** True while the blood pressure is too low to feed the organs, and while the person is still conscious. */
+  shock: boolean;
+  awake: boolean;
+  /** Seconds since the heart stopped beating; null while it beats. */
+  stoppedFor: number | null;
+  /** The largest share of one artery's wall that has died for good, 0 to 1. */
+  dead: number;
+  /** Which of the twelve leads the ECG shows. */
+  lead: string;
   /** Seconds since the first artery was shut; null while all are open. */
   shutFor: number | null;
   /** Seconds from shutting to the moment the pump failed; null while it has not. */
@@ -45,13 +56,23 @@ export class LiveRun {
     this.ecg.mv = 0;
     for (const list of [...this.fast, ...this.slow]) list.length = 0;
   }
+  /** Lets `seconds` of the heart's life pass at once, for the hours over which muscle dies. */
+  jump(seconds: number) {
+    this.heart.jump(seconds);
+    const { slow, heart } = this;
+    slow[0].push(heart.t); slow[1].push(heart.beat.bpm); slow[2].push(heart.beat.efPct);
+    for (const list of this.fast) list.length = 0;
+  }
   run(seconds: number) {
     const { heart, ecg, fast, slow } = this, steps = Math.round(FAST_S / STEP_S);
     for (let n = Math.round(seconds / FAST_S); n > 0; n--) {
-      const starved = Math.max(...TERRITORIES.map((k) => heart.stopped[k]));
+      // The ECG follows whichever artery is shut: the left main has its own measured shape, so it is not counted twice.
+      const starved = heart.shut.main
+        ? { main: Math.max(...TERRITORIES.map((k) => heart.stopped[k])) }
+        : Object.fromEntries(TERRITORIES.map((k) => [k, heart.stopped[k]]));
       for (let k = 1; k <= steps; k++) {
         heart.step();
-        if (k % 2 === 0) ecg.step(2 * STEP_S, heart.inBeat / heart.period, heart.period, starved);
+        if (k % 2 === 0) ecg.step(2 * STEP_S, heart.inBeat / heart.period, heart.period, starved, heart.stoppedAt !== null);
       }
       fast[0].push(heart.t); fast[1].push(ecg.mv); fast[2].push(heart.pressure);
       if (!slow[0].length || heart.t - slow[0].at(-1)! >= 1) {
@@ -64,8 +85,14 @@ export class LiveRun {
   now(): Now {
     const { heart, shutAt } = this, failed = heart.failedAt;
     const gone = failed === null ? null : heart.t - failed;
+    void gone;
     return {
-      t: heart.t, beat: heart.beat, breathsMin: gone === null ? RESTING_BREATHS_MIN : gone < BREATHING_STOPS_S ? GASPS_MIN : 0,
+      t: heart.t, beat: heart.beat, breathsMin: heart.beat.air.breathsMin,
+      saturation: heart.beat.litresMin < 0.3 ? null : heart.beat.air.saturation,
+      shock: heart.shock, awake: heart.awake,
+      stoppedFor: heart.stoppedAt === null ? null : heart.t - heart.stoppedAt,
+      dead: Math.max(...TERRITORIES.map((k) => heart.dead[k])),
+      lead: this.ecg.lead,
       shutFor: shutAt === null ? null : heart.t - shutAt,
       failedAfter: failed === null || shutAt === null ? null : failed - shutAt,
     };

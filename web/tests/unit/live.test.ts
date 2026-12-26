@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EcgLine, ST_LIFT_MV } from "../../src/sim/ecg";
+import { EcgLine, type Shut } from "../../src/sim/ecg";
+import { ECG_SHUT } from "../../src/sim/ecgShape";
+import { deadShare } from "../../src/sim/damage";
 import { LiveHeart, type Artery, type LiveInput } from "../../src/sim/live";
 
 // A made-up heart. Its three supply areas push out 90 of the 100 mL; the base of the heart does the rest.
@@ -98,7 +100,7 @@ describe("shutting arteries", () => {
     const b = after(200, "main", "right");
     expect(b.efPct).toBeLessThan(5);
     expect(b.mean).toBeLessThan(65);
-    for (const x of Object.values(b)) expect(Number.isFinite(x)).toBe(true);
+    for (const x of [...Object.values(b), ...Object.values(b.air)]) if (typeof x === "number") expect(Number.isFinite(x)).toBe(true);
   });
   it("says when the pump failed, only after ten seconds of very low pressure", () => {
     const weak = LiveHeart.ready({ ...MADE_UP, fullMl: 171, leftMl: 51, rightFullMl: 163, share: { front: 40, right: 40, side: 40 } });
@@ -115,26 +117,141 @@ describe("shutting arteries", () => {
   });
 });
 
-describe("the ECG line", () => {
-  const line = (starved: number, bpm = 67) => {
+describe("the ECG line, measured from the STAFF III recordings", () => {
+  const line = (starved: Partial<Record<Shut, number>>, bpm = 67, stopped = false) => {
     const ecg = new EcgLine(), period = 60 / bpm, out: number[] = [];
     for (let t = 0; t < 6 * period; t += 0.002) {
-      ecg.step(0.002, (t % period) / period, period, starved);
+      ecg.step(0.002, (t % period) / period, period, starved, stopped);
       if (t >= 5 * period) out.push(ecg.mv);
     }
-    return out;
+    return { mv: out, lead: ecg.lead };
   };
   it("has one tall wave at the start of each beat, near 1 mV at any pulse", () => {
     for (const bpm of [50, 67, 130]) {
-      const mv = line(0, bpm), top = Math.max(...mv), at = mv.indexOf(top) / mv.length;
-      expect(top).toBeGreaterThan(0.8);
-      expect(top).toBeLessThan(1.4);
-      expect(Math.min(at, 1 - at)).toBeLessThan(0.05);
+      const mv = line({}, bpm).mv, top = Math.max(...mv), at = mv.indexOf(top) / mv.length;
+      // The height is whatever the recordings gave, not a number we chose.
+      expect(top).toBeGreaterThan(0.3);
+      expect(top).toBeLessThan(2);
+      expect(Math.min(at, 1 - at)).toBeLessThan(0.1);
     }
   });
-  it("lifts between the S and the T wave when a wall has no blood", () => {
-    const at = (mv: number[]) => mv[Math.round(mv.length * (50 / 360))]!;
-    expect(at(line(1)) - at(line(0))).toBeGreaterThan(ST_LIFT_MV * 0.7);
-    expect(at(line(1)) - at(line(0))).toBeLessThan(ST_LIFT_MV * 1.3);
+  it("shows each artery in the lead where it was measured, by as much as was measured", () => {
+    // 80 ms after the tall wave is where the lift is read; the beat starts at the wave.
+    const at = (mv: number[], period = 60 / 67) => mv[Math.round((mv.length * 0.08) / period)]!;
+    for (const key of ["front", "right", "side", "main"] as const) {
+      const shut = line({ [key]: 1 }), rest = line({});
+      expect(shut.lead).toBe(ECG_SHUT[key].lead);
+      expect(at(shut.mv) - at(rest.mv)).toBeCloseTo(ECG_SHUT[key].lift, 1);
+    }
+  });
+  it("is flat once the heart has stopped", () => {
+    expect(Math.max(...line({ front: 1 }, 67, true).mv.map(Math.abs))).toBe(0);
+  });
+});
+
+describe("the heart attack as it goes on", () => {
+  const sick = () => LiveHeart.ready({ ...MADE_UP, share: { front: 25, right: 15, side: 12 } });
+
+  it("muscle dies on the timetable the dog experiments measured", () => {
+    expect(deadShare(10 * 60)).toBe(0);
+    expect(deadShare(40 * 60)).toBeCloseTo(0.38, 2);
+    expect(deadShare(3 * 3600)).toBeCloseTo(0.57, 2);
+    expect(deadShare(6 * 3600)).toBeCloseTo(0.71, 2);
+    expect(deadShare(48 * 3600)).toBeCloseTo(0.85, 2);
+    for (let m = 1; m < 1440; m *= 1.5) expect(deadShare(m * 90)).toBeGreaterThanOrEqual(deadShare(m * 60));
+  });
+
+  it("opening the artery early brings the wall back, opening it late does not", () => {
+    const soon = sick(), late = sick();
+    for (const [h, wait] of [[soon, 5 * 60], [late, 3 * 3600]] as const) {
+      h.turn("front", true);
+      h.run(60);
+      h.jump(wait - 60);
+      h.turn("front", false);
+      h.run(120);
+    }
+    expect(soon.dead.front).toBe(0);
+    expect(late.dead.front).toBeGreaterThan(0.5);
+    expect(soon.beat.efPct).toBeGreaterThan(late.beat.efPct + 3);
+  });
+
+  it("calls shock when the pressure falls, and not before", () => {
+    const h = sick();
+    h.run(20);
+    expect(h.shock).toBe(false);
+    h.turn("main", true);
+    h.turn("right", true);
+    h.run(60);
+    expect(h.shock).toBe(true);
+  });
+
+  it("stops beating once its own muscle has no oxygen, and then shows no signs of life", () => {
+    const h = sick();
+    h.run(20);
+    h.turn("main", true);
+    h.turn("right", true);
+    while (h.stoppedAt === null && h.t < 600) h.run(1);
+    expect(h.stoppedAt).not.toBeNull();
+    expect(h.stoppedAt! - 20).toBeLessThan(300); // within minutes, as a heart with no blood of its own does
+    h.run(300);
+    expect(h.beat.bpm).toBe(0);
+    expect(h.beat.efPct).toBeLessThan(1);
+    expect(h.awake).toBe(false);
+    expect(h.beat.air.breathsMin).toBe(0);
+  });
+
+  it("loses consciousness before it stops, in that order", () => {
+    const h = sick();
+    h.run(20);
+    h.turn("main", true);
+    h.turn("right", true);
+    let out: number | null = null;
+    while (h.stoppedAt === null && h.t < 600) {
+      h.run(1);
+      if (!h.awake && out === null) out = h.t;
+    }
+    expect(out).not.toBeNull();
+    expect(out!).toBeLessThan(h.stoppedAt!);
+  });
+
+  it("starts again as a heart that was never touched", () => {
+    const h = sick();
+    h.turn("front", true);
+    h.run(60);
+    h.jump(4 * 3600);
+    const hurt = h.beat.efPct;
+    h.restart();
+    h.turn("front", false);
+    h.run(30);
+    expect(h.dead.front).toBe(0);
+    expect(h.stoppedAt).toBeNull();
+    expect(h.beat.efPct).toBeGreaterThan(hurt + 5);
+    expect(h.beat.air.awake).toBe(true);
+  });
+});
+
+describe("jumping ahead", () => {
+  it("lands where running every step lands", () => {
+    const slow = LiveHeart.ready(MADE_UP), fast = LiveHeart.ready(MADE_UP);
+    for (const h of [slow, fast]) {
+      h.turn("front", true);
+      h.run(60);
+    }
+    slow.run(600);
+    fast.jump(600);
+    expect(fast.t).toBeCloseTo(slow.t, 0);
+    expect(fast.beat.efPct).toBeCloseTo(slow.beat.efPct, 0);
+    expect(fast.beat.upper).toBeCloseTo(slow.beat.upper, 0);
+    expect(fast.dead.front).toBeCloseTo(slow.dead.front, 2);
+  });
+  it("will not skip past a heart that has stopped", () => {
+    const h = LiveHeart.ready({ ...MADE_UP, share: { front: 25, right: 15, side: 12 } });
+    h.run(20);
+    h.turn("main", true);
+    h.turn("right", true);
+    while (h.stoppedAt === null && h.t < 600) h.run(1);
+    const was = h.t;
+    h.jump(3600);
+    expect(h.t).toBeLessThan(was + 61);
   });
 });

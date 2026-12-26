@@ -121,14 +121,42 @@ export const ASSUMPTIONS: readonly Assumption[] = [
   },
   {
     id: "live-failed",
-    text: "The live pump is said to have failed after 10 s with a mean pressure below 30 mmHg. When the rhythm would break or the person would die is not calculated.",
+    text: "The live pump is said to have failed after 10 s with a mean pressure below 30 mmHg. Whether the rhythm breaks into chaos is not calculated: that part is chance, and no equation gives it for one person.",
   },
   {
     id: "live-breathing",
-    text: "In the live heart attack breathing stays at 16 breaths a minute, a usual resting rate, because no equation here gives it; after the pump has failed it turns to gasps and stops as in the worst case.",
+    text: "Breathing answers only to the oxygen in the blood; the acid that also drives it in a real heart attack is left out. A resting rate of 16 breaths a minute, 0.25 litres of air reaching the lungs in each breath and a ceiling of 45 breaths a minute are assumed, and breathing fades over 3 minutes once the brain is starved.",
   },
   {
     id: "live-ecg",
-    text: "The live ECG is not this patient's: only the time of each beat is calculated, the shape of a beat is a published average, and a wall without blood lifts the line after the tall wave by up to 0.2 mV.",
+    text: "The live ECG is not this patient's: the time of each beat is calculated, while the shape of the beat and what each shut artery does to it are median beats from 26 people whose artery was blocked by a balloon (STAFF III, PhysioNet). The lead shown is the one in which that artery moved the line most.",
+  },
+  {
+    id: "live-bulge",
+    text: "The wall without blood carries no force of its own and gives way to the pressure inside the chamber within about 0.05 s; its stiffness is taken to be that of the living wall, which a scarred wall would not keep.",
+  },
+  {
+    id: "live-dying",
+    text: "How much muscle dies comes from dogs whose artery was tied off (Reimer 1977): nothing in the first 20 minutes, 38% at 40 minutes, 57% at 3 hours, 71% at 6 hours, 85% at a day, taken along a straight line against the logarithm of the time between those points. A person's own arteries and any second supply would change this.",
+  },
+  {
+    id: "live-brain",
+    text: "The brain holds its own blood flow until the mean pressure falls below 60 mmHg and then loses it in proportion; consciousness is taken to go when the oxygen pressure in the brain falls below 20 mmHg, which in this model happens 4 to 10 s after the blood stops, as the books describe.",
+  },
+  {
+    id: "live-stop",
+    text: "The heart is taken to stop beating once the oxygen pressure in its own muscle has been below 10 mmHg for 20 s. The threshold is assumed; what follows from it, death within minutes of losing all blood supply, matches what is seen.",
+  },
+  {
+    id: "live-lungs",
+    text: "Water seeps into the lungs above 18 mmHg in the lung veins, a published threshold; how fast it then spoils the loading of oxygen, up to 45% of the blood passing unloaded at 40 mmHg, is assumed.",
+  },
+  {
+    id: "live-fast",
+    text: "The pulse cannot be driven past 220 less the person's age, with 60 years assumed when the age is not known.",
+  },
+  {
+    id: "live-jump",
+    text: "Letting an hour pass moves the clock and the dying on at once and then runs the equations properly for 30 s; it is used only while the heart is settled, and it lands where running every step lands.",
   },
 ];

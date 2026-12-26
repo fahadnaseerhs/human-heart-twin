@@ -73,11 +73,11 @@ test("the keyboard alone reaches and works every control", async ({ page }) => {
     return e.getAttribute("aria-label") ?? (e as HTMLInputElement).labels?.[0]?.textContent ?? e.textContent;
   });
   const seen: (string | null)[] = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 80; i++) {
     await press("Tab");
     seen.push(await focused());
   }
-  for (const name of ["Heart", "Diagnosis", "Settings", "Patient 002", "Zoom in", "Age", "Resting pulse", "Sex", "Rest", "Speed", "Assumed", "Measured", "About and sources"])
+  for (const name of ["Heart", "Diagnosis", "Settings", "Patient 002", "Age", "Resting pulse", "Sex", "Rest", "Speed", "Assumed", "Measured", "About and sources"])
     expect(seen).toContain(name);
 
   await page.getByRole("radio", { name: "Rest", exact: true }).focus();

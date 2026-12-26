@@ -23,6 +23,8 @@ export const BEYOND: Record<Artery, readonly Territory[]> = { main: ["front", "s
 
 export interface LiveInput {
   bpm: number; upper: number; lower: number;
+  /** Years, for the fastest the heart can be driven. */
+  age?: number;
   fullMl: number; leftMl: number;
   /** The right chamber when full. */
   rightFullMl: number;
@@ -31,16 +33,24 @@ export interface LiveInput {
 }
 
 export const STEP_S = 0.001;
+/** Shock is called below either of these: a published bedside rule, not something we chose. */
+export const SHOCK_MEAN_MMHG = 65, SHOCK_UPPER_MMHG = 90;
 /** Assumed. */
 export const LIVE_ASSUMED = {
   /** A wall with no blood stops squeezing with this time constant. */
   fadeS: 10,
+  /** Seconds the starved wall takes to give way to the pressure inside the chamber. */
+  bulgeS: 0.05,
   /** Share of its movement that such a wall loses; as in the saved attack. */
   lost: 0.95,
   /** Below this pressure the heart's own arteries can no longer hold their flow [Klabunde: 50 to 70]. */
   supplyMmhg: 60,
   /** Mean pressures in the veins at rest. */
   bodyVein: 5, lungVein: 10,
+  /** The fastest a heart is driven is about 220 less the person's age; this age stands in when none is known. */
+  age: 60,
+  /** The heart stops once its own muscle has been this short of oxygen for this long. */
+  stopS: 20,
   /** The pump is said to have failed after `failS` seconds with a mean pressure under this. */
   failMmhg: 30, failS: 10,
 } as const;
@@ -62,11 +72,16 @@ const ANSWER = { squeeze: [2, 8], vessels: [2, 2], veins: [5, 20], fast: [2, 2],
 const SAMPLE = 10; // the nerve signals are kept every 10 steps
 const KEEP = 600; // 6 s of them
 
+import { deadShare } from "./damage";
+import { type Breath, HEART_STOP_MMHG, Oxygen } from "./oxygen";
+
 export interface Beat {
   bpm: number; fullMl: number; leftMl: number; pumpedMl: number; efPct: number; litresMin: number;
   upper: number; lower: number; mean: number;
   /** Mean pressure in the lung veins. When it rises, water seeps into the lungs. */
   lungMmhg: number;
+  /** Oxygen, breathing and the brain, from the equations in oxygen.ts. */
+  air: Breath;
 }
 
 interface Fit { El: number; Er: number; Pl: number; Pr: number; Rs: number; Ca: number }
@@ -93,6 +108,16 @@ export class LiveHeart {
   /** The last whole beat. */
   beat!: Beat;
   shut: Record<Artery, boolean> = { main: false, front: false, side: false, right: false };
+  /** Seconds each area has been without blood, and the share of it that has died for good. */
+  starvedFor: Record<Territory, number> = { front: 0, side: 0, right: 0 };
+  dead: Record<Territory, number> = { front: 0, side: 0, right: 0 };
+  /** True once the heart has stopped beating, with the second it happened. */
+  stoppedAt: number | null = null;
+  /**
+   * True while the blood pressure is too low to keep the body going: a mean under 65 mmHg or an upper number under 90,
+   * which is how shock is called at the bedside.
+   */
+  shock = false;
   /** How much of each supply area has stopped, 0 to 1. */
   readonly stopped: Record<Territory, number> = { front: 0, right: 0, side: 0 };
   /** Strength of the muscle that still has open arteries, 0 to 1. */
@@ -119,7 +144,8 @@ export class LiveHeart {
   /** Share of one resting beat's blood that is lost with the stopped wall. */
   lost = 0;
   /** Where the last filling left the wall: the full volume of the last beat. */
-  private held: number;
+  /** How far the starved wall has been pushed out, as a volume per whole wall. */
+  private bulge: number;
   private readonly stroke: number;
   private readonly base: number;
 
@@ -132,13 +158,14 @@ export class LiveHeart {
     this.base = Math.max(0, this.stroke - input.share.front - input.share.right - input.share.side);
     const { bpm, upper, lower, fullMl, leftMl, rightFullMl } = input, stroke = fullMl - leftMl;
     this.period = this.period0 = 60 / bpm;
+    this.mostBpm = Math.max(bpm, 220 - (input.age ?? LIVE_ASSUMED.age));
     const mean = lower + (upper - lower) / 3, flow = stroke / this.period;
     this.mean = this.felt = mean;
     this.fit = {
       El: (0.9 * upper) / (leftMl - V0), Er: 25 / Math.max(5, rightFullMl - stroke - V0), Pl: LIVE_ASSUMED.lungVein, Pr: LIVE_ASSUMED.bodyVein,
       Rs: (mean - LIVE_ASSUMED.bodyVein) / flow, Ca: stroke / (upper - lower),
     };
-    this.vl = this.held = fullMl; this.vr = rightFullMl;
+    this.vl = this.bulge = fullMl; this.vr = rightFullMl;
     this.va = this.fit.Ca * mean; this.vv = VEINS * LIVE_ASSUMED.bodyVein;
     this.pa = LUNG_ARTERIES * (LIVE_ASSUMED.lungVein + flow * R_LUNG); this.pv = LUNG_VEINS * LIVE_ASSUMED.lungVein;
   }
@@ -178,7 +205,8 @@ export class LiveHeart {
     this.fs.fill(this.rest.s0); this.fv.fill(this.rest.v0);
     this.nerves = true;
     this.t = this.beats = 0;
-    this.start = structuredClone({ ...this, start: null });
+    // Copying leaves the oxygen behind, because a copy of it would lose its own equations; it starts afresh instead.
+    this.start = structuredClone({ ...this, start: null, oxygen: null });
   }
   /** The equations at rest give what was measured. False: this heart's measurements do not fit together. */
   settled = true;
@@ -189,7 +217,10 @@ export class LiveHeart {
   }
   /** Back to this heart at rest, with every artery open. */
   restart() {
-    Object.assign(this, structuredClone({ ...this.start, start: null }), { start: this.start });
+    Object.assign(this, structuredClone({ ...this.start, start: null }), { start: this.start, oxygen: new Oxygen() });
+    this.awake = true;
+    this.stoppedAt = null;
+    this.outOfAir = 0;
   }
   private rightFull = 0; private rightLeft = 0; private signals = { s: 0, v: 0 };
   private right = { full: 0, left: Infinity };
@@ -225,6 +256,14 @@ export class LiveHeart {
     this.slow = go(this.slow, fv, rest.v0, ANSWER.slow);
   }
 
+  /** Oxygen in the blood, the brain and the body. */
+  oxygen = new Oxygen();
+  /** False once the brain has too little oxygen to keep the person conscious. */
+  awake = true;
+
+  /** The fastest this heart can be driven, beats a minute. */
+  readonly mostBpm: number;
+  private outOfAir = 0;
   private count = 0;
   /** One thousandth of a second. */
   step(dt = STEP_S) {
@@ -234,16 +273,27 @@ export class LiveHeart {
     for (const k of TERRITORIES) {
       const off = this.shut[k] || (k !== "right" && this.shut.main) ? 1 : 0;
       stopped[k] += (dt * (off - stopped[k])) / A.fadeS;
-      gone += A.lost * stopped[k] * input.share[k];
+      // Muscle without blood first stops working and can come back; after twenty minutes it begins to die for good.
+      this.starvedFor[k] = off ? this.starvedFor[k] + dt : this.starvedFor[k];
+      this.dead[k] = Math.max(this.dead[k], deadShare(this.starvedFor[k]));
+      gone += A.lost * Math.max(stopped[k], this.dead[k]) * input.share[k];
       still = Math.min(still, stopped[k]);
     }
     // The base of the heart moves with its walls. It stops only when all of them have.
     gone += A.lost * still * this.base;
-    const f = this.lost = Math.min(A.lost, gone / this.stroke), live = (this.vl - f * this.held) / (1 - f);
+    const f = this.lost = Math.min(A.lost, gone / this.stroke);
+    // The starved wall still gives way to the pressure in the chamber instead of holding its shape: it is pushed out in
+    // the same beat that the living wall squeezes [two-compartment wall, PMC9130776]. It carries no force of its own, so
+    // it settles where its own stretch alone balances the pressure.
+    const live = (this.vl - f * this.bulge) / (1 - f);
     const supply = Math.min(1, Math.max(0, (this.mean - this.pv / LUNG_VEINS) / A.supplyMmhg));
     this.strength += (dt * (supply - this.strength)) / A.fadeS;
 
-    const e = effort(this.inBeat, this.period);
+    // The heart's own muscle needs oxygen to beat at all. Starved of it, the beat stops.
+    const muscle = this.oxygen.breath.heartMmhg;
+    this.outOfAir = muscle < HEART_STOP_MMHG ? this.outOfAir + dt : 0;
+    if (this.outOfAir >= A.stopS) this.stoppedAt ??= this.t;
+    const e = this.stoppedAt === null ? effort(this.inBeat, this.period) : 0;
     const El = fit.El * this.strength * (1 + (0.475 * this.squeeze) / (1.4 + 0.475 * rest.s0));
     const Er = fit.Er * this.strength * (1 + (0.282 * this.squeeze) / (0.7 + 0.282 * rest.s0));
     const Pl = e * El * (live - V0) + (1 - e) * passive(live, input.fullMl, fit.Pl);
@@ -261,9 +311,18 @@ export class LiveHeart {
     this.vr += dt * (back - lung);
     this.pa += dt * (lung - through);
     this.pv += dt * (through - fill);
+    if (f > 0) {
+      const inside = e * El * (live - V0) + (1 - e) * passive(live, input.fullMl, fit.Pl);
+      const give = passiveSlope(this.bulge, input.fullMl, fit.Pl);
+      this.bulge += (dt * (inside - passive(this.bulge, input.fullMl, fit.Pl))) / (give * A.bulgeS);
+      this.bulge = Math.min(input.fullMl * 1.6, Math.max(V0, this.bulge));
+    }
     this.pressure = Pa;
     this.leftMl = this.vl;
     this.mean += (dt * (Pa - this.mean)) / 2;
+    // The blood that reaches the body carries the oxygen; the pressure in the lung veins decides how well it is loaded.
+    this.oxygen.step(dt, (body * 60) / 1000, this.mean, Pw);
+    this.awake = this.oxygen.breath.awake;
     if (++this.count % SAMPLE === 0) this.answer(Pa, dt * SAMPLE);
 
     now.full = Math.max(now.full, this.vl); now.tight = Math.min(now.tight, this.vl);
@@ -272,6 +331,7 @@ export class LiveHeart {
     now.sum += Pa; now.lung += Pw; now.steps++;
 
     this.t += dt;
+    this.shock = this.mean < SHOCK_MEAN_MMHG || (this.beat?.upper ?? Pa) < SHOCK_UPPER_MMHG;
     this.low = this.nerves && this.mean < A.failMmhg ? this.low + dt : 0;
     if (this.low >= A.failS) this.failedAt ??= this.t;
     else if (!this.low) this.failedAt = null;
@@ -282,10 +342,10 @@ export class LiveHeart {
   private endBeat() {
     const { now, period } = this, pumped = now.full - now.tight;
     this.beat = {
-      bpm: 60 / period, fullMl: now.full, leftMl: now.tight, pumpedMl: pumped, efPct: (100 * pumped) / now.full, litresMin: (pumped * 60) / period / 1000,
+      bpm: this.stoppedAt === null ? 60 / period : 0, fullMl: now.full, leftMl: now.tight, pumpedMl: pumped, efPct: (100 * pumped) / now.full, litresMin: (pumped * 60) / period / 1000,
       upper: now.upper, lower: now.lower, mean: now.sum / now.steps, lungMmhg: now.lung / now.steps,
+      air: this.oxygen.breath,
     };
-    this.held = now.full;
     this.rightFull = this.right.full; this.rightLeft = this.right.left;
     this.right = { full: 0, left: Infinity };
     const samples = Math.max(1, now.samples);
@@ -293,7 +353,21 @@ export class LiveHeart {
     this.now = { full: 0, tight: Infinity, upper: 0, lower: Infinity, sum: 0, lung: 0, s: 0, v: 0, steps: 0, samples: 0 };
     this.inBeat -= period;
     this.beats++;
-    this.period = Math.min(2, Math.max(0.33, this.period0 - PULSE_FAST * this.fast + PULSE_SLOW * this.slow));
+    this.period = Math.min(2, Math.max(60 / this.mostBpm, this.period0 - PULSE_FAST * this.fast + PULSE_SLOW * this.slow));
+  }
+
+  /**
+   * Jumps ahead by `seconds`, for the hours over which muscle dies. Between a minute after the artery shuts and the
+   * next measured point nothing in the circulation changes quickly: only how much muscle has died. So the clock and the
+   * dying are moved on, and then the equations are run properly for half a minute to find where the heart now sits.
+   * Nothing is skipped while the heart is still settling, within a minute of a change, or once it has stopped.
+   */
+  jump(seconds: number) {
+    if (this.stoppedAt !== null) return this.run(Math.min(seconds, 60));
+    const settle = Math.min(30, seconds), skipped = seconds - settle;
+    for (const k of TERRITORIES) if (this.shut[k] || (k !== "right" && this.shut.main)) this.starvedFor[k] += skipped;
+    this.t += skipped;
+    this.run(settle);
   }
 
   /** Runs the equations on by `seconds`. */

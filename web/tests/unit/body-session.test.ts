@@ -21,8 +21,8 @@ const attack: Story["attack"] = {
 };
 const DT = 1 / 30;
 
-/** Half a minute at 9 km/h, then the worst case. `change` stands in for what the session does not do yet. */
-function worstCase(change: (now: Snapshot, seconds: number) => Snapshot = (now) => now) {
+/** Half a minute at 9 km/h, then a minute of the worst case. */
+function worstCase() {
   let s = createSession({ exercise, attack, healthy: null, efPct: 35 }, person);
   let m: Motion = startMotion(snapshot(s));
   const go = (input: Partial<Input>) => (s = step(s, DT, { mode: "exercise", kmh: 9, person, ...input }));
@@ -30,7 +30,7 @@ function worstCase(change: (now: Snapshot, seconds: number) => Snapshot = (now) 
   const running = m;
   const frames: { seconds: number; now: Snapshot; m: Motion }[] = [];
   for (let i = 1; i <= 60 / DT; i++) {
-    const now = change(snapshot(go({ mode: "worst" })), i * DT);
+    const now = snapshot(go({ mode: "worst" }));
     m = nextMotion(m, now);
     frames.push({ seconds: i * DT, now, m });
   }
@@ -38,8 +38,7 @@ function worstCase(change: (now: Snapshot, seconds: number) => Snapshot = (now) 
 }
 
 describe("the worst case, from the real session", () => {
-  // The session is to bring its own speed down across "starved" (Task 10). Until that is merged, the fall is put in here.
-  const { running, frames, at } = worstCase((now, seconds) => ({ ...now, kmh: 9 * Math.max(0, 1 - seconds / STARVED_S) }));
+  const { running, frames, at } = worstCase();
 
   it("slows with the session through the starved stage and stands as chaos begins", () => {
     expect(running.kmh).toBe(9);
@@ -62,9 +61,4 @@ describe("the worst case, from the real session", () => {
   it("stops the chest without a jump", () => {
     frames.slice(1).forEach((f, i) => expect(Math.abs(f.m.chestL - frames[i]!.m.chestL)).toBeLessThan(0.15));
   });
-});
-
-it("never moves faster than the session's own speed says, whatever the stage", () => {
-  const { at } = worstCase();
-  expect(at(STARVED_S + 0.1)).toMatchObject({ now: { kmh: 0 }, m: { kmh: 0 } });
 });

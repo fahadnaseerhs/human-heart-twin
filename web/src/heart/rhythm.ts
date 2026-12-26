@@ -30,6 +30,10 @@ export class RhythmPicture {
   private bytes(frame: number) {
     return this.data.frames.subarray(frame * this.size, (frame + 1) * this.size) as Uint8Array<ArrayBuffer>;
   }
+  /** Seconds the file lasts before it starts to repeat. */
+  get length() {
+    return (this.data.info.frames * this.data.info.ms_per_frame) / 1000;
+  }
   show(seconds: number) {
     const frame = frameAt(this.data.info, seconds);
     if (frame === this.shown) return frame;

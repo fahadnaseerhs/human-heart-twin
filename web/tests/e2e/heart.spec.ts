@@ -186,6 +186,102 @@ test("a rhythm lights the muscle where the file says, outside and on the cut fac
   expect((await state(page)).rhythmFrame).toBeNull();
 });
 
+/** Two pictures: enough for a new snapshot to be read and drawn. */
+const drawn = (page: Page) => page.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); });
+const set = async (page: Page, s: Parameters<HeartTest["set"]>[0]) => { await page.evaluate((s) => window.heartTest.set(s), s); await drawn(page); };
+/** Frames 0 to 2 are the onset, 3 to 5 repeat; each lasts 0.1 s. */
+const madeUp = (page: Page) => page.evaluate(() => window.heartTest.madeUpRhythm(() => true));
+
+test("the rhythm follows the session's own time, not the moment this view was opened", async ({ page }) => {
+  await page.evaluate(() => { window.heartTest.running = false; });
+  await set(page, { mode: "worst", stage: "chaos", t: 30 });
+  await page.evaluate(() => window.heartTest.open("patient001", "attack")); // the file only: the session stays in its chaos
+  await madeUp(page);
+  await set(page, { mode: "worst", stage: "chaos", t: 30.02 });
+  expect((await state(page)).rhythmFrame).toBeGreaterThanOrEqual(3); // the onset is long past
+
+  // Seen from its start, it plays from its start, also when the drawing was paused while the session began again.
+  await set(page, { stage: "starved", t: 0.9 });
+  await set(page, { stage: "chaos", t: 1 });
+  expect((await state(page)).rhythmFrame).toBe(0);
+  await page.evaluate(() => window.heartTest.handle!.setVisible(false));
+  await set(page, { stage: "starved", t: 0.1 });
+  await set(page, { stage: "starved", t: 2.9 });
+  await set(page, { stage: "chaos", t: 3 });
+  await page.evaluate(() => window.heartTest.handle!.setVisible(true));
+  await drawn(page);
+  expect((await state(page)).rhythmFrame).toBe(0);
+
+  // Another patient does not inherit this one's chaos.
+  await page.evaluate(() => window.heartTest.open("patient021", "attack"));
+  await madeUp(page);
+  await drawn(page);
+  const s = await state(page);
+  expect([s.motion, s.squeeze]).toEqual(["stopped", 0]);
+  expect(s.rhythmFrame).toBeGreaterThanOrEqual(3);
+});
+
+test("a patient without an exercise simulation is still until the worst case stops the heart", async ({ page }) => {
+  await open(page, "patient001", "attack");
+  await madeUp(page);
+  await set(page, { patient: null, mode: "worst", stage: "starved" });
+  let s = await state(page);
+  expect([s.motion, s.squeeze, s.rhythmFrame]).toEqual(["still", 0, null]);
+  await set(page, { stage: "chaos" });
+  s = await state(page);
+  expect([s.motion, s.squeeze, s.shape.exact]).toEqual(["stopped", 0, false]);
+  expect(s.rhythmFrame).not.toBeNull();
+  await expect.poll(async () => (await state(page)).rhythmFrame).toBeGreaterThanOrEqual(3);
+});
+
+test("less motion: the heart is still until the reader asks for the beat", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open(page, "patient001", 0);
+  await drawn(page);
+  let s = await state(page);
+  expect([s.motion, s.heldStill, s.squeeze]).toEqual(["still", true, 0]);
+  await expectStill(page);
+  await page.evaluate(() => window.heartTest.handle!.allowMotion(true));
+  await drawn(page);
+  s = await state(page);
+  expect([s.motion, s.heldStill]).toEqual(["beating", false]);
+  expect(await changed(page, () => page.waitForTimeout(300))).toBeGreaterThan(0.005);
+  await page.evaluate(() => window.heartTest.handle!.allowMotion(false));
+  await drawn(page);
+  expect((await state(page)).motion).toBe("still");
+  // In the worst case the pattern is a single still picture.
+  await madeUp(page);
+  await set(page, { mode: "worst", stage: "chaos" });
+  await page.waitForTimeout(500);
+  s = await state(page);
+  expect([s.motion, s.heldStill, s.rhythmFrame]).toEqual(["stopped", true, 0]);
+});
+
+test("a heart file with a missing part is reported, and the next heart still opens", async ({ page }) => {
+  await open(page, "patient001", 0);
+  for (const [part, least] of [["heart_s", 1], ["dot_p", 10]] as const) {
+    await page.evaluate(() => window.heartTest.close());
+    const gone = await page.evaluate((part) => window.heartTest.openBroken("patient021", part), part);
+    expect(gone).toBeGreaterThanOrEqual(least); // what had been made was given back
+    await expect(page.getByRole("alert")).toHaveText("This patient's heart file is damaged, so the heart cannot be shown.");
+    expect(errors.join()).toContain(part);
+    errors = [];
+    expect((await state(page)).heart).toBeNull();
+  }
+  // A heart already on screen goes too, instead of standing in for the damaged one.
+  await page.evaluate(() => window.heartTest.open("patient001"));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.evaluate(() => window.heartTest.openBroken("patient021", "heart_s"));
+  await drawn(page);
+  const s = await state(page);
+  expect([s.heart, s.sources.length, s.memory.geometries, await page.locator(".heart-tag").count()]).toEqual([null, 0, 0, 0]);
+  expect(errors.join()).toContain("heart_s");
+  errors = [];
+  await page.evaluate(() => window.heartTest.open("patient021"));
+  expect((await state(page)).heart).toBe("patient021");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
 test("the patient's computed rhythm plays when it has been built", async ({ page }) => {
   await open(page, "patient001", "attack");
   test.skip(!(await page.evaluate(() => window.heartTest.rhythm("patient001"))), "no rhythm file for patient 001 yet");
@@ -213,6 +309,11 @@ test("zoom goes from outside, through the wall, to the signal, and out of the he
   await page.waitForTimeout(300);
   s = await state(page);
   expect([Math.round(s.near), await page.evaluate(() => window.heartTest.zoomedOut)]).toEqual([400, 0]);
+  await zoomTo(page, 200);
+  await page.evaluate(() => window.heartTest.handle!.goHome());
+  await drawn(page);
+  s = await state(page);
+  expect([Math.round(s.near), s.open]).toEqual([400, 0]);
   await page.keyboard.press("-");
   expect(await page.evaluate(() => window.heartTest.zoomedOut)).toBe(1);
 });

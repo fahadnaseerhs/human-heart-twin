@@ -33,12 +33,12 @@ export function heartSources(info: HeartInfo, hasRhythm: boolean): PartSource[] 
     { part: "Right wall, upper chambers, valves and big pipes", origin: "reference", text: "Borrowed from a healthy person's CT scan and stretched to fit." },
     { part: "Arteries on the heart", origin: "reference", text: "Borrowed from another person's scan. This MRI does not show arteries." },
     ...(attack ? [{ part: "Blocked artery and dark wall", origin: "simulated" as const, text: "A what-if. The dark area is the wall this artery usually feeds. It darkens as the calculated pumping falls." }] : []),
-    { part: "Blood in the chambers", origin: "simulated", text: "Calculated from how the walls move. Each dot is a fixed share of the blood. Swirls are missing, and blue only marks blood on its way to the lungs." },
+    { part: "Blood in the chambers", origin: "simulated", text: "Calculated from how the walls move. Each dot is a fixed share of the blood. A few dots are moved now and then to keep the amounts right. Swirls are missing, and blue only marks blood on its way to the lungs." },
     { part: "Blood in the heart's arteries", origin: "drawn", text: "Typical speed, in step with the beat. Not measured." },
     { part: "Ends of the big pipes", origin: "drawn", text: "Drawn longer by us. The scan stops just above the heart." },
     { part: "Electric signal and wires", origin: "reference", text: "Typical paths and timing. This patient has no ECG here." },
     { part: "Heart after it stops", origin: "drawn", text: "Drawn relaxed at its full scan size. Its true size then is not calculated." },
-    ...(hasRhythm ? [{ part: "Chaotic rhythm", origin: "simulated" as const, text: "Simulated on this heart's shape after we triggered it. It is not this patient's risk." }] : []),
+    ...(hasRhythm ? [{ part: "Chaotic rhythm", origin: "simulated" as const, text: "Simulated on this heart's shape after we triggered it. The file is short, so its last part is replayed again and again. It is not this patient's risk." }] : []),
     { part: "Colours", origin: "drawn", text: "Chosen by us to tell the parts apart. An MRI has no colour." },
   ];
 }

@@ -64,7 +64,6 @@ export class Tags {
   constructor(el: HTMLElement, h: HeartModel) {
     this.layer = document.createElement("div");
     this.layer.className = "heart-tags";
-    el.append(this.layer);
     const { info } = h;
     const found = finding(info, h.arrays);
     if (found) this.add(found.text, found.at, "always", "find");
@@ -78,6 +77,8 @@ export class Tags {
     for (const [k, p] of Object.entries(info.wires)) this.add(k, p, "deep", "wire");
     for (const [k, p] of Object.entries(info.chambers)) this.add(k, p, "inside");
     for (const [k, p] of Object.entries(info.arteries.names)) this.add(k, p, "surface");
+    el.append(this.layer);
+    for (const g of this.tags) g.width = g.el.offsetWidth;
   }
   private add(text: string, at: Vec3, when: When, look = "", move?: Tag["move"]) {
     const el = document.createElement("span");
@@ -85,7 +86,7 @@ export class Tags {
     el.textContent = text;
     el.style.visibility = "hidden";
     this.layer.append(el);
-    const tag: Tag = { el, at: new T.Vector3(...at), when, width: el.offsetWidth, finding: look === "find", move };
+    const tag: Tag = { el, at: new T.Vector3(...at), when, width: 0, finding: look === "find", move };
     this.tags.push(tag);
     return tag;
   }

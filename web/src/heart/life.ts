@@ -111,3 +111,18 @@ export function starvedShare(info: HeartInfo, r: Reading | null): number {
 }
 
 export const hasStopped = (s: Snapshot) => s.stage === "chaos" || s.stage === "stopped";
+
+/** `at`: session time at which the chaos began; null when it began while this view was not looking. */
+export interface Chaos {
+  at: number | null;
+}
+const LOOKING_S = 0.5; // snapshots further apart than this may hide when the chaos began
+
+/** The snapshot does not say when the chaos began, so it is only known to a view that saw it happen. */
+export function chaosSince(known: Chaos | null, before: Snapshot | null, s: Snapshot): Chaos | null {
+  if (!hasStopped(s)) return null;
+  const restarted = before !== null && s.t < before.t;
+  if (known && !restarted) return known;
+  const seen = before !== null && !restarted && !hasStopped(before) && s.t - before.t <= LOOKING_S;
+  return { at: seen ? s.t : null };
+}

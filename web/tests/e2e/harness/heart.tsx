@@ -1,6 +1,7 @@
 // A page for the browser tests only: one heart, driven by a made-up session with a real clock.
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { BufferGeometry } from "three";
 import { loadHeart, loadPatient, loadRhythm } from "../../../src/data/load";
 import type { HeartData, RhythmData, RhythmInfo, StoryRow } from "../../../src/data/types";
 import type { HeartHandle } from "../../../src/heart/engine";
@@ -30,6 +31,17 @@ const test = {
     const seen = test.ready.length;
     render();
     while (test.ready.length === seen) await new Promise(requestAnimationFrame);
+  },
+  /** A heart file that lacks one named part. */
+  async openBroken(id: string, part: string) {
+    const good = await loadHeart(id, "rest", forever);
+    heart = { ...good, info: { ...good.info, meta: Object.fromEntries(Object.entries(good.info.meta).filter(([k]) => k !== part)) } };
+    const gone = new Set<BufferGeometry>(), { dispose } = BufferGeometry.prototype;
+    BufferGeometry.prototype.dispose = function () { gone.add(this); dispose.call(this); };
+    render();
+    while (!document.querySelector("[role=alert]")) await new Promise(requestAnimationFrame);
+    BufferGeometry.prototype.dispose = dispose;
+    return gone.size;
   },
   /** One row of the patient's own story: rest, two workloads, or the attack. */
   async story(id: string, row: 0 | 1 | 2 | "attack") {

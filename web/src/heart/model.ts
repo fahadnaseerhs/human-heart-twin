@@ -32,8 +32,10 @@ function attribute(g: T.BufferGeometry, name: string, a: T.TypedArray, size: num
   g.setAttribute(name, new T.BufferAttribute(a, size, normalized));
 }
 
-function surface(arrays: Arrays, k: string) {
-  const g = new T.BufferGeometry();
+type Keep = <X extends { dispose(): void }>(x: X) => X;
+
+function surface(arrays: Arrays, k: string, keep: Keep) {
+  const g = keep(new T.BufferGeometry());
   attribute(g, "position", arrays.get(k + "_p", "<f4"), 3);
   attribute(g, "normal", arrays.get(k + "_n0", "i1"), 4, true);
   attribute(g, "n1", arrays.get(k + "_n1", "i1"), 4, true);
@@ -46,8 +48,8 @@ function surface(arrays: Arrays, k: string) {
   return g;
 }
 
-function arteries(arrays: Arrays) {
-  const g = new T.BufferGeometry();
+function arteries(arrays: Arrays, keep: Keep) {
+  const g = keep(new T.BufferGeometry());
   attribute(g, "position", arrays.get("art_p", "<f4"), 3);
   attribute(g, "normal", arrays.get("art_n", "i1"), 4, true);
   attribute(g, "dx", arrays.get("art_x", "<i2"), 3, true);
@@ -97,9 +99,20 @@ function lengthen(q: HeartInfo["pipes"][number]): Pipe {
   return { ...q, curve, length: curve.getLength() };
 }
 
+/** Throws when the file lacks something, after giving back whatever had been made by then. */
 export function buildHeart(data: HeartData, U: Uniforms, M: Materials, plane: T.Plane): HeartModel {
-  const { info } = data, arrays = new Arrays(data), group = new T.Group(), trash: { dispose(): void }[] = [];
-  const keep = <X extends { dispose(): void }>(x: X) => (trash.push(x), x);
+  const trash: { dispose(): void }[] = [];
+  try {
+    return build(data, U, M, plane, trash);
+  } catch (e) {
+    for (const x of trash) x.dispose();
+    throw e;
+  }
+}
+
+function build(data: HeartData, U: Uniforms, M: Materials, plane: T.Plane, trash: { dispose(): void }[]): HeartModel {
+  const { info } = data, arrays = new Arrays(data), group = new T.Group();
+  const keep: Keep = (x) => (trash.push(x), x);
   const add = (g: T.BufferGeometry, m: T.Material, order: number) => {
     const x = new T.Mesh(g, m);
     x.frustumCulled = false;
@@ -114,17 +127,17 @@ export function buildHeart(data: HeartData, U: Uniforms, M: Materials, plane: T.
     return t;
   };
 
-  const heart = keep(surface(arrays, "heart"));
+  const heart = surface(arrays, "heart", keep);
   add(heart, M.wall, 3);
   const masks = M.masks.map((m, i) => add(heart, m, 1 + i / 10));
   const cap = add(keep(new T.PlaneGeometry(600, 600)), M.cap, 2);
   cap.onAfterRender = (r) => r.clearStencil();
   const valves = VALVES.map((k, i): Valve => {
     const material = keep(valveMaterial(U));
-    return { inlet: i < 2, material, mesh: add(keep(surface(arrays, k)), material, 5) };
+    return { inlet: i < 2, material, mesh: add(surface(arrays, k, keep), material, 5) };
   });
   const colours = texture("cut_t", T.LinearFilter), parts = texture("cut_t", T.NearestFilter), moves = texture("cut_x", T.LinearFilter);
-  add(keep(arteries(arrays)), M.artery, 4);
+  add(arteries(arrays, keep), M.artery, 4);
   const wires = add(keep(wireStrips(arrays)), M.wire, 7);
   const pipes = info.pipes.map(lengthen);
   for (const q of pipes) add(keep(new T.TubeGeometry(q.curve, 28, q.r + 0.8, 26)), keep(pipeMaterial(U, q.blue ? 0x7f98d8 : 0xe58a76)), 6);

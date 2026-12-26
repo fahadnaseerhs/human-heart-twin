@@ -173,14 +173,6 @@ export class Blood {
     this.pipeLabel = pipes.map((p, k) => (p.outflow ? this.lab[f.cells[f.gate.indexOf(k + 1)]!]! : 0));
     this.waiting = pipes.map(() => []);
 
-    const map = dotTexture();
-    this.near = new Dots(MAX, 2.1, 4, map);
-    this.piped = new Dots(4200, 2, 5, map);
-    this.fine = new Dots(3000, 0.55, 3.5, map);
-    const sets = [this.near, this.piped, this.fine];
-    this.objects = sets.map((d) => d.object);
-    this.trash = [map, ...sets.flatMap((d) => [d.object.geometry, d.object.material])];
-
     this.pipeDots = pipes.map((p, k) => {
       const count = Math.round((Math.PI * p.r ** 2 * p.length) / 1000 / this.share);
       const { normals, binormals } = p.curve.computeFrenetFrames(28, false);
@@ -210,6 +202,15 @@ export class Blood {
       const u = s + Math.floor(Math.random() * (n - 1));
       return { s, e: s + n - 1, i: u, at: this.along[u]!, a: Math.cos(a) * r, b: Math.sin(a) * r };
     }));
+
+    // Last, so that a damaged file stops the work before anything here needs giving back.
+    const map = dotTexture();
+    this.near = new Dots(MAX, 2.1, 4, map);
+    this.piped = new Dots(4200, 2, 5, map);
+    this.fine = new Dots(3000, 0.55, 3.5, map);
+    const sets = [this.near, this.piped, this.fine];
+    this.objects = sets.map((d) => d.object);
+    this.trash = [map, ...sets.flatMap((d) => [d.object.geometry, d.object.material])];
   }
 
   /** The left ventricle's drawn volume, added up from its cells. */

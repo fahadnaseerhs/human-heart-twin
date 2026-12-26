@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { HeartInfo } from "../../src/data/types";
 import { frameAt } from "../../src/heart/rhythm";
-import { heartTime, shapeFor, squeezeAt, squeezeStart, starvedShare } from "../../src/heart/life";
+import { chaosSince, heartTime, shapeFor, squeezeAt, squeezeStart, starvedShare } from "../../src/heart/life";
 import { heartSources } from "../../src/heart/sources";
-import type { Reading } from "../../src/sim/types";
+import type { Reading, Snapshot } from "../../src/sim/types";
 
 // A made-up heart: full 150 mL, squeezed 90 mL. Its beat rises to fully squeezed in 300 ms and falls again.
 const beat = Array.from({ length: 90 }, (_, i) => (i < 4 ? (4 - i) * 0.02 : i <= 34 ? (i - 4) / 30 : Math.max(0.08, 1 - (i - 34) / 30)));
@@ -93,6 +93,25 @@ it("says what is this patient's, what is borrowed and what is simulated", () => 
   const attack = heartSources(withChecks("patient001-attack", {}), true);
   expect(origin(attack, "Squeezing")).toBe("simulated");
   expect([origin(rest, "Chaotic rhythm"), origin(attack, "Chaotic rhythm")]).toEqual([undefined, "simulated"]);
+  expect(rest.find((s) => s.part === "Blood in the chambers")!.text).toContain("A few dots are moved now and then to keep the amounts right");
+  expect(attack.find((s) => s.part === "Chaotic rhythm")!.text).toContain("its last part is replayed");
   expect(origin(rest, "Label for the AI's answer")).toBeUndefined();
   expect(attack.map((s) => s.text).join()).not.toMatch(/undefined|NaN/);
+});
+
+describe("when the chaos began", () => {
+  const at = (t: number, stage: Snapshot["stage"]) => ({ t, stage }) as Snapshot;
+  it("is the session time at which this view saw it begin", () => {
+    const began = chaosSince(null, at(12, "starved"), at(12.02, "chaos"));
+    expect(began).toEqual({ at: 12.02 });
+    expect(chaosSince(began, at(51, "chaos"), at(52.1, "stopped"))).toBe(began);
+    expect(chaosSince(began, at(52, "stopped"), at(0, "steady"))).toBeNull();
+  });
+  it("is unknown to a view that was not looking", () => {
+    expect(chaosSince(null, null, at(30, "chaos"))).toEqual({ at: null });
+    expect(chaosSince(null, at(5, "starved"), at(30, "chaos"))).toEqual({ at: null });
+  });
+  it("is not carried over when the session started again unseen", () => {
+    expect(chaosSince({ at: 40 }, at(60, "stopped"), at(20, "chaos"))).toEqual({ at: null });
+  });
 });

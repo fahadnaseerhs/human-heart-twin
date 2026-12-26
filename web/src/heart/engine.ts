@@ -5,8 +5,8 @@ import type { Snapshot } from "../sim/types";
 import type { Squeeze } from "./blood";
 import { Eye } from "./eye";
 import {
-  BEAT, clamp, ease, FULL_SHAPE, hasStopped, heartTime, isAttack, kickAt, mix, shapeFor, squeezeAt, squeezeStart,
-  starvedShare, STOPPED_SHAPE, wrap, type Shape,
+  BEAT, chaosSince, clamp, ease, FULL_SHAPE, hasStopped, heartTime, isAttack, kickAt, mix, shapeFor, squeezeAt, squeezeStart,
+  starvedShare, STOPPED_SHAPE, wrap, type Chaos, type Shape,
 } from "./life";
 import { makeMaterials, makeUniforms } from "./materials";
 import { buildHeart, type HeartModel } from "./model";
@@ -21,6 +21,8 @@ export interface HeartState {
   readonly heart: string | null;
   /** Still: no simulation for this patient, no snapshot yet, or the reader asked for less motion. */
   readonly motion: "beating" | "stopped" | "still";
+  /** True while the beat is held back because this computer asks for less motion; `allowMotion` lifts it. */
+  readonly heldStill: boolean;
   /** One plain sentence for this moment of the beat. */
   readonly moment: string;
   /** Does the drawn size match the numbers? `note` says in one sentence when it does not. */
@@ -47,11 +49,16 @@ export interface HeartState {
   readonly memory: { readonly geometries: number; readonly textures: number };
 }
 export interface HeartHandle {
+  /** Throws when the file is damaged. Nothing is on screen then, and the next `show` starts afresh. */
   show(data: HeartData): void;
   drive(s: Snapshot): void;
   /** Lights one of the 16 wall areas; 0 for none. */
   pick(area: number): void;
   zoomBy(f: number): void;
+  /** Back to the whole heart, seen from its front. */
+  goHome(): void;
+  /** The reader asked to see the beat although this computer asks for less motion. False takes it back. */
+  allowMotion(on: boolean): void;
   setRhythm(r: RhythmData | null): void;
   setVisible(on: boolean): void;
   dispose(): void;
@@ -91,10 +98,12 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
   let model: HeartModel | null = null, tags: Tags | null = null, announced = true;
   let snap: Snapshot | null = null;
   let pose: Pose = { t: 0, c: 0, a: 0, shape: FULL_SHAPE };
-  let stopped: { at: number; from: Squeeze } | null = null;
+  let chaos: Chaos | null = null, slackFrom: Squeeze = { c: 0, a: 0 };
+  let motionAllowed = false;
   let motion: HeartState["motion"] = "still";
   let rhythm: { data: RhythmData; picture: RhythmPicture } | null = null, rhythmFrame: number | null = null;
 
+  const calm = () => lessMotion.matches && !motionAllowed;
   const fits = () => rhythm !== null && model !== null && rhythmFits(rhythm.data, model.info);
 
   /** Reads the snapshot: where the heart is now, and the path it took since the last picture. */
@@ -104,11 +113,11 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     let ms = 0;
     if (s && hasStopped(s)) {
       motion = "stopped";
-      stopped ??= { at: s.t, from: { c: before.c, a: before.a } };
-      const left = lessMotion.matches ? 0 : 1 - ease(s.t - stopped.at, 0, RELAX_S);
-      pose = { t: before.t, c: stopped.from.c * left, a: stopped.from.a * left, shape: STOPPED_SHAPE };
+      const began = chaos?.at ?? null; // unknown: it is long slack
+      const left = began === null || calm() ? 0 : 1 - ease(s.t - began, 0, RELAX_S);
+      pose = { t: before.t, c: slackFrom.c * left, a: slackFrom.a * left, shape: STOPPED_SHAPE };
       path = (u) => ({ c: mix(before.c, pose.c, u), a: mix(before.a, pose.a, u) });
-    } else if (s?.patient && s.patient.bpm > 0 && !lessMotion.matches) {
+    } else if (s?.patient && s.patient.bpm > 0 && !calm()) {
       const shape = shapeFor(info, s.patient, s.mode), t = heartTime(info, s.beatPhase, s.patient.bpm);
       ms = wrap(t - before.t);
       if (motion !== "beating" || ms > BEAT - 50) ms = 0; // starting, or the pulse changed under a waiting beat
@@ -119,10 +128,8 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
       };
       pose = { t, shape, ...path(1) };
       motion = "beating";
-      stopped = null;
     } else {
       motion = "still";
-      stopped = null;
       pose = { t: squeezeStart(info), c: 0, a: 0, shape: FULL_SHAPE };
     }
     h.blood.advance(path, ms, eye.open > 0.05);
@@ -130,9 +137,11 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
 
   function light(h: HeartModel) {
     rhythmFrame = null;
-    if (motion === "stopped" && fits() && snap && stopped) {
-      rhythmFrame = rhythm!.picture.show(lessMotion.matches ? 0 : snap.t - stopped.at);
-      U.waveT.value = rhythm!.picture.texture;
+    if (motion === "stopped" && fits() && snap && chaos) {
+      const { picture } = rhythm!;
+      // A view that did not see the chaos begin shows the repeating part, never a made-up beginning.
+      rhythmFrame = picture.show(calm() ? 0 : chaos.at === null ? picture.length + snap.t : snap.t - chaos.at);
+      U.waveT.value = picture.texture;
     }
     U.uWave.value = rhythmFrame === null ? 0 : 1;
     U.uBeat.value = motion === "beating" ? 1 : 0;
@@ -220,27 +229,55 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     return squeezeAt(info, t) > 0.6 ? "The outlet valves shut." : "The heart rests. Blood drifts in slowly.";
   }
 
+  function clear() {
+    tags?.dispose();
+    model?.dispose();
+    model = tags = eye.shown = null;
+    announced = true;
+  }
+  /** Forgets the session of the patient who was on screen. */
+  function forget() {
+    snap = chaos = null;
+    motion = "still";
+    pose = { t: 0, c: 0, a: 0, shape: FULL_SHAPE };
+    slackFrom = { c: 0, a: 0 };
+    rhythmFrame = null;
+  }
+
   return {
     show(data) {
-      const next = buildHeart(data, U, M, plane);
-      const same = model?.info.card.pid === data.info.card.pid;
-      model?.dispose();
-      tags?.dispose();
-      model = next;
-      next.use();
-      scene.add(next.group);
-      tags = new Tags(el, next);
-      eye.shown = { model: next, tags };
+      const before = model?.info.card.pid ?? null, same = before === data.info.card.pid;
+      try {
+        const next = buildHeart(data, U, M, plane);
+        clear();
+        model = next;
+        tags = new Tags(el, next);
+      } catch (e) {
+        clear();
+        forget();
+        throw e;
+      }
+      model.use();
+      scene.add(model.group);
+      eye.shown = { model, tags };
+      if (before !== null && !same) forget();
       if (!same) eye.goHome(); // the attack heart of the same patient keeps your place
       announced = false;
     },
     drive(s) {
+      const known = chaos;
+      chaos = chaosSince(known, snap, s);
+      if (chaos !== known) slackFrom = { c: pose.c, a: pose.a };
       snap = s;
     },
     pick(area) {
       U.uPick.value = area;
     },
     zoomBy: (f) => eye.zoomBy(f),
+    goHome: () => eye.goHome(),
+    allowMotion(on) {
+      motionAllowed = on;
+    },
     setRhythm(r) {
       if (r === (rhythm?.data ?? null)) return;
       rhythm?.picture.texture.dispose();
@@ -255,9 +292,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
       ren.setAnimationLoop(null);
       watcher.disconnect();
       eye.dispose();
-      tags?.dispose();
-      model?.dispose();
-      model = tags = eye.shown = null;
+      clear();
       rhythm?.picture.texture.dispose();
       rhythm = null;
       for (const m of [M.wall, ...M.masks, M.cap, M.artery, M.wire]) m.dispose();
@@ -267,7 +302,7 @@ export function createHeart(el: HTMLElement, o: { onReady(id: string): void; onZ
     },
     get state(): HeartState {
       return {
-        heart: model?.info.name ?? null, motion, moment: moment(),
+        heart: model?.info.name ?? null, motion, heldStill: calm(), moment: moment(),
         shape: { exact: pose.shape.exact, note: pose.shape.note },
         leftMl: model?.blood.leftMl(pose) ?? 0,
         rhythm: fits() ? "simulated" : "none", rhythmFrame,

@@ -47,7 +47,18 @@ export function HeartView({ heart, rhythm, snapshot, visible = true, area = 0, o
     };
   }, []);
 
-  useEffect(() => { if (heart) handle?.show(heart); }, [handle, heart]);
+  useEffect(() => {
+    if (!heart || !handle) return;
+    let problem = "";
+    try {
+      handle.show(heart);
+    } catch (e) {
+      console.error(e);
+      problem = "This patient's heart file is damaged, so the heart cannot be shown.";
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a damaged file only shows when it is drawn
+    setError(problem);
+  }, [handle, heart]);
   useEffect(() => handle?.setRhythm(rhythm), [handle, rhythm]);
   useEffect(() => handle?.pick(area), [handle, area]);
   useEffect(() => {

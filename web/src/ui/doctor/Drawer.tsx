@@ -79,8 +79,15 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
         <h3 id="dd-ai">AI result (learned)</h3>
         {typeof patient === "string" && <p role="alert">{patient}</p>}
         {typeof result === "string" && <p role="alert">{result}</p>}
-        {loaded && typeof result !== "string" && (
-          <AiResult result={result} card={loaded.card} attackAi={loaded.story.attack.ai} mode={mode} scores={scores} />
+        {typeof result !== "string" && (
+          <AiResult
+            patientId={patientId}
+            result={result}
+            card={loaded?.card}
+            attackAi={loaded?.story.attack.ai}
+            mode={mode}
+            scores={scores}
+          />
         )}
       </section>
       <section aria-labelledby="dd-mri">
@@ -108,6 +115,7 @@ function Body({ patientId, onPickArea }: { patientId: string; onPickArea(area: n
         <h3 id="dd-method">How these numbers are made</h3>
         <Method
           exercise={loaded?.exercise ?? null}
+          rhythm={Boolean(loaded?.rhythm)}
           peak={peak}
           healthy={healthy}
           healthyProblem={open ? healthyProblem : ""}
@@ -133,17 +141,22 @@ export default function Drawer({ patientId, onPickArea, onClose }: Props) {
     calls.current = { onPickArea, onClose };
   });
 
+  // Whatever was lit belongs to the patient being left, or to a drawer that is closing.
+  useEffect(() => {
+    const current = calls;
+    return () => current.current.onPickArea(0);
+  }, [patientId]);
+
   useEffect(() => {
     const opener = document.activeElement;
     const current = calls;
     panel.current?.focus();
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") current.current.onClose();
+      if (e.key === "Escape" && !e.defaultPrevented) current.current.onClose();
     };
     document.addEventListener("keydown", escape);
     return () => {
       document.removeEventListener("keydown", escape);
-      current.current.onPickArea(0);
       if (opener instanceof HTMLElement) opener.focus();
     };
   }, []);
@@ -173,8 +186,9 @@ export default function Drawer({ patientId, onPickArea, onClose }: Props) {
             </>
           )}
         </p>
-        <p>Research use only. Not for diagnosis or exercise advice.</p>
       </div>
+      {/* Outside the scrolling part: it must be on screen while anything above is read. */}
+      <footer>Research use only. Not for diagnosis or exercise advice.</footer>
     </div>
   );
 }

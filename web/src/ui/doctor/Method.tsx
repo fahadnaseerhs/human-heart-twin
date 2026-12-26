@@ -20,28 +20,52 @@ const SIGNALS = [
   { key: "breaths_min", name: "Breathing", unit: "breaths a minute" },
 ] as const;
 
-const record = (v: unknown) => (typeof v === "object" && v !== null ? (v as Record<string, unknown>) : {});
+const record = (v: unknown) =>
+  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
-function errorsOf(part: unknown): Errors | null {
-  const complete = SIGNALS.every(({ key }) => {
-    const s = record(record(part)[key]);
-    return (
-      ["people", "mean_abs_error", "averaged_curve_error"].every((k) => typeof s[k] === "number") &&
-      typeof s.beats_averaged_curve === "boolean" &&
-      typeof s.by_group === "object"
-    );
-  });
-  return complete ? (part as Errors) : null;
+/** A group is a count and an error, or "under 10" (say) and no error. */
+function isGroup(v: unknown) {
+  const g = record(v);
+  if (!g) return false;
+  return typeof g.people === "number"
+    ? typeof g.mean_abs_error === "number"
+    : typeof g.people === "string" && g.mean_abs_error === null;
 }
 
-/** The grouped errors in healthy.json; null for a part that is absent or not complete. */
+/** Null when the file has no such part; "damaged" when it has one that is not complete. */
+function errorsOf(part: unknown): Errors | "damaged" | null {
+  if (part === undefined || part === null) return null;
+  const complete = SIGNALS.every(({ key }) => {
+    const s = record(record(part)?.[key]);
+    const groups = record(s?.by_group);
+    return (
+      s !== null &&
+      ["people", "mean_abs_error", "averaged_curve_error"].every((k) => typeof s[k] === "number") &&
+      typeof s.beats_averaged_curve === "boolean" &&
+      groups !== null &&
+      Object.values(groups).every(isGroup)
+    );
+  });
+  return complete ? (part as Errors) : "damaged";
+}
+
+/** The grouped errors in healthy.json. */
 export function healthyErrors(model: object) {
-  const errors = record((model as Record<string, unknown>).errors);
+  const given = (model as Record<string, unknown>).errors;
+  const errors = record(given);
+  if (!errors) {
+    const all = given === undefined || given === null ? null : ("damaged" as const);
+    return { validation: all, test: all };
+  }
   return { validation: errorsOf(errors.validation), test: errorsOf(errors.test) };
 }
 
-function ErrorTable({ validation, test }: ReturnType<typeof healthyErrors>) {
+function ErrorTable({ validation, test: unseen }: ReturnType<typeof healthyErrors>) {
+  if (validation === "damaged")
+    return <p>The error figures in the healthy model's file are damaged, so none are shown.</p>;
   if (!validation) return <p>The error figures of the healthy model are not in its file.</p>;
+  const test = unseen === "damaged" ? null : unseen;
+  const missing = unseen === "damaged" ? "damaged in the file" : "not run yet";
   const { female, "over 45": older } = validation.bpm.by_group;
   const total = validation.bpm.people;
   return (
@@ -68,7 +92,7 @@ function ErrorTable({ validation, test }: ReturnType<typeof healthyErrors>) {
           <tr>
             <th scope="row">Unseen people (never used to build or choose it)</th>
             {SIGNALS.map((s) => (
-              <td key={s.key}>{test ? test[s.key].mean_abs_error : "not run yet"}</td>
+              <td key={s.key}>{test ? test[s.key].mean_abs_error : missing}</td>
             ))}
           </tr>
           <tr>
@@ -87,6 +111,7 @@ function ErrorTable({ validation, test }: ReturnType<typeof healthyErrors>) {
           )}
         </tbody>
       </table>
+      {unseen === "damaged" && <p>The unseen-people score in the file is damaged and is not shown.</p>}
       {/* A verdict for each group, so a good result in one never hides a poor result in the other. */}
       {[
         { errors: validation, who: "the people used to choose the model" },
@@ -103,6 +128,7 @@ function ErrorTable({ validation, test }: ReturnType<typeof healthyErrors>) {
             </p>
           )),
       )}
+      {!(female && older) && <p>The figures for women and for people over 45 are not in the file.</p>}
       {female && older && (
         <p>
           Women and people over 45 are few in that data: of {total} people used to choose the model, women were{" "}
@@ -149,7 +175,16 @@ const CC_BY = ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"] as c
 const NC_SA = ["CC BY-NC-SA 4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/"] as const;
 
 type Licence = readonly [name: string, url: string];
-const CREDITS: { who: string; url: string; use: string; licence: Licence | null; note?: string }[] = [
+interface Credit {
+  who: string;
+  url: string;
+  use: string;
+  licence: Licence | null;
+  note?: string;
+}
+
+/** What was built for this patient, so that no credit claims a value that is not on screen. */
+const credits = (engine: string | undefined, rhythm: boolean): Credit[] => [
   {
     who: "ACDC cardiac MRI. Bernard et al., IEEE Transactions on Medical Imaging, 2018",
     url: "https://creatis.insa-lyon.fr/Challenge/acdc/databases.html",
@@ -174,13 +209,17 @@ const CREDITS: { who: string; url: string; use: string; licence: Licence | null;
   {
     who: "OpenCRS",
     url: "https://github.com/Sheng-Ya/OpenCRS",
-    use: "Heart and lung simulation engine.",
+    use: engine?.startsWith("opencrs")
+      ? "Heart and lung simulation engine."
+      : "Tried as the exercise engine; no value shown here comes from it.",
     licence: ["MIT", "https://opensource.org/license/mit"],
   },
   {
     who: "Finitewave",
     url: "https://github.com/finitewave/Finitewave",
-    use: "Electrical simulation of the chaotic rhythm.",
+    use: rhythm
+      ? "Electrical simulation of the chaotic rhythm."
+      : "Tried for the chaotic rhythm; nothing shown here comes from it.",
     licence: ["MIT", "https://opensource.org/license/mit"],
   },
   {
@@ -213,6 +252,8 @@ const link = (url: string, words: string) => (
 
 interface Props {
   exercise: ExerciseTable | null;
+  /** Whether a computed rhythm was built for this patient. */
+  rhythm: boolean;
   peak: Panel["peak"] | null;
   healthy: HealthyModel | null;
   /** Why a healthy file that was found is not used. */
@@ -228,10 +269,10 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export default function Method({ exercise, peak, healthy, healthyProblem }: Props) {
+export default function Method({ exercise, rhythm, peak, healthy, healthyProblem }: Props) {
   // The file's own words on how far its rise time can be trusted, and its list of what was not learned.
-  const riseNote = record(record(healthy).meaning).rise_s;
-  const assumed = record(healthy).assumed;
+  const riseNote = record(record(healthy)?.meaning)?.rise_s;
+  const assumed = record(healthy)?.assumed;
   const riseAssumed = Array.isArray(assumed) && assumed.includes("rise_s");
   return (
     <div data-testid="method">
@@ -310,7 +351,7 @@ export default function Method({ exercise, peak, healthy, healthyProblem }: Prop
       <Part title="Credits and licences">
         <p>Non-commercial research only: some of these sources forbid commercial use.</p>
         <ul>
-          {CREDITS.map((c) => (
+          {credits(exercise?.engine, rhythm).map((c) => (
             <li key={c.url}>
               {link(c.url, c.who)}. {c.use} {c.licence && <>Licence: {link(c.licence[1], c.licence[0])}. </>}
               {c.note}

@@ -32,8 +32,8 @@ const REASON: Record<string, [string, string]> = {
   bsa_m2: ["Body size", " m²"],
 };
 
-export const percent = (p: number) =>
-  p > 0.995 && p < 1 ? ">99%" : p > 0 && p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`;
+/** A model's chance, never written as certain either way. */
+export const percent = (p: number) => (p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : `${Math.round(p * 100)}%`);
 
 export const reason = (r: { feature: string; label: string; value: number }) => {
   const [words, unit] = REASON[r.feature] ?? [r.label, ""];

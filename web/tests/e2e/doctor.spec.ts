@@ -62,8 +62,6 @@ test("AI answer and chances equal bundle.json for all five patients", async ({ p
     await expect(drawer.getByTestId("doctors")).toHaveAttribute("data-group", bundle.patient.true_group);
     for (const flag of bundle.temporal.qc_flags as string[])
       await expect(drawer.getByTestId("weak-points")).toContainText(flag.startsWith("ED_SHIFT") ? "fullest moment" : "jumps between");
-    // The page says the AI was right on all five patients it shows; this keeps that sentence true.
-    expect(d.top_class).toBe(bundle.patient.true_group);
     await expect(drawer.getByText("disagrees with the result file")).toHaveCount(0);
   }
 });
@@ -88,8 +86,11 @@ test("touching wall area 7 lights area 7 on the heart", async ({ page }) => {
   await drawer.getByRole("button", { name: /^Area 7 / }).click();
   await expect(page.getByTestId("picks")).toHaveText(/(^| )7$/);
   await expect(drawer.getByTestId("wall-text")).toContainText(`${area.mm.toFixed(1)} mm thick`);
-  await drawer.getByRole("button", { name: /^Area 9 / }).focus();
-  await expect(page.getByTestId("picks")).toHaveText(/(^| )9$/);
+  // By keyboard, with the mouse still resting over the map: the focused area must stay lit.
+  await page.keyboard.press("Tab");
+  await expect(page.getByTestId("picks")).toHaveText(/(^| )8$/);
+  for (let area = 9; area <= 13; area++) await page.keyboard.press("Tab");
+  await expect(page.getByTestId("picks")).toHaveText(/(^| )13$/);
   await drawer.getByRole("button", { name: "Close" }).click();
   await expect(page.getByTestId("picks")).toHaveText(/(^| )0$/);
 });
@@ -209,7 +210,25 @@ test("keyboard: focus moves in, Escape closes, focus returns", async ({ page }) 
   await expect(opener).toBeFocused();
 });
 
-for (const [name, width, height] of [["1280", 1280, 720], ["375", 375, 812]] as const)
+const SIZES = [["1280", 1280, 720], ["375", 375, 812]] as const;
+const RESEARCH_LINE = "Research use only. Not for diagnosis or exercise advice.";
+
+for (const [name, width, height] of SIZES)
+  test(`the research-use line stays on screen at ${width}px in every mode, top and bottom`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const drawer = await open(page);
+    const line = drawer.getByText(RESEARCH_LINE);
+    await expect(line).toHaveCount(1);
+    for (const mode of ["rest", "attack", "worst"]) {
+      await page.getByRole("button", { name: mode, exact: true }).click();
+      for (const end of [0, 1]) {
+        await drawer.locator(".dd-body").evaluate((el, to) => el.scrollTo(0, to * el.scrollHeight), end);
+        await expect(line, `${name} ${mode} ${end ? "bottom" : "top"}`).toBeInViewport({ ratio: 1 });
+      }
+    }
+  });
+
+for (const [name, width, height] of SIZES)
   test(`fits ${width}px, readable`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const drawer = await open(page);

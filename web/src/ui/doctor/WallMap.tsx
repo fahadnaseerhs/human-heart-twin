@@ -1,5 +1,5 @@
 // The 16 areas of the left ventricle wall (the AHA 2002 map), joined to the heart on the page.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Card } from "../../data/types";
 import { place } from "./words";
 
@@ -41,7 +41,7 @@ export function readout(card: Wall, id: number, starved: number[]) {
         ? " That is thicker than in healthy hearts."
         : "";
   return (
-    `Area ${id} (${place(area.name)}): ${area.mm.toFixed(1)} mm thick, ${hurt ? "now gets no blood and barely moves" : movement}.` +
+    `Area ${id} (${typeof area.name === "string" ? place(area.name) : "place not recorded"}): ${area.mm.toFixed(1)} mm thick, ${hurt ? "now gets no blood and barely moves" : movement}.` +
     compared +
     (INSIDE.has(id) ? " It is inside the heart: zoom in to see it." : "")
   );
@@ -81,6 +81,8 @@ interface Props {
 
 export default function WallMap({ card, attackAreas, attacked, onPickArea }: Props) {
   const [picked, setPicked] = useState(0);
+  // A clicked area stays lit while the heart is turned; one reached by keyboard goes out when focus moves on.
+  const clicked = useRef(false);
   const starved = attacked ? attackAreas : [];
   const pick = (id: number) => {
     setPicked(id);
@@ -99,7 +101,17 @@ export default function WallMap({ card, attackAreas, attacked, onPickArea }: Pro
         viewBox="-112 -112 224 224"
         role="group"
         aria-label="16 wall areas"
-        onPointerLeave={(e) => e.pointerType === "mouse" && pick(0)}
+        onPointerLeave={(e) => {
+          // Scrolling to a keyboard-focused area can slide the map out from under a resting mouse.
+          const keyboard = !clicked.current && e.currentTarget.contains(document.activeElement);
+          if (e.pointerType === "mouse" && !keyboard) pick(0);
+        }}
+        onPointerDown={() => (clicked.current = true)}
+        onKeyDown={() => (clicked.current = false)}
+        onBlur={(e) => {
+          if (!clicked.current && !e.currentTarget.contains(e.relatedTarget)) pick(0);
+          if (!e.currentTarget.contains(e.relatedTarget)) clicked.current = false;
+        }}
       >
         {SEGMENTS.map(({ id, d, x, y }) => {
           const mark = markOf(card, id, starved);
@@ -113,7 +125,7 @@ export default function WallMap({ card, attackAreas, attacked, onPickArea }: Pro
                 role="button"
                 aria-pressed={id === picked}
                 aria-label={readout(card, id, starved)}
-                onPointerEnter={(e) => e.pointerType === "mouse" && pick(id)}
+                onPointerMove={(e) => e.pointerType === "mouse" && id !== picked && pick(id)}
                 onFocus={() => pick(id)}
                 onClick={() => pick(id)}
                 onKeyDown={(e) => {

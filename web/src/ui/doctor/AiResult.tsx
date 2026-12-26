@@ -6,10 +6,12 @@ import type { Result, Scores } from "./files";
 import { DISEASE, disease, percent, reason } from "./words";
 
 interface Props {
+  patientId: string;
   result: Result;
-  card: Card;
+  /** From the heart file; absent when that file cannot be used. */
+  card?: Card;
   /** The answer to the simulated heart attack, from the heart file. */
-  attackAi: Record<string, number>;
+  attackAi?: Record<string, number>;
   mode: Mode;
   scores: Scores | null;
 }
@@ -53,7 +55,32 @@ function Heading({ lead, top, odds }: { lead: string; top: string; odds: Record<
   );
 }
 
-export default function AiResult({ result, card, attackAi, mode, scores }: Props) {
+/** What the heart file's measurements say may be wrong. */
+function CardWeakPoints({ card }: { card: Card }) {
+  const m = card.measured;
+  const gap = Math.abs(m.lv_sv_ml - m.rv_sv_ml);
+  return (
+    <>
+      {gap > 0.15 * Math.max(m.lv_sv_ml, m.rv_sv_ml) && (
+        <li>
+          The left side pumps {ml(m.lv_sv_ml)} per beat and the right {ml(m.rv_sv_ml)}. In a real body they must match
+          over time. This may be an outlining error or a leaking valve.
+        </li>
+      )}
+      {card.scanWarnings.map((flag) => (
+        <li key={flag}>{scanWarning(flag)}</li>
+      ))}
+      {card.usualArtery && (
+        <li>
+          Most of the weak areas are usually fed by the {card.usualArtery}. This MRI does not show arteries, so we
+          cannot say if it is blocked.
+        </li>
+      )}
+    </>
+  );
+}
+
+export default function AiResult({ patientId, result, card, attackAi, mode, scores }: Props) {
   if (mode === "worst")
     return (
       <div data-testid="ai-answer">
@@ -66,7 +93,16 @@ export default function AiResult({ result, card, attackAi, mode, scores }: Props
     );
 
   if (mode === "attack") {
-    const top = ranked(attackAi)[0]![0];
+    const top = attackAi && ranked(attackAi)[0]?.[0];
+    if (!attackAi || !top)
+      return (
+        <div data-testid="ai-answer">
+          <p>The heart file holds no AI answer for this attack.</p>
+          <p>
+            Before the attack it said: {disease(result.top)}, {percent(result.probabilities[result.top]!)} chance.
+          </p>
+        </div>
+      );
     return (
       <div data-testid="ai-answer" data-top={top}>
         <Heading lead="If this attack happened, our AI would say" top={top} odds={attackAi} />
@@ -80,12 +116,11 @@ export default function AiResult({ result, card, attackAi, mode, scores }: Props
     );
   }
 
-  const m = card.measured;
   const differs =
-    card.top !== result.top || Object.entries(result.probabilities).some(([group, p]) => card.probabilities[group] !== p);
-  const gap = Math.abs(m.lv_sv_ml - m.rv_sv_ml);
+    card &&
+    (card.top !== result.top || Object.entries(result.probabilities).some(([group, p]) => card.probabilities[group] !== p));
   const sure = result.probabilities[result.top]!;
-  const own = scores?.outlines.each[card.pid];
+  const own = scores?.outlines.each[patientId];
   return (
     <div data-testid="ai-answer" data-top={result.top}>
       <Heading lead="The AI looked at measurements from the MRI and says" top={result.top} odds={result.probabilities} />
@@ -111,53 +146,43 @@ export default function AiResult({ result, card, attackAi, mode, scores }: Props
         {result.doctors === result.top ? "The AI agrees." : "The AI disagrees."}
       </p>
 
-      <h4>Main reasons</h4>
-      <ul>
-        {card.reasons.map((r) => (
-          <li key={r.feature}>{reason(r)}</li>
-        ))}
-      </ul>
+      {!card && <p>Reasons, volumes and scan warnings come from the heart file, so they are not shown.</p>}
+      {card && (
+        <>
+          <h4>Main reasons</h4>
+          <ul>
+            {card.reasons.map((r) => (
+              <li key={r.feature}>{reason(r)}</li>
+            ))}
+          </ul>
 
-      <h4>Measured from the MRI, using the AI's outline</h4>
-      <dl className="dd-pairs">
-        <dt>Left ventricle (main pumping chamber), full (EDV)</dt>
-        <dd>{ml(m.lv_edv_ml)}</dd>
-        <dt>Left ventricle, squeezed (ESV)</dt>
-        <dd>{ml(m.lv_esv_ml)}</dd>
-        <dt>Left ejection fraction (share pumped out per beat)</dt>
-        <dd>{Math.round(m.lv_ef_pct)}%</dd>
-        <dt>Right ventricle (pumps to the lungs), full</dt>
-        <dd>{ml(m.rv_edv_ml)}</dd>
-        <dt>Right ventricle, squeezed</dt>
-        <dd>{ml(m.rv_esv_ml)}</dd>
-        <dt>Right ejection fraction</dt>
-        <dd>{Math.round(m.rv_ef_pct)}%</dd>
-        <dt>Left ventricle muscle weight</dt>
-        <dd>{Math.round(m.lv_mass_g)} g</dd>
-      </dl>
+          <h4>Measured from the MRI, using the AI's outline</h4>
+          <dl className="dd-pairs">
+            <dt>Left ventricle (main pumping chamber), full (EDV)</dt>
+            <dd>{ml(card.measured.lv_edv_ml)}</dd>
+            <dt>Left ventricle, squeezed (ESV)</dt>
+            <dd>{ml(card.measured.lv_esv_ml)}</dd>
+            <dt>Left ejection fraction (share pumped out per beat)</dt>
+            <dd>{Math.round(card.measured.lv_ef_pct)}%</dd>
+            <dt>Right ventricle (pumps to the lungs), full</dt>
+            <dd>{ml(card.measured.rv_edv_ml)}</dd>
+            <dt>Right ventricle, squeezed</dt>
+            <dd>{ml(card.measured.rv_esv_ml)}</dd>
+            <dt>Right ejection fraction</dt>
+            <dd>{Math.round(card.measured.rv_ef_pct)}%</dd>
+            <dt>Left ventricle muscle weight</dt>
+            <dd>{Math.round(card.measured.lv_mass_g)} g</dd>
+          </dl>
+        </>
+      )}
 
       <h4>Known weak points</h4>
       <ul data-testid="weak-points">
-        {gap > 0.15 * Math.max(m.lv_sv_ml, m.rv_sv_ml) && (
-          <li>
-            The left side pumps {ml(m.lv_sv_ml)} per beat and the right {ml(m.rv_sv_ml)}. In a real body they must match
-            over time. This may be an outlining error or a leaking valve.
-          </li>
-        )}
-        {card.scanWarnings.map((flag) => (
-          <li key={flag}>{scanWarning(flag)}</li>
-        ))}
-        {card.usualArtery && (
-          <li>
-            Most of the weak areas are usually fed by the {card.usualArtery}. This MRI does not show arteries, so we
-            cannot say if it is blocked.
-          </li>
-        )}
+        {card && <CardWeakPoints card={card} />}
         {scores && (
           <li>
-            Over {scores.diagnosis.patients} training-set patients the AI named the disease correctly{" "}
-            {scores.diagnosis.correct} times. The five patients shown here were all answered correctly, so they look
-            better than it really is.
+            Over {scores.diagnosis.patients} training-set patients, each scored by a model that had not trained on them,
+            the AI named the disease correctly {scores.diagnosis.correct} times.
           </li>
         )}
         <li>This is a research result, not a medical diagnosis.</li>
@@ -167,7 +192,7 @@ export default function AiResult({ result, card, attackAi, mode, scores }: Props
         <>
           <h4>How good the AI is</h4>
           <dl className="dd-pairs">
-            <dt>Outlining the heart: overlap with the experts' drawing (Dice score, 1 is identical), {scores.outlines.patients} patients</dt>
+            <dt>Outlining the heart: overlap with the experts' drawing (Dice score, 1 is identical), {scores.outlines.patients} patients the model had not trained on</dt>
             <dd>
               {scores.outlines.mean.toFixed(3)}
               {own !== undefined && ` (this patient ${own.toFixed(3)})`}

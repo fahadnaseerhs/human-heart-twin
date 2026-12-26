@@ -1,3 +1,4 @@
+// The whole page on the real built hearts: they are drawn, move together, and the page still scrolls.
 import { expect, test, type Page } from "@playwright/test";
 
 test.beforeEach(async ({ page, request }) => {
@@ -18,72 +19,83 @@ test.beforeEach(async ({ page, request }) => {
     };
   });
   await page.goto("/");
-  await expect(page.locator(".stage canvas").first()).toBeVisible();
+  await expect(page.locator(".heart-grid")).toHaveAttribute("data-motion", "beating");
 });
 
-async function fits(page: Page) {
-  const gaps = await page.evaluate(() => {
-    const rect = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-    const drawing = rect(".layer:not(.away)");
-    const label = document.querySelector(".stage-label");
-    return {
-      overflow: document.documentElement.scrollWidth - innerWidth,
-      centre: Math.abs(drawing.left + drawing.width / 2 - innerWidth / 2),
-      above: drawing.top - (label ?? document.querySelector(".vitals")!).getBoundingClientRect().bottom,
-      below: rect(".stage-foot").top - drawing.bottom,
-    };
-  });
-  expect(gaps.overflow).toBe(0);
-  expect(gaps.centre).toBeLessThan(1);
-  expect(gaps.above).toBeGreaterThanOrEqual(0);
-  expect(gaps.below).toBeGreaterThanOrEqual(0);
-}
+const both = async (page: Page) => expect(page.locator(".heart-other")).toBeVisible();
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-test("the body gets the first frame before loading the hidden heart", async ({ page }) => {
-  await expect(page.locator('.stage[data-body="ready"]')).toBeVisible();
-  expect(await page.evaluate(() => {
-    const first = performance.getEntriesByName("body-drawn")[0]!.startTime;
-    const heart = performance.getEntriesByType("resource").find((r) => r.name.endsWith(".bin.gz"));
-    return !heart || first <= heart.startTime;
-  })).toBe(true);
+test("this heart is on screen before the healthy one is read", async ({ page }) => {
+  await both(page);
+  const [own, healthy] = await page.evaluate(() =>
+    ["patient001.bin.gz", "patient061.bin.gz"].map((n) => performance.getEntriesByType("resource").find((r) => r.name.endsWith(n)) as PerformanceResourceTiming));
+  expect(healthy!.startTime).toBeGreaterThan(own!.responseEnd);
 });
 
 for (const [width, height] of [[800, 800], [375, 812], [1280, 720], [1920, 1080]] as const) {
-  test(`the joined page keeps controls clear of the drawing at ${width}`, async ({ page }) => {
+  test(`nothing covers anything at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.evaluate(() => document.fonts.ready);
-    await fits(page);
-    await page.getByRole("slider", { name: "Speed" }).fill("8");
-    await fits(page);
-    await page.getByRole("radio", { name: "Heart attack" }).check();
-    await fits(page);
-    await page.getByRole("button", { name: "Go to the heart" }).click();
-    await expect(page.locator(".stage")).toHaveAttribute("data-heart", /-attack$/);
-    await fits(page);
-    await page.getByRole("button", { name: "For doctors" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.locator(".page > footer p:last-child")).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText(/^A what-if/)).toBeInViewport({ ratio: 1 });
-    await expect(page.locator(".heart-view canvas")).toBeInViewport({ ratio: 1 });
-    const panel = (await page.getByRole("dialog").boundingBox())!;
-    const drawing = (await page.locator(".drawing").boundingBox())!;
-    expect(drawing.x + drawing.width <= panel.x || drawing.y + drawing.height <= panel.y).toBe(true);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await both(page);
+    expect(await sideways(page)).toBe(0);
+    const at = async (s: string) => (await page.locator(s).first().boundingBox())!;
+    const own = await at(".heart-own .heart-box"), other = await at(".heart-other .heart-box"), tools = await at(".heart-tools"), words = await at(".heart-words");
+    // The same scale: both drawings have the same size on screen.
+    expect(Math.abs(own.width - other.width)).toBeLessThan(1);
+    expect(Math.abs(own.height - other.height)).toBeLessThan(1);
+    expect(own.x + own.width).toBeLessThanOrEqual(other.x);
+    expect(own.y + own.height).toBeLessThanOrEqual(tools.y);
+    expect(words.x + words.width <= own.x || words.y >= tools.y).toBe(true);
+    if (width >= 1000) expect(tools.y + tools.height).toBeLessThanOrEqual((await at("#root > footer")).y);
+
+    await page.getByRole("button", { name: "Shut the front artery" }).click();
+    await expect(page.locator(".attack-grid")).toHaveAttribute("data-attack-heart", /-attack$/);
+    await expect(page.getByText("A simulated what-if, not a prediction for this person.")).toBeInViewport({ ratio: 1 });
+    expect(await sideways(page)).toBe(0);
   });
 }
 
-test("area 7 reaches the wall shader in the joined page", async ({ page }) => {
-  await expect(page.locator('.stage[data-body="ready"]')).toBeVisible();
-  await page.getByRole("button", { name: "For doctors" }).click();
-  const drawer = page.getByRole("dialog");
-  await expect(drawer.getByText(/Quaternius/)).toBeAttached();
-  const area = drawer.getByRole("button", { name: /^Area 7 / });
+test("the wheel over a heart scrolls the page, and with Ctrl it zooms the heart", async ({ page }) => {
+  await both(page);
+  const box = (await page.locator(".heart-own .heart-box").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  const tag = () => page.locator(".heart-grid").getAttribute("data-near");
+  const near = Number(await tag());
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -200);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => Number(await tag())).toBeLessThan(near - 20);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("the two hearts turn together, whichever is turned", async ({ page }) => {
+  await both(page);
+  const grid = page.locator(".heart-grid");
+  const turned = async (which: string) => ((await grid.getAttribute(which)) ?? "").split(" ").map(Number);
+  for (const name of [/^This heart in 3D/, /^Healthy heart in 3D/]) {
+    const before = (await turned("data-turned"))[0]!;
+    const view = page.getByRole("group", { name });
+    await view.focus();
+    for (let i = 0; i < 4; i++) await view.press("ArrowRight");
+    await expect.poll(async () => (await turned("data-turned"))[0]! - before).toBeGreaterThan(0.4);
+    await expect.poll(async () => {
+      const a = await turned("data-turned"), b = await turned("data-healthy-turned");
+      return Math.max(Math.abs(a[0]! - b[0]!), Math.abs(a[1]! - b[1]!));
+    }).toBeLessThan(0.03);
+  }
+});
+
+test("area 7 reaches the wall shader of this heart", async ({ page }) => {
+  await both(page);
+  await page.getByText("Touch an area of the wall to find it on the heart").click();
+  const area = page.getByRole("button", { name: /^Area 7 / });
   await area.focus();
   await area.press("Enter");
-  await expect(page.locator(".stage")).toHaveAttribute("data-view", "heart");
-  await expect(drawer.getByText(/Quaternius/)).toHaveCount(0);
-  await expect.poll(() => page.locator(".heart-view canvas").evaluate((canvas: HTMLCanvasElement) => {
-    // The wall material tests abs(area - uPick) < .5. Read back the uniform actually sent to WebGL.
-    return canvas.dataset.pick;
-  })).toBe("7");
+  // The wall material tests abs(area - uPick) < .5. Read back the uniform actually sent to WebGL.
+  const pick = () => page.locator(".heart-own canvas").evaluate((canvas: HTMLCanvasElement) => canvas.dataset.pick);
+  await page.locator(".heart-own").scrollIntoViewIfNeeded();
+  await expect.poll(pick).toBe("7");
 });

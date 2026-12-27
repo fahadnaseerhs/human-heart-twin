@@ -16,7 +16,7 @@ dependencies = [
     "scipy>=1.12",
     "scikit-image>=0.22",
     "scikit-learn>=1.4",
-    "torch>=2.2",
+    "torch>=2.2,<2.16",  # 2.16 dropped torch.jit.interface, which MONAI 1.6.2 still imports
     "segmentation-models-pytorch>=0.3.3",
     "monai>=1.3",
     "trimesh>=4.0",
@@ -56,6 +56,9 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Some tests import shared helpers as `tests.ecg.phantoms`. `python -m pytest` puts the repo root
+# on sys.path by itself; bare `pytest`, which CI runs, does not.
+pythonpath = ["."]
 addopts = "-ra"
 markers = [
     "slow: builds a full-size network or trains; skip with -m 'not slow'",

@@ -125,7 +125,7 @@ the page loads. Python, on a laptop, with the heavy training sent to Colab.
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install "torch<2.16" torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[dev]"
 hearttwin --version
 ```

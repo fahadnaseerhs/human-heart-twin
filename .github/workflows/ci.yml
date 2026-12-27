@@ -16,9 +16,11 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      # CPU-only torch first, so pip does not pull the CUDA wheels on the CI runner.
+      # CPU-only torch first, so pip does not pull the CUDA wheels on the CI runner. torchvision has to
+      # come from the same index: the PyPI build expects CUDA torch and fails with "torchvision::nms does
+      # not exist". Keep the torch cap in step with pyproject.toml.
       - name: Install CPU torch
-        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+        run: pip install "torch<2.16" torchvision --index-url https://download.pytorch.org/whl/cpu
 
       - name: Install package with dev dependencies
         run: pip install -e ".[dev]"
